@@ -1,6 +1,42 @@
 # BTB Mobile Next Architecture
 
-## Active pilot boundary (2026-07-29)
+## Runtime since the PostgreSQL cutover (2026-11-26)
+
+SAP was retired on 2026-11-27. Container `a4h` is kept stopped as a rollback
+until 2026-12-04 (`btb-codex/docs/PG_CUTOVER_RUNBOOK.md`). The SAP sections
+below describe the pilot boundary as it was built and the rollback path; they
+are no longer the live read path.
+
+```text
+Android app / app.surklase.com
+  -> Cloudflare Tunnel (api.surklase.com pilot key; app.surklase.com Access)
+  -> 127.0.0.1:4004 Mobile BFF (zbet-cap standalone-server.js)
+       BTB_MOBILE_DATA_SOURCE=postgres
+       -> PostgreSQL btb-pg (Docker), schema prod; Daily Coupons in live,
+          current match views in api_live (srv/mobile-bff/pg/source.js)
+  127.0.0.1:4011 scheduler (zbet-cap scheduler-server.js)
+       -> the same PostgreSQL: RB1, Toto, Daily Coupons, intake jobs
+       -> POST 127.0.0.1:4004/v1/notifications (producer key) -> Firebase
+```
+
+- The read contract the clients see is unchanged. The BFF serves the same
+  `/v1` DTOs from PostgreSQL views that mirror the former OData entity sets.
+  An entity set that was never ported answers `PG_ENTITY_NOT_PORTED`. It
+  never falls back to SAP.
+- Both services run under Windows tasks: `BTB Mobile BFF` and
+  `BTB Backend Scheduler`. Each task has a logon trigger and a 5-minute
+  watchdog. When the BFF or scheduler is found down, its ensure script hands
+  the start to its task, so a service never belongs to an agent or terminal
+  session (TASK-0244, KB-TOOL-007). A watchdog recovery pushes one owner
+  alert through `/v1/notifications` (`scripts/service-alert.psm1`).
+  PostgreSQL being down, or the public route failing, also sends an alert.
+- Restart the BFF or scheduler only with approval, while every job is idle.
+  Afterwards check both `/health` endpoints (AGENTS.md, Runtime section). The
+  RB1 producer identity the scheduler runs is reported by its `/health`
+  `rb1Guard`. A new producer needs the BFF identity settings updated in the
+  same change.
+
+## Active pilot boundary (2026-07-29, SAP era)
 
 ```text
 BTB Mobile Next

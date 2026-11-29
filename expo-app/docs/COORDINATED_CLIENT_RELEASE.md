@@ -142,5 +142,31 @@ receipt, so recovery prefers a new coordinated batch.
 
 Record source SHA, both artifact hashes, batch status, approval/delivery/smoke
 receipts, previous pair and any platform exceptions in `CURRENT_HANDOFF.md`.
+
+## Durable receipt set (learning-loop audit, 2026-11-29)
+
+`.codex-artifacts` is cleaned after a release, so a batch's receipts are copied
+to `btb-codex/docs/evidence/` as `<topic>-<KIND>-<date>.json` before the closing
+handoff. Write each receipt when its step happens; never reconstruct one later.
+Every batch keeps:
+
+- `APPROVAL`: the owner's words that cover both deliveries.
+- Android delivery: the private Drive readback and owner installation.
+- Publication: the served-byte proof and Access probe.
+- `OWNER-ACCEPTANCE`: one smoke result per surface, with the screens or flows
+  the owner says were exercised. If the owner reply names none, the receipt
+  says `exercised: not stated` rather than leaving it out.
+- `COMPLETE`: the `client-release.mjs complete` output.
+- `LOCAL-APK-RETENTION`: the removed superseded APK's name and SHA-256.
+
+A smoke that fails writes `SMOKE-FAILED` (surface, owner words, what failed)
+at that moment, and the batch stays incomplete. Pair `1c42954` (2026-11-26)
+failed its smoke without such a receipt. Its failure is recorded only in
+`CURRENT_HANDOFF.md`, and it stays that way: no retrospective receipt is
+created for it.
+
+Platform exceptions are named as such in the handoff, with their substitute.
+One example is the Uyarlamalar band editor: web only. Android shows the same
+values read-only and says editing is available on web.
 Closed milestones and prior evidence stay closed/historical. No model or SAP
 deployment is required solely by adopting this client release rule.
