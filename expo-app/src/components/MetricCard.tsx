@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ComponentProps, type ReactNode } from "react";
+import { Children, isValidElement, useState, type ComponentProps, type ReactNode } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 import { ChangeEmphasis } from "./ChangeEmphasis";
@@ -15,6 +15,7 @@ import { isAtLeast, resolveBreakpoint } from "@/src/layout/breakpoints";
 import {
   colors,
   iconSizes,
+  semantic,
   shadows,
   spacing,
   typeScale
@@ -58,6 +59,7 @@ export function MetricTile({
   live = false
 }: MetricTileProps) {
   const { width } = useWindowDimensions();
+  const [focused, setFocused] = useState(false);
   const roomy = Platform.OS === "web" && isAtLeast(resolveBreakpoint(width), "medium");
   // A changed figure announces itself once; the first value stays still.
   const figure = (
@@ -93,7 +95,7 @@ export function MetricTile({
       <View style={styles.iconRow}>
         <View style={[styles.identity, styles.identityCompact]}>
           {identity}
-          <Text numberOfLines={1} style={[styles.label, styles.labelCompact]}>{label}</Text>
+          <Text style={[styles.label, styles.labelCompact]}>{label}</Text>
         </View>
         {chevron}
       </View>
@@ -114,8 +116,15 @@ export function MetricTile({
       accessibilityHint={accessibilityHint ?? `${label} ekranını açar`}
       accessibilityLabel={accessibilityLabel ?? `${label}: ${value}${valueCaption ? ` ${valueCaption}` : ""}`}
       accessibilityRole="button"
+      onBlur={() => setFocused(false)}
+      onFocus={() => setFocused(true)}
       onPress={onPress}
-      style={({ pressed, hovered }) => [styles.tile, hovered && styles.hovered, pressed && styles.pressed]}
+      style={({ pressed, hovered }) => [
+        styles.tile,
+        hovered && styles.hovered,
+        Platform.OS === "web" && focused && styles.focused,
+        pressed && styles.pressed
+      ]}
     >
       {content}
     </Pressable>
@@ -195,6 +204,12 @@ const styles = StyleSheet.create({
   },
   hovered: {
     backgroundColor: colors.surfaceStrong
+  },
+  focused: {
+    outlineColor: semantic.intelligence,
+    outlineOffset: -2,
+    outlineStyle: "solid",
+    outlineWidth: 2
   },
   pressed: {
     opacity: 0.9,

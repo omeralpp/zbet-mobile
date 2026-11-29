@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,17 +22,20 @@ import {
 } from "@/src/theme/theme";
 import {
   decisionFilterLabel,
+  starMetricLabel,
   superStarSortOptions,
   starFilterOptions,
   type StarDecisionFilter,
   type SuperStarSort
 } from "@/src/utils/decision-filters";
 import { decisionFilterMenuLayout } from "./decision-filter-menu";
-import { controlHeight, controlHitSlop, controlRadius } from "./FilterControls";
+import { controlHeight, controlHitSlop, controlRadius, useFilterMenuKeyboard } from "./FilterControls";
 
 export function DecisionFilterChip({
   value,
+  plainLabels = false,
   count,
+  countUnit = "kayıt",
   active,
   open,
   onActivate,
@@ -42,7 +46,9 @@ export function DecisionFilterChip({
   compact = false
 }: {
   value: StarDecisionFilter;
+  plainLabels?: boolean;
   count?: number;
+  countUnit?: string;
   active: boolean;
   open: boolean;
   onActivate: () => void;
@@ -54,10 +60,13 @@ export function DecisionFilterChip({
   compact?: boolean;
 }) {
   const triggerRef = useRef<View>(null);
+  const { menuRef, onShow: focusMenu, menuProps, optionProps, focusedOption } = useFilterMenuKeyboard<StarDecisionFilter | SuperStarSort>();
+  const [focused, setFocused] = useState(false);
   const [anchor, setAnchor] = useState({ x: 0, y: 0, width: 0, height: 0 });
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const hasSort = sortValue !== undefined && Boolean(onSortChange);
+  const label = plainLabels ? starMetricLabel(value) : decisionFilterLabel(value);
   const [contentHeight, setContentHeight] = useState(0);
   const menuLayout = decisionFilterMenuLayout({ anchor, window, insets,
     contentHeight: contentHeight || (hasSort ? 387 : 186) });
@@ -81,14 +90,17 @@ export function DecisionFilterChip({
   return (
     <View style={styles.wrapper}>
       <Pressable
-        accessibilityLabel={`${decisionFilterLabel(value)} yıldız filtresi${
-          count === undefined ? "" : `, ${count} kayıt`
+        accessibilityLabel={`${plainLabels ? label : `${label} yıldız filtresi`}${
+          count === undefined ? "" : `, ${count} ${countUnit}`
         }${
           active ? ", seçenekleri aç" : ", filtreyi etkinleştir"
         }`}
         accessibilityRole="button"
         accessibilityState={{ expanded: open, selected: active }}
+        aria-expanded={open}
         hitSlop={compact ? controlHitSlop : undefined}
+        onBlur={() => setFocused(false)}
+        onFocus={() => setFocused(true)}
         onPress={() => {
           if (!active) {
             onActivate();
@@ -106,11 +118,12 @@ export function DecisionFilterChip({
           styles.chip,
           compact && styles.compact,
           active && styles.chipSelected,
+          Platform.OS === "web" && focused && styles.focused,
           pressed && styles.pressed
         ]}
       >
         <Text style={[styles.chipText, styles.chipStars, active && styles.chipTextSelected]}>
-          {decisionFilterLabel(value)}
+          {label}
         </Text>
         {count === undefined ? null : (
           <Text style={[styles.chipCount, active && styles.chipTextSelected]}>{count}</Text>
@@ -128,6 +141,7 @@ export function DecisionFilterChip({
           />
         ) : null}
         <MaterialCommunityIcons
+          accessible={false}
           color={active ? colors.onAction : colors.textMuted}
           name={open ? "chevron-up" : "chevron-down"}
           size={iconSizes.inline}
@@ -137,6 +151,7 @@ export function DecisionFilterChip({
       <Modal
         animationType="none"
         onRequestClose={() => onOpenChange(false)}
+        onShow={focusMenu}
         statusBarTranslucent
         transparent
         visible={open}
@@ -149,7 +164,9 @@ export function DecisionFilterChip({
           />
           <View
             accessibilityLabel={hasSort ? "Yıldız filtresi ve sıralama" : "Yıldız filtresi"}
-            accessibilityRole="menu"
+            role="group"
+            ref={menuRef}
+            {...menuProps}
             style={[
               styles.menu,
               menuLayout
@@ -161,70 +178,82 @@ export function DecisionFilterChip({
           {sortValue !== undefined && onSortChange ? (
             <Text style={styles.sectionLabel}>Yıldız filtresi</Text>
           ) : null}
-          {starFilterOptions.map((option) => (
-            <Pressable
-              accessibilityLabel={option.accessibilityLabel}
-              accessibilityRole="menuitem"
-              accessibilityState={{ selected: value === option.value }}
-              key={option.value}
-              onPress={() => {
-                onChange(option.value);
-                onOpenChange(false);
-              }}
-              style={({ pressed }) => [
-                styles.option,
-                value === option.value && styles.optionSelected,
-                pressed && styles.pressed
-              ]}
-            >
-              <Text
-                style={[
-                  styles.optionText,
-                  value === option.value && styles.optionTextSelected
+          <View accessibilityLabel="Yıldız filtresi" accessibilityRole="radiogroup">
+            {starFilterOptions.map((option) => (
+              <Pressable
+                accessibilityLabel={option.accessibilityLabel}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: value === option.value }}
+                aria-checked={value === option.value}
+                key={option.value}
+                {...optionProps(option.value)}
+                onPress={() => {
+                  onChange(option.value);
+                  onOpenChange(false);
+                }}
+                style={({ pressed }) => [
+                  styles.option,
+                  styles.sortOption,
+                  value === option.value && styles.optionSelected,
+                  focusedOption === option.value && styles.focused,
+                  pressed && styles.pressed
                 ]}
               >
-                {option.label}
-              </Text>
-            </Pressable>
-          ))}
+                <Text
+                  style={[
+                    styles.optionText,
+                    value === option.value && styles.optionTextSelected
+                  ]}
+                >
+                  {plainLabels ? option.accessibilityLabel : option.label}
+                </Text>
+                {value === option.value ? <MaterialCommunityIcons accessible={false} color={colors.onAction} name="check" size={iconSizes.small} /> : null}
+              </Pressable>
+            ))}
+          </View>
           {sortValue !== undefined && onSortChange ? (
             <>
               <View style={styles.divider} />
               <Text style={styles.sectionLabel}>Sıralama</Text>
-              {superStarSortOptions.map((option) => (
-                <Pressable
-                  accessibilityRole="menuitem"
-                  accessibilityState={{ selected: sortValue === option.value }}
-                  key={option.value}
-                  onPress={() => {
-                    onSortChange(option.value);
-                    onOpenChange(false);
-                  }}
-                  style={({ pressed }) => [
-                    styles.option,
-                    sortValue === option.value && styles.optionSelected,
-                    pressed && styles.pressed
-                  ]}
-                >
-                  <View style={styles.sortOption}>
-                    <Text
-                      style={[
-                        styles.optionText,
-                        sortValue === option.value && styles.optionTextSelected
-                      ]}
-                    >
-                      {option.label}
-                    </Text>
-                    {sortValue === option.value ? (
-                      <MaterialCommunityIcons
-                        color={colors.onAction}
-                        name="check"
-                        size={iconSizes.small}
-                      />
-                    ) : null}
-                  </View>
-                </Pressable>
-              ))}
+              <View accessibilityLabel="Sıralama" accessibilityRole="radiogroup">
+                {superStarSortOptions.map((option) => (
+                  <Pressable
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: sortValue === option.value }}
+                    aria-checked={sortValue === option.value}
+                    key={option.value}
+                    {...optionProps(option.value)}
+                    onPress={() => {
+                      onSortChange(option.value);
+                      onOpenChange(false);
+                    }}
+                    style={({ pressed }) => [
+                      styles.option,
+                      sortValue === option.value && styles.optionSelected,
+                      focusedOption === option.value && styles.focused,
+                      pressed && styles.pressed
+                    ]}
+                  >
+                    <View style={styles.sortOption}>
+                      <Text
+                        style={[
+                          styles.optionText,
+                          sortValue === option.value && styles.optionTextSelected
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                      {sortValue === option.value ? (
+                        <MaterialCommunityIcons
+                          color={colors.onAction}
+                          name="check"
+                          size={iconSizes.small}
+                        />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
             </>
           ) : null}
           </ScrollView>
@@ -316,6 +345,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.actionFill
   },
   optionText: {
+    flexShrink: 1,
     color: colors.text,
     ...typeScale.bodyCompact,
     fontWeight: "700"
@@ -323,6 +353,7 @@ const styles = StyleSheet.create({
   optionTextSelected: {
     color: colors.onAction
   },
+  focused: { outlineColor: colors.blue, outlineOffset: 1, outlineStyle: "solid", outlineWidth: 2 },
   pressed: {
     opacity: 0.7
   }

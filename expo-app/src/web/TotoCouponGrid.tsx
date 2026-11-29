@@ -26,7 +26,7 @@ export function TotoCouponGrid({
     <View>
       <View style={styles.legend}>
         <View style={styles.legendItem}><View style={[styles.legendCell, styles.cellMain]} /><Text style={styles.meta}>Ana tahmin</Text></View>
-        <View style={styles.legendItem}><View style={[styles.legendCell, styles.cellCovered]} /><Text style={styles.meta}>Kapsama</Text></View>
+        <View style={styles.legendItem}><View style={[styles.legendCell, styles.cellCovered]} /><Text style={styles.meta}>Ek seçenek</Text></View>
         <View style={styles.legendItem}><View style={[styles.legendCell, styles.cellActual]} /><Text style={styles.meta}>Gerçekleşen sonuç</Text></View>
         {anyProvisional ? <View style={styles.legendItem}><View style={[styles.legendCell, styles.cellProvisional]} /><Text style={styles.meta}>Geçici sonuç (resmî değil)</Text></View> : null}
       </View>
@@ -61,7 +61,7 @@ export function TotoCouponGrid({
                 accessibilityState={{ disabled: !prediction.eventId }} aria-disabled={!prediction.eventId}
                 disabled={!prediction.eventId} onPress={() => onOpen(prediction.eventId)}
                 style={({ hovered }) => [styles.matchAction, hovered && styles.rowHover]}>
-              <Text numberOfLines={1} style={styles.matchName}>
+              <Text style={styles.matchName}>
                 {prediction.matchName}
               </Text>
               </Pressable>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentProps } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type PropsWithChildren } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
@@ -8,20 +8,23 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Switch,
   Text,
-  View
+  View,
+  useWindowDimensions
 } from "react-native";
 import { Screen } from "@/src/components/Screen";
+import { SegmentedControl } from "@/src/components/FilterControls";
 import { useAuth } from "@/src/auth/AuthProvider";
 import { runtimeConfig } from "@/src/config/runtime";
 import { designLabAvailable } from "@/src/design-lab/jinx-motion";
 import { useListDensity } from "@/src/preferences/ListDensityProvider";
 import { useJinxPreferences } from "@/src/mascot/JinxPreferencesProvider";
 import { useReducedMotion } from "@/src/theme/use-reduced-motion";
-import { resetModuleCollapse } from "@/src/layout/module-collapse-store";
-import { resetModuleOrder } from "@/src/layout/module-layout-store";
+import { getCollapsedModules, hydrateModuleCollapse, resetModuleCollapse, restoreModuleCollapse } from "@/src/layout/module-collapse-store";
+import { getModuleOrder, hydrateModuleLayouts, isModuleOrderCustomized, resetModuleOrder, restoreModuleOrder } from "@/src/layout/module-layout-store";
 import type { ModuleLayoutSurface } from "@/src/layout/module-layout";
+import { useBreakpoint } from "@/src/layout/use-breakpoint";
+import { isAtLeast } from "@/src/layout/breakpoints";
 import { openDeveloperMenu } from "@/src/devtools/developer-menu";
 import {
   isPushRegistrationActive,
@@ -43,6 +46,7 @@ import {
   applyThemeMode,
   colors,
   iconSizes,
+  interaction,
   radii,
   semantic,
   spacing,
@@ -62,6 +66,38 @@ type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 // The browser build (app.surklase.com) has no push or OS settings.
 const isWeb = Platform.OS === "web";
 const jinxFace = require("../../assets/mascot/candidates/jinx-a-open.png");
+const jinxModes = [
+  { id: "LIVE", label: "Canlı" },
+  { id: "CALM", label: "Sakin" },
+  { id: "OFF", label: "Kapalı" }
+] as const;
+const layouts = [
+  { surface: "overview", label: "Özet", icon: "view-dashboard-outline" },
+  { surface: "liveDetail", label: "Canlı maç detayı", icon: "soccer" },
+  { surface: "superDetail", label: "Super karar detayı", icon: "star-outline" }
+] as const satisfies readonly { surface: ModuleLayoutSurface; label: string; icon: IconName }[];
+
+type LayoutSnapshot = { order: readonly string[]; customized: boolean; collapsed: readonly string[] };
+type LayoutFeedback = { message: string; failed: boolean; undo?: LayoutSnapshot };
+
+function SettingsSection({ title, children }: PropsWithChildren<{ title: string }>) {
+  return (
+    <View style={styles.section}>
+      <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.group}>{children}</View>
+    </View>
+  );
+}
+
+function SettingsIcon({ icon, color = colors.blue }: { icon: IconName; color?: string }) {
+  const { width, fontScale } = useWindowDimensions();
+  if (width / Math.max(1, fontScale) < 285) return null;
+  return (
+    <View style={styles.rowIcon}>
+      <MaterialCommunityIcons accessible={false} color={color} name={icon} size={iconSizes.control} />
+    </View>
+  );
+}
 
 /** A setting that is on or off, as a row with a switch (v40 board). */
 function SwitchRow({
@@ -69,34 +105,41 @@ function SwitchRow({
   title,
   detail,
   value,
-  onChange
+  onChange,
+  disabled = false
 }: {
   icon: IconName;
   title: string;
   detail: string;
   value: boolean;
   onChange: (value: boolean) => void;
+  disabled?: boolean;
 }) {
+  const descriptionId = useId();
+  const [focused, setFocused] = useState(false);
+  const toggle = () => { if (!disabled) onChange(!value); };
+  const keyProps = isWeb ? {
+    onKeyDown(event: KeyboardEvent) {
+      if (event.key === " ") {
+        event.preventDefault();
+        if (!event.repeat) toggle();
+      }
+    }
+  } : {};
   return (
-    <View style={styles.row}>
-      <View style={styles.rowIcon}>
-        <MaterialCommunityIcons color={colors.blue} name={icon} size={iconSizes.control} />
-      </View>
+    <Pressable accessibilityLabel={title} accessibilityHint={detail} accessibilityRole="switch"
+      accessibilityState={{ checked: value, disabled }} aria-checked={value} aria-describedby={isWeb ? descriptionId : undefined}
+      disabled={disabled} onBlur={() => setFocused(false)} onFocus={() => setFocused(true)} onPress={toggle} {...keyProps}
+      style={({ hovered, pressed }) => [styles.row, hovered && !disabled && styles.hovered, isWeb && focused && styles.focused, pressed && styles.pressed]}>
+      <SettingsIcon icon={icon} />
       <View style={styles.rowCopy}>
         <Text style={styles.rowTitle}>{title}</Text>
-        <Text style={styles.rowDetail}>{detail}</Text>
+        <Text nativeID={descriptionId} style={styles.rowDetail}>{detail}</Text>
       </View>
-      <Switch
-        accessibilityLabel={title}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: value }}
-        ios_backgroundColor={colors.surfaceStrong}
-        onValueChange={onChange}
-        thumbColor={value ? colors.onAction : colors.textMuted}
-        trackColor={{ false: colors.surfaceStrong, true: colors.actionFill }}
-        value={value}
-      />
-    </View>
+      <View aria-hidden style={[styles.switchTrack, value && styles.switchTrackOn]}>
+        <View style={[styles.switchThumb, value && styles.switchThumbOn]} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -104,31 +147,39 @@ function SettingsRow({
   icon,
   title,
   detail,
-  onPress
+  onPress,
+  nativeID,
+  disabled = false
 }: {
   icon: IconName;
   title: string;
-  detail: string;
+  detail?: string;
   onPress: () => void;
+  nativeID?: string;
+  disabled?: boolean;
 }) {
+  const descriptionId = useId();
+  const [focused, setFocused] = useState(false);
   return (
     <Pressable
+      accessibilityLabel={title}
+      accessibilityHint={detail}
       accessibilityRole="button"
+      aria-describedby={isWeb && detail ? descriptionId : undefined}
+      disabled={disabled}
+      nativeID={nativeID}
+      onBlur={() => setFocused(false)}
+      onFocus={() => setFocused(true)}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ hovered, pressed }) => [styles.row, !detail && styles.rowSingle, hovered && !disabled && styles.hovered, isWeb && focused && styles.focused, pressed && styles.pressed]}
     >
-      <View style={styles.rowIcon}>
-        <MaterialCommunityIcons
-          color={colors.blue}
-          name={icon}
-          size={iconSizes.control}
-        />
-      </View>
+      <SettingsIcon icon={icon} />
       <View style={styles.rowCopy}>
         <Text style={styles.rowTitle}>{title}</Text>
-        <Text style={styles.rowDetail}>{detail}</Text>
+        {detail ? <Text nativeID={descriptionId} style={styles.rowDetail}>{detail}</Text> : null}
       </View>
       <MaterialCommunityIcons
+        accessible={false}
         color={colors.textSubtle}
         name="chevron-right"
         size={iconSizes.control}
@@ -145,34 +196,10 @@ function ThemeSwitchRow({
   onChange: (dark: boolean) => void;
 }) {
   const dark = themeMode === "dark";
+  const detail = isWeb ? "Tema değişince sayfa yeniden yüklenir." : "Uygulama ve widget’lar birlikte değişir.";
   return (
-    <View style={styles.row}>
-      <View style={styles.rowIcon}>
-        <MaterialCommunityIcons
-          color={colors.blue}
-          name={dark ? "weather-night" : "white-balance-sunny"}
-          size={iconSizes.control}
-        />
-      </View>
-      <View style={styles.rowCopy}>
-        <Text style={styles.rowTitle}>Koyu tema</Text>
-        <Text style={styles.rowDetail}>
-          {dark ? "Koyu" : "Açık"} görünüm etkin ·{" "}
-          {isWeb ? "değişince sayfa yeniden yüklenir" : "uygulama ve widget’lar birlikte değişir"}
-        </Text>
-      </View>
-      <Switch
-        accessibilityLabel="Koyu tema"
-        accessibilityRole="switch"
-        accessibilityState={{ checked: dark, disabled: changing }}
-        disabled={changing}
-        ios_backgroundColor={colors.surfaceStrong}
-        onValueChange={onChange}
-        thumbColor={dark ? colors.onAction : colors.textMuted}
-        trackColor={{ false: colors.surfaceStrong, true: colors.actionFill }}
-        value={dark}
-      />
-    </View>
+    <SwitchRow detail={detail} disabled={changing} icon={dark ? "weather-night" : "white-balance-sunny"}
+      onChange={onChange} title="Koyu tema" value={dark} />
   );
 }
 
@@ -230,12 +257,15 @@ export default function MoreScreen() {
   const listDensity = useListDensity();
   const systemReducedMotion = useReducedMotion();
   const registration = useRegistrationState();
+  const breakpoint = useBreakpoint();
+  const columns = isWeb && isAtLeast(breakpoint, "wide");
   const [updatingWidgets, setUpdatingWidgets] = useState(false);
   const [themeChanging, setThemeChanging] = useState(false);
   const [notificationMinimumOpen, setNotificationMinimumOpen] = useState(false);
   const [notificationMinimum, setNotificationMinimumState] =
     useState<SuperNotificationMinimum>(1);
-  const [layoutFeedback, setLayoutFeedback] = useState<{ surface: ModuleLayoutSurface; message: string; failed: boolean } | null>(null);
+  const [layoutFeedback, setLayoutFeedback] = useState<Partial<Record<ModuleLayoutSurface, LayoutFeedback>>>({});
+  const updatingLayout = useRef(false);
   const auth = useAuth();
   const tutorial = useTutorial();
   const discovery = useDiscovery();
@@ -292,22 +322,35 @@ export default function MoreScreen() {
     }
   };
 
-  // Restore both independent preferences to the current focused defaults.
-  const restoreLayout = async (surface: ModuleLayoutSurface, label: string) => {
+  const updateLayout = async (surface: ModuleLayoutSurface, label: string, undo?: LayoutSnapshot) => {
+    if (updatingLayout.current) return;
+    updatingLayout.current = true;
     try {
-      await Promise.all([resetModuleOrder(surface), resetModuleCollapse(surface)]);
-      setLayoutFeedback({ surface, message: `${label} varsayılan sırasına ve görünümüne döndü.`, failed: false });
+      if (undo) {
+        await Promise.all([restoreModuleOrder(surface, undo.order, undo.customized), restoreModuleCollapse(surface, undo.collapsed)]);
+        setLayoutFeedback((current) => ({ ...current, [surface]: { message: `${label} düzeni geri alındı.`, failed: false } }));
+        if (isWeb) document.getElementById(`reset-${surface}`)?.focus();
+      } else {
+        await Promise.all([hydrateModuleLayouts(), hydrateModuleCollapse()]);
+        const previous = { order: getModuleOrder(surface), customized: isModuleOrderCustomized(surface), collapsed: getCollapsedModules(surface) };
+        await Promise.all([resetModuleOrder(surface), resetModuleCollapse(surface)]);
+        const defaults = getCollapsedModules(surface);
+        const changed = previous.customized || previous.collapsed.length !== defaults.length || previous.collapsed.some((id) => !defaults.includes(id));
+        setLayoutFeedback((current) => {
+          const snapshot = changed ? previous : current[surface]?.undo;
+          return { ...current, [surface]: {
+            message: changed ? `${label} varsayılan düzenine döndü.` : `${label} zaten varsayılan düzende.`,
+            failed: false,
+            ...(snapshot ? { undo: snapshot } : {})
+          } };
+        });
+      }
     } catch {
-      setLayoutFeedback({ surface, message: `${label} sıfırlanamadı. Tekrar deneyebilirsin.`, failed: true });
+      setLayoutFeedback((current) => ({ ...current, [surface]: { ...current[surface], message: "Düzen güncellenemedi. Tekrar deneyebilirsin.", failed: true } }));
+    } finally {
+      updatingLayout.current = false;
     }
   };
-  const resetFeedback = (surface: ModuleLayoutSurface) => layoutFeedback?.surface === surface ? (
-    <View accessibilityLiveRegion="polite" style={styles.resetFeedback}>
-      <MaterialCommunityIcons accessible={false} name={layoutFeedback.failed ? "alert-circle-outline" : "check-circle-outline"}
-        size={iconSizes.small} color={layoutFeedback.failed ? semantic.warning : semantic.positive} />
-      <Text style={styles.rowDetail}>{layoutFeedback.message}</Text>
-    </View>
-  ) : null;
 
   const refreshWidgetPreview = async () => {
     setUpdatingWidgets(true);
@@ -329,315 +372,265 @@ export default function MoreScreen() {
   };
 
   return (
-    <Screen brand eyebrow="BTB" title="Ayarlar ve yardım">
-      <View style={styles.modeCard}>
-        <MaterialCommunityIcons
-          color={runtimeConfig.useMocks ? semantic.warning : semantic.intelligence}
-          name={runtimeConfig.useMocks ? "alert-circle-outline" : "information-outline"}
-          size={iconSizes.control}
-        />
-        <View style={styles.modeCopy}>
-          <Text style={styles.modeTitle}>
-            {runtimeConfig.useMocks ? "Önizleme modu" : "Maç verileri"}
-          </Text>
-          <Text style={styles.modeDetail}>
-            {runtimeConfig.useMocks
-              ? "Uygulama güvenli örnek veriler gösteriyor."
-              : "Maç ve karar kayıtlarının zamanını ve güncelliğini ilgili ekranda kontrol et."}
-          </Text>
-        </View>
-      </View>
-
-      <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>Görünüm ve Jinx</Text>
-      <View style={styles.group}>
-        <ThemeSwitchRow
-          changing={themeChanging}
-          onChange={changeTheme}
-        />
-        <SwitchRow
-          detail="Canlı ve Super listeleri telefon genişliğinde kısa kartlarla daha çok satır gösterir."
-          icon="view-agenda-outline"
-          onChange={(compact) => listDensity.setDensity(compact ? "COMPACT" : "COMFORTABLE")}
-          title="Sıkı liste görünümü"
-          value={listDensity.density === "COMPACT"}
-        />
-        <View style={styles.jinxPreference}>
-          <View style={styles.jinxHead}>
-            <Image accessible={false} resizeMode="contain" source={jinxFace} style={styles.jinxAvatar} />
-            <View style={styles.rowCopy}>
-              <Text accessibilityRole="header" aria-level={3} style={styles.rowTitle}>Jinx hareketi</Text>
-              <Text style={styles.rowDetail}>Canlı kısa futbol sahneleri oynatır; Sakin hareketi azaltır; Kapalı dekoratif hareketi durdurur.</Text>
-            </View>
-          </View>
-          <View style={styles.jinxModes}>
-            {([['LIVE', 'Canlı'], ['CALM', 'Sakin'], ['OFF', 'Kapalı']] as const).map(([mode, label]) => <Pressable key={mode}
-              accessibilityRole="button" accessibilityLabel={`Jinx hareketi: ${label}`}
-              accessibilityState={{ selected: jinx.mode === mode }} aria-pressed={jinx.mode === mode}
-              onPress={() => jinx.setMode(mode)} style={[styles.jinxMode, jinx.mode === mode ? { backgroundColor: colors.actionFill } : null]}>
-              <Text style={[typeScale.body, { fontWeight: "700", color: jinx.mode === mode ? colors.onAction : colors.text }]}>{label}</Text>
-            </Pressable>)}
-          </View>
-          {systemReducedMotion ? <Text style={styles.rowDetail}>Sistemin hareket azaltma ayarı açık; dekoratif hareketler kapalı.</Text> : null}
-          {jinx.saveFailed ? <Text style={styles.rowDetail}>Tercih bu oturumda uygulanıyor; cihazda kaydedilemedi.</Text> : null}
-        </View>
-        <SwitchRow
-          detail="Karakter gizlenir; maç yorumu ve isteğe bağlı rehber çalışır."
-          icon="eye-off-outline"
-          onChange={(hidden) => jinx.setHidden(hidden)}
-          title="Jinx’i gizle"
-          value={jinx.hidden}
-        />
-        <SettingsRow
-          detail={
-            discovery.pace === "QUIET"
-              ? "Jinx kendiliğinden ipucu vermiyor; rehber açıldığında yine çalışır"
-              : "Jinx ara sıra bilinmeyen bir özelliği hatırlatır; rehber ayrı çalışır"
-          }
-          icon={
-            discovery.pace === "QUIET" ? "bell-sleep-outline" : "lightbulb-on-outline"
-          }
-          onPress={() =>
-            discovery.setPace(discovery.pace === "QUIET" ? "NORMAL" : "QUIET")
-          }
-          title={
-            discovery.pace === "QUIET" ? "Jinx ipuçları: Sessiz" : "Jinx ipuçları: Normal"
-          }
-        />
-        <TutorialTarget id="more-tutorial-restart" radius={0}>
-          <SettingsRow
-            detail="Tamamlanan adımları temizler ve rehberi yeniden açar"
-            icon="restart"
-            onPress={() => {
-              tutorial.restart();
-              Alert.alert(
-                "Jinx rehberi baştan başladı",
-                "Ekranları açtıkça kısa anlatımlar yeniden gösterilecek."
-              );
-            }}
-            title="Jinx rehberini baştan başlat"
-          />
-        </TutorialTarget>
-        {/* Web v1 has no push; the phone keeps notifications. */}
-        {isWeb ? null : (
-        <>
-        <SettingsRow
-          detail={
-            registration.stage === "failed"
-              ? `Bildirim kaydı tamamlanamadı: ${registrationErrorDetail(registration.code)}`
-              : registrationStageDetail(registration.stage)
-          }
-          icon="bell-ring-outline"
-          onPress={registerNotifications}
-          title="Bildirimleri etkinleştir"
-        />
-        <Pressable
-          accessibilityLabel={`Super bildirim eşiği ${notificationMinimum} yıldız ve üzeri`}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: notificationMinimumOpen }}
-          onPress={() => setNotificationMinimumOpen((open) => !open)}
-          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-        >
-          <View style={styles.rowIcon}>
-            <MaterialCommunityIcons
-              color={colors.gold}
-              name="star-outline"
-              size={iconSizes.control}
+    <Screen brand eyebrow="BTB" title="Ayarlar ve yardım" wide={columns}>
+      <View style={[styles.settings, columns && styles.settingsWide]}>
+        <View style={styles.settingsColumn}>
+          <SettingsSection title="Görünüm">
+            <ThemeSwitchRow changing={themeChanging} onChange={changeTheme} />
+            <SwitchRow
+              detail="Canlı ve Super’in dar ekran listelerinde daha fazla kart gösterir."
+              icon="view-agenda-outline"
+              onChange={(compact) => listDensity.setDensity(compact ? "COMPACT" : "COMFORTABLE")}
+              title="Kompakt liste görünümü"
+              value={listDensity.density === "COMPACT"}
             />
-          </View>
-          <View style={styles.rowCopy}>
-            <Text style={styles.rowTitle}>Super bildirim eşiği</Text>
-            <Text style={styles.rowDetail}>
-              Yalnız {notificationMinimum}+ yıldız Super kararları görünür bildirim gönderir
-            </Text>
-          </View>
-          <MaterialCommunityIcons
-            color={colors.textSubtle}
-            name={notificationMinimumOpen ? "chevron-up" : "chevron-down"}
-            size={iconSizes.control}
-          />
-        </Pressable>
-        {notificationMinimumOpen ? (
-          <View accessibilityRole="menu" style={styles.preferenceMenu}>
-            {superNotificationMinimumOptions.map((minimum) => {
-              const selected = minimum === notificationMinimum;
+          </SettingsSection>
+
+          {!isWeb ? (
+            <SettingsSection title="Bildirimler ve izinler">
+              <SettingsRow
+                detail={
+                  registration.stage === "failed"
+                    ? `Bildirim kaydı tamamlanamadı: ${registrationErrorDetail(registration.code)}`
+                    : registration.stage === "complete" ? "Bu oturumda cihaz kaydı tamamlandı." : registrationStageDetail(registration.stage)
+                }
+                icon="bell-ring-outline"
+                onPress={registerNotifications}
+                disabled={isPushRegistrationActive()}
+                title={registration.stage === "complete" ? "Bildirim kaydını yenile" : "Bildirimleri etkinleştir"}
+              />
+              <Pressable
+                accessibilityLabel={`Super bildirim eşiği ${notificationMinimum} yıldız ve üzeri`}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: notificationMinimumOpen }}
+                aria-expanded={notificationMinimumOpen}
+                onPress={() => setNotificationMinimumOpen((open) => !open)}
+                style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+              >
+                <SettingsIcon color={colors.gold} icon="star-outline" />
+                <View style={styles.rowCopy}>
+                  <Text style={styles.rowTitle}>Super bildirim eşiği</Text>
+                  <Text style={styles.rowDetail}>
+                    {notificationMinimum} yıldız ve üzeri Super kararları
+                  </Text>
+                </View>
+                <MaterialCommunityIcons
+                  color={colors.textSubtle}
+                  name={notificationMinimumOpen ? "chevron-up" : "chevron-down"}
+                  size={iconSizes.control}
+                />
+              </Pressable>
+              {notificationMinimumOpen ? (
+                <View accessibilityLabel="En az yıldız" accessibilityRole="radiogroup" style={styles.preferenceMenu}>
+                  {superNotificationMinimumOptions.map((minimum) => {
+                    const selected = minimum === notificationMinimum;
+                    return (
+                      <Pressable
+                        accessibilityLabel={`${minimum} yıldız ve üzeri`}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: selected }}
+                        key={minimum}
+                        onPress={() => changeNotificationMinimum(minimum)}
+                        style={({ pressed }) => [
+                          styles.preferenceOption,
+                          selected && styles.preferenceOptionSelected,
+                          pressed && styles.pressed
+                        ]}
+                      >
+                        <Text
+                          accessible={false}
+                          style={[
+                            styles.preferenceStars,
+                            selected && styles.preferenceOptionTextSelected
+                          ]}
+                        >
+                          {"★".repeat(minimum)}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.preferenceOptionText,
+                            selected && styles.preferenceOptionTextSelected
+                          ]}
+                        >
+                          {minimum === 5 ? "5 yıldız" : `${minimum}+ yıldız`}
+                        </Text>
+                        {selected ? (
+                          <MaterialCommunityIcons
+                            color={colors.onAction}
+                            name="check"
+                            size={iconSizes.inline}
+                          />
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+              <SettingsRow
+                detail="Android/iOS uygulama izinlerini yönet"
+                icon="cog-outline"
+                onPress={() => Linking.openSettings()}
+                title="Sistem ayarları"
+              />
+            </SettingsSection>
+          ) : null}
+
+          <SettingsSection title="Jinx">
+            <SwitchRow
+              detail="Ekran köşesindeki karakteri gösterir. Maç yorumu ve rehber ayrı çalışır."
+              icon="eye-outline"
+              onChange={(visible) => jinx.setHidden(!visible)}
+              title="Jinx karakterini göster"
+              value={!jinx.hidden}
+            />
+            <View style={styles.jinxPreference}>
+              <View style={styles.jinxHead}>
+                <Image accessible={false} resizeMode="contain" source={jinxFace} style={styles.jinxAvatar} />
+                <View style={styles.rowCopy}>
+                  <Text accessibilityRole="header" aria-level={3} style={styles.rowTitle}>Jinx hareketi</Text>
+                  <Text style={styles.rowDetail}>Canlı mod futbol sahneleri oynatır. Sakin mod hareketi azaltır.</Text>
+                </View>
+              </View>
+              <SegmentedControl fill roomy label="Jinx hareketi" onChange={jinx.setMode} options={jinxModes} value={jinx.mode} />
+              {systemReducedMotion ? <Text style={styles.rowDetail}>Sistemde hareket azaltma açık. Dekoratif hareketler kapalı.</Text> : null}
+              {jinx.saveFailed ? <Text accessibilityLiveRegion="polite" style={styles.rowDetail}>Tercih bu oturumda uygulanıyor, cihazda kaydedilemedi.</Text> : null}
+            </View>
+            <SwitchRow
+              detail="Ara sıra kısa özellik ipuçları gösterir."
+              icon="lightbulb-on-outline"
+              onChange={(enabled) => discovery.setPace(enabled ? "NORMAL" : "QUIET")}
+              title="Jinx ipuçları"
+              value={discovery.pace !== "QUIET"}
+            />
+            <TutorialTarget id="more-tutorial-restart" radius={0}>
+              <SettingsRow
+                detail="Tamamlanan adımları sıfırlar ve rehberi baştan açar."
+                icon="restart"
+                onPress={() => {
+                  tutorial.restart();
+                  Alert.alert("Jinx rehberi baştan başladı", "Ekranları açtıkça kısa anlatımlar yeniden gösterilecek.");
+                }}
+                title="Jinx rehberini baştan başlat"
+              />
+            </TutorialTarget>
+          </SettingsSection>
+        </View>
+
+        <View style={styles.settingsColumn}>
+          <SettingsSection title="Ekran düzenleri">
+            <Text style={styles.layoutHint}>Sıfırlama, bölümlerin sırasını ve açık ya da kapalı durumlarını varsayılana döndürür.</Text>
+            {layouts.map(({ surface, label, icon }) => {
+              const feedback = layoutFeedback[surface];
               return (
-                <Pressable
-                  accessibilityLabel={`${minimum} yıldız ve üzeri`}
-                  accessibilityRole="menuitem"
-                  accessibilityState={{ selected }}
-                  key={minimum}
-                  onPress={() => changeNotificationMinimum(minimum)}
-                  style={({ pressed }) => [
-                    styles.preferenceOption,
-                    selected && styles.preferenceOptionSelected,
-                    pressed && styles.pressed
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.preferenceStars,
-                      selected && styles.preferenceOptionTextSelected
-                    ]}
-                  >
-                    {"★".repeat(minimum)}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.preferenceOptionText,
-                      selected && styles.preferenceOptionTextSelected
-                    ]}
-                  >
-                    {minimum === 5 ? "5 yıldız" : `${minimum}+ yıldız`}
-                  </Text>
-                  {selected ? (
-                    <MaterialCommunityIcons
-                      color={colors.onAction}
-                      name="check"
-                      size={iconSizes.inline}
-                    />
+                <View key={surface}>
+                  <SettingsRow
+                    icon={icon}
+                    nativeID={`reset-${surface}`}
+                    onPress={() => { void updateLayout(surface, label); }}
+                    title={`${label} düzenini sıfırla`}
+                  />
+                  {feedback ? (
+                    <View style={styles.resetFeedback}>
+                      <Text accessibilityLiveRegion="polite" role="status" style={[styles.feedbackText, feedback.failed && styles.feedbackError]}>{feedback.message}</Text>
+                      {feedback.undo ? (
+                        <Pressable accessibilityLabel={`${label} düzenini geri al`} accessibilityRole="button"
+                          onPress={() => { void updateLayout(surface, label, feedback.undo); }}
+                          style={({ pressed }) => [styles.undoButton, pressed && styles.pressed]}>
+                          <Text style={styles.undoText}>Geri al</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
                   ) : null}
-                </Pressable>
+                </View>
               );
             })}
-          </View>
-        ) : null}
-        </>
-        )}
-        {Platform.OS === "android" && __DEV__ ? (
-          <SettingsRow
-            detail={
-              updatingWidgets
-                ? "İki widget güncelleniyor…"
-                : "Son Super ve Performans widgetlarını test verisiyle yenile"
-            }
-            icon="widgets-outline"
-            onPress={refreshWidgetPreview}
-            title="Widget önizlemesini yenile"
-          />
-        ) : null}
-        {isWeb ? null : (
-          <SettingsRow
-            detail="Android/iOS uygulama izinlerini yönet"
-            icon="cog-outline"
-            onPress={() => Linking.openSettings()}
-            title="Sistem ayarları"
-          />
-        )}
-        {__DEV__ && !isWeb ? (
-          <SettingsRow
-            detail="Gizlendikten sonra Expo geliştirme araçlarını yeniden aç"
-            icon="tools"
-            onPress={() => {
-              openDeveloperMenu().catch((error: unknown) => {
-                Alert.alert(
-                  "Geliştirici araçları açılamadı",
-                  error instanceof Error ? error.message : "Bilinmeyen hata."
-                );
-              });
-            }}
-            title="Geliştirici araçları"
-          />
-        ) : null}
-      </View>
+          </SettingsSection>
 
-      <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>Uyarlamalar</Text>
-      <View style={styles.group}>
-        <SettingsRow icon="tune-variant" title="Sapma bantları"
-          detail={isWeb ? "Maç yükleme ve tahmin bantlarının sayaç ve aktiflik ayarları" : "Bant ayarlarını gör; değişiklik yalnızca webden yapılır"}
-          onPress={() => router.push("/adaptations" as never)} />
-      </View>
+          <SettingsSection title="Uyarlamalar">
+            <SettingsRow icon="tune-variant" title="Sapma bantları"
+              detail={isWeb ? "Maç yükleme ve tahmin bantlarının sayaç ve aktiflik ayarları." : "Bant ayarlarını gör. Düzenleme web’de yapılır."}
+              onPress={() => router.push("/adaptations" as never)} />
+          </SettingsSection>
 
-      {designLabAvailable(runtimeConfig) ? <>
-        <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>Tasarım önizlemesi</Text>
-        <View style={styles.group}>
-          <SettingsRow icon="palette-outline" title="Tasarım atölyesi"
-            detail="Yeni ekranları ve iki Jinx adayını aynı örnek verilerle karşılaştır"
-            onPress={() => router.push("/design-lab" as never)} />
+          <SettingsSection title="Bağlantılar">
+            <SettingsRow detail="Bilyoner uygulamasını veya web sitesini açar."
+              icon="open-in-new" onPress={() => Linking.openURL("https://www.bilyoner.com/")} title="Bilyoner" />
+          </SettingsSection>
+
+          {designLabAvailable(runtimeConfig) || (__DEV__ && !isWeb) ? (
+            <SettingsSection title="Geliştirme ve önizleme">
+              {designLabAvailable(runtimeConfig) ? (
+                <SettingsRow icon="palette-outline" title="Tasarım atölyesi"
+                  detail="Ekranları ve Jinx görünümlerini örnek verilerle karşılaştır."
+                  onPress={() => router.push("/design-lab" as never)} />
+              ) : null}
+              {__DEV__ && Platform.OS === "android" ? (
+                <SettingsRow
+                  detail={
+                    updatingWidgets
+                      ? "İki widget güncelleniyor…"
+                      : "Son Super ve Performans widgetlarını test verisiyle yenile"
+                  }
+                  icon="widgets-outline"
+                  onPress={refreshWidgetPreview}
+                  title="Widget önizlemesini yenile"
+                />
+              ) : null}
+              {__DEV__ && !isWeb ? (
+                <SettingsRow
+                  detail="Gizlendikten sonra Expo geliştirme araçlarını yeniden aç"
+                  icon="tools"
+                  onPress={() => {
+                    openDeveloperMenu().catch((error: unknown) => {
+                      Alert.alert(
+                        "Geliştirici araçları açılamadı",
+                        error instanceof Error ? error.message : "Bilinmeyen hata."
+                      );
+                    });
+                  }}
+                  title="Geliştirici araçları"
+                />
+              ) : null}
+            </SettingsSection>
+          ) : null}
+
+          {!runtimeConfig.useMocks && !runtimeConfig.pilotAccessKey ? (
+            <SettingsSection title="Oturum">
+                <SettingsRow
+                  detail={
+                    isWeb
+                      ? "Cloudflare Access oturumunu bu tarayıcıda kapat"
+                      : "Bu cihazdaki güvenli oturum verisini temizle"
+                  }
+                  icon="logout"
+                  onPress={() => {
+                    unregisterPushDevice()
+                      .catch(() => undefined)
+                      .then(() => auth.signOut())
+                      .catch((error: unknown) => {
+                        Alert.alert(
+                          "Oturum kapatılamadı",
+                          error instanceof Error
+                            ? error.message
+                            : "Bilinmeyen hata."
+                        );
+                      });
+                  }}
+                  title="Oturumu kapat"
+                />
+            </SettingsSection>
+          ) : null}
         </View>
-      </> : null}
-
-      <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>Bağlantılar</Text>
-      <View style={styles.group}>
-        <SettingsRow
-          detail="Bilyoner uygulaması veya web sitesi"
-          icon="open-in-new"
-          onPress={() => Linking.openURL("https://www.bilyoner.com/")}
-          title="Bilyoner"
-        />
       </View>
-
-      <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>Düzen</Text>
-      <View style={styles.group}>
-        <View style={styles.note}>
-          <Text style={styles.noteText}>
-            {isWeb
-              ? "Özet, canlı maç detayı ve Super karar detayındaki analiz modüllerinin üzerine gelip tutamaçla sürükleyerek ya da oklarla kendi sırana taşıyabilirsin. Sıralama bu tarayıcıda saklanır; yeni modüller otomatik eklenir."
-              : "Özet, canlı maç detayı ve Super karar detayındaki analiz modüllerini uzun basıp sürükleyerek ya da Bölümleri düzenle düğmesindeki Yukarı/Aşağı kontrolleriyle kendi sırana taşıyabilirsin. Yeni konum sesli bildirilir. Sıralama bu cihazda saklanır; yeni modüller otomatik eklenir."}
-          </Text>
-        </View>
-        <SettingsRow
-          detail="Panodaki bölümleri BTB varsayılan sırasına döndür"
-          icon="view-dashboard-outline"
-          onPress={() => restoreLayout("overview", "Özet düzeni")}
-          title="Özet düzenini sıfırla"
-        />
-        {resetFeedback("overview")}
-        <SettingsRow
-          detail="Canlı maç detayı modüllerini varsayılan sıraya döndür"
-          icon="soccer"
-          onPress={() => restoreLayout("liveDetail", "Canlı detay düzeni")}
-          title="Canlı detay düzenini sıfırla"
-        />
-        {resetFeedback("liveDetail")}
-        <SettingsRow
-          detail="Super karar detayı modüllerini varsayılan sıraya döndür"
-          icon="star-outline"
-          onPress={() => restoreLayout("superDetail", "Super detay düzeni")}
-          title="Super detay düzenini sıfırla"
-        />
-        {resetFeedback("superDetail")}
-      </View>
-
-      {!runtimeConfig.useMocks && !runtimeConfig.pilotAccessKey ? (
-        <>
-          <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>Oturum</Text>
-          <View style={styles.group}>
-            <SettingsRow
-              detail={
-                isWeb
-                  ? "Cloudflare Access oturumunu bu tarayıcıda kapat"
-                  : "Bu cihazdaki güvenli oturum verisini temizle"
-              }
-              icon="logout"
-              onPress={() => {
-                unregisterPushDevice()
-                  .catch(() => undefined)
-                  .then(() => auth.signOut())
-                  .catch((error: unknown) => {
-                    Alert.alert(
-                      "Oturum kapatılamadı",
-                      error instanceof Error
-                        ? error.message
-                        : "Bilinmeyen hata."
-                    );
-                  });
-              }}
-              title="Oturumu kapat"
-            />
-          </View>
-        </>
-      ) : null}
-
-      <Text style={styles.boundary}>
-        BTB canlı maçları ve Spor Toto programları aynı uygulamada sunulur;
-        karar ve performans bilgileri kendi bağlamında değerlendirilir.
-      </Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  // Same surface as its sibling rows (v40 board), avatar beside the title.
+  settings: { gap: spacing.xl },
+  settingsWide: { flexDirection: "row", alignItems: "flex-start", gap: spacing.xxl },
+  settingsColumn: { flex: 1, minWidth: 0, gap: spacing.xl },
+  section: { gap: spacing.sm },
   jinxPreference: {
     gap: spacing.md,
     backgroundColor: colors.backgroundElevated,
@@ -648,37 +641,10 @@ const styles = StyleSheet.create({
   },
   jinxHead: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   jinxAvatar: { width: 40, height: 40 },
-  jinxModes: { flexDirection: "row", gap: 4, padding: 4, borderRadius: radii.round, backgroundColor: colors.surfaceStrong },
-  jinxMode: { minHeight: 44, minWidth: 72, paddingHorizontal: spacing.md, borderRadius: radii.round, justifyContent: "center", alignItems: "center", flex: 1 },
-  modeCard: {
-    alignItems: "flex-start",
-    backgroundColor: runtimeConfig.useMocks ? semantic.warningSoft : semantic.intelligenceSoft,
-    borderRadius: 18,
-    flexDirection: "row",
-    gap: spacing.md,
-    padding: spacing.lg
-  },
-  modeCopy: {
-    flex: 1,
-    gap: 2
-  },
-  modeTitle: {
+  sectionTitle: {
     color: colors.text,
     ...typeScale.identity,
-    fontWeight: "700"
-  },
-  modeDetail: {
-    color: colors.text,
-    ...typeScale.bodyCompact
-  },
-  // Section labels here are the same grammar as a module eyebrow elsewhere,
-  // so they take the same role and the same structural bronze.
-  sectionTitle: {
-    color: colors.textMuted,
-    ...typeScale.eyebrow,
-    marginTop: spacing.xxl,
-    marginBottom: 10,
-    paddingHorizontal: spacing.xs
+    fontWeight: "800"
   },
   group: {
     borderRadius: radii.lg,
@@ -697,21 +663,22 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border
   },
+  rowSingle: { minHeight: 60 },
+  switchTrack: { width: 40, height: 22, justifyContent: "center", paddingHorizontal: 3, borderRadius: radii.round, backgroundColor: colors.surfaceStrong, borderWidth: 1, borderColor: colors.border },
+  switchTrackOn: { backgroundColor: colors.actionFill, borderColor: colors.actionFill },
+  switchThumb: { width: 14, height: 14, borderRadius: radii.round, backgroundColor: colors.textMuted },
+  switchThumbOn: { alignSelf: "flex-end", backgroundColor: colors.onAction },
   pressed: {
     opacity: 0.7
   },
-  resetFeedback: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface },
-  note: {
-    backgroundColor: colors.surface,
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md
-  },
-  noteText: {
-    color: colors.textMuted,
-    ...typeScale.bodyCompact
-  },
+  hovered: { backgroundColor: colors.surface },
+  focused: { outlineColor: semantic.intelligence, outlineOffset: -2, outlineStyle: "solid", outlineWidth: 2 },
+  resetFeedback: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs, backgroundColor: colors.surface },
+  feedbackText: { flex: 1, minWidth: 0, color: colors.text, ...typeScale.bodyCompact },
+  feedbackError: { color: semantic.warning },
+  undoButton: { justifyContent: "center", minHeight: interaction.minTouchTarget, paddingHorizontal: spacing.sm },
+  undoText: { ...typeScale.bodyCompact, color: semantic.intelligence, fontWeight: "800" },
+  layoutHint: { color: colors.textMuted, ...typeScale.bodyCompact, padding: spacing.lg, backgroundColor: colors.surface },
   preferenceMenu: {
     padding: spacing.sm,
     gap: spacing.xs,
@@ -750,7 +717,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceStrong
   },
   rowCopy: {
-    flex: 1
+    flex: 1,
+    minWidth: 0
   },
   rowTitle: {
     color: colors.text,
@@ -761,12 +729,5 @@ const styles = StyleSheet.create({
     color: colors.textSubtle,
     ...typeScale.bodyCompact,
     marginTop: spacing.xs
-  },
-  boundary: {
-    color: colors.textSubtle,
-    ...typeScale.bodyCompact,
-    textAlign: "center",
-    marginTop: spacing.xxxl,
-    paddingHorizontal: spacing.lg
   }
 });

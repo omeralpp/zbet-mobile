@@ -127,10 +127,18 @@ export default function DashboardScreen() {
     UPCOMING: "Sıradaki maçlar",
     EMPTY: "Maç görünümü"
   }[featuredMode];
-  const featuredCaption = showLiveSelections ? `${starMetricLabel(liveStarFilter)} · güncel oranı bulunan son seçimler` :
+  const starThreshold = starMetricLabel(liveStarFilter);
+  const featuredCaption = showLiveSelections ? `${starThreshold} · güncel oranı bulunan son seçimler` :
     dashboard?.featuredMatchMode === "UPCOMING"
       ? "Başlama zamanı en yakın aktif fikstürler"
       : "Skor, seçim ve güncel oran";
+  const liveCountStatus = liveCount === null
+    ? snapshots.isPending && !snapshots.isError ? "Yükleniyor" : "Veri alınamadı"
+    : undefined;
+  const starCount = starCounts ? liveStarMetricCount(starCounts, liveStarFilter) : null;
+  const starCountStatus = starCount === null
+    ? selectionsLoading ? "Yükleniyor" : "Veri alınamadı"
+    : undefined;
 
   const tiles = dashboard ? [
     <MetricTile
@@ -138,7 +146,8 @@ export default function DashboardScreen() {
       // progress and says nothing about how they are going.
       accent={semantic.live}
       accessibilityHint="Devam eden tüm maçları açar"
-      detail={liveCount !== null ? "tüm canlı maçlar" : snapshots.isPending && !snapshots.isError ? "maçlar yükleniyor" : "doğrulanamıyor"}
+      accessibilityLabel={`Canlı maç: ${liveCount ?? liveCountStatus}`}
+      detail={liveCountStatus}
       icon="access-point"
       key="live"
       label="Canlı maç"
@@ -154,17 +163,18 @@ export default function DashboardScreen() {
     <MetricTile
       accent={colors.gold}
       accessibilityHint="Seçili yıldız eşiğindeki canlı BTB seçimlerini açar"
-      detail={hasRebuild && !starCounts ? selectionsLoading ? "seçimler yükleniyor" : "doğrulanamıyor" : "aktif BTB seçimi"}
+      accessibilityLabel={`Aktif seçim: ${starCount ?? starCountStatus}, ${starThreshold}`}
+      detail={starCountStatus ?? starThreshold}
       icon="star"
       key="stars"
-      label={starMetricLabel(liveStarFilter)}
+      label="Aktif seçim"
       onPress={() =>
         router.push({
           pathname: "/live",
           params: { scope: "STAR", decision: liveStarFilter }
         } as never)
       }
-      value={starCounts ? String(liveStarMetricCount(starCounts,liveStarFilter)) : "—"}
+      value={starCount === null ? "—" : String(starCount)}
     />
   ] : [];
 
@@ -230,7 +240,7 @@ export default function DashboardScreen() {
             <View style={wideWeb ? styles.stateTextRow : styles.stateText}>
             <Text accessibilityRole="header" aria-level={3} style={styles.stateTitle}>
               {selectionsLoading ? "Seçimler yükleniyor" : selectionUnavailable ? "Seçimler doğrulanamıyor" : hasLiveMatches
-                ? `${starMetricLabel(liveStarFilter)} için aktif seçim yok` : "Şu anda canlı maç yok"}
+                ? `${starThreshold} için aktif seçim yok` : "Şu anda canlı maç yok"}
             </Text>
             <Text style={styles.stateMessage}>
               {selectionsLoading ? "Maçlar ve son yayımlanan kararlar kontrol ediliyor." : selectionUnavailable
@@ -286,10 +296,7 @@ export default function DashboardScreen() {
     .map((id) => ({
       id,
       node: moduleNodes[id],
-      fullWidth: id === "metrics" || id === "dailyCoupons",
-      // The featured matches keep the left column while the decisions and
-      // the Toto program stack on the right (v40 W-Özet).
-      ...(id === "featured" ? { rowSpan: 2 } : {})
+      fullWidth: id === "metrics" || id === "dailyCoupons"
     }));
 
   return (
@@ -322,6 +329,7 @@ export default function DashboardScreen() {
       {!dashboard ? query.isLoading ? <LoadingState label="Maç ve program özeti hazırlanıyor" /> : <ErrorState error={query.error} onRetry={() => { void refresh(); }} /> : query.isError || refreshFailed ? <Text accessibilityRole="alert" style={styles.scopeNote}>Bazı özet verileri yenilenemedi. İlgili bölümde son durum gösteriliyor.</Text> : null}
       <ReorderableModuleList
         items={moduleItems}
+        masonry
         maxColumns={2}
         onDragStateChange={setReordering}
         onReorder={(from, to) =>

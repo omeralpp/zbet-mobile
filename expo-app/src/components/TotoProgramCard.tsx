@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { usePathname, useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { TotoProgram } from "@/src/api/schemas";
 import {
   colors,
@@ -14,11 +14,8 @@ import {
 } from "@/src/theme/theme";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 import { hasTheoreticalPrize, totoProgramTone } from "@/src/utils/toto-status";
-import { dayRange, formatCost, kickoffLabel, kickoffText, nextMatchLine, outOf, programAction, totoProgress } from "@/src/utils/toto-lifecycle";
-import {
-  formatCurrencyAmount,
-  formatProgramStatus
-} from "@/src/utils/format";
+import { dayRange, formatCost, formatTotoPrize, kickoffLabel, kickoffText, nextMatchLine, outOf, programAction, totoProgress } from "@/src/utils/toto-lifecycle";
+import { formatProgramStatus } from "@/src/utils/format";
 
 export function totoStatusColor(status: TotoProgram["status"]): string {
   const tone = totoProgramTone(status);
@@ -85,11 +82,12 @@ function Metric({ value, label, detail }: { value: string; label: string; detail
  * A program card shaped by its lifecycle: an unplanned program says when play
  * starts, a planned one shows its coupon and first kickoff, a waiting one its
  * running results against the matches still open, and a resulted one its final
- * x/15. `compact` is the one-line history row of the Programlar list.
+ * x/15. `compact` is the history card of the Programlar list.
  */
 export function TotoProgramCard({ program, showContextNote = true, compact = false }: { program: TotoProgram; showContextNote?: boolean; compact?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [focused, setFocused] = useState(false);
   const now = useMinuteNow();
   const progress = totoProgress(program, now);
   const nextLine = nextMatchLine(progress, kickoffLabel);
@@ -101,7 +99,8 @@ export function TotoProgramCard({ program, showContextNote = true, compact = fal
   const number = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 });
   const capacity = Math.min(1, program.maxColumns > 0 ? program.columns / program.maxColumns : 0);
   const span = progress.firstKickoff !== null && progress.lastKickoff !== null ? dayRange(progress.firstKickoff, progress.lastKickoff) : null;
-  const prize = hasTheoreticalPrize(program) ? formatCurrencyAmount(program.theoreticalPrize!, program.theoreticalPrizeCurrency) : null;
+  const prize = program.theoreticalPrize !== null && hasTheoreticalPrize(program) ? formatTotoPrize(program.theoreticalPrize, program.theoreticalPrizeCurrency) : null;
+  const prizeLabel = program.theoreticalPrizeCurrency ? "Teorik ikramiye" : "Teorik ikramiye · para birimi bilinmiyor";
   const of = (count: number | null) => outOf(count, progress.total);
   const cost = formatCost(program.cost, program.costCurrency);
   const plan = `${number.format(program.columns)} kolon · ${cost} maliyet`;
@@ -114,21 +113,32 @@ export function TotoProgramCard({ program, showContextNote = true, compact = fal
     unplanned ? `${program.predictions.length ? "henüz kolon planı yok" : "tahmin hazırlanıyor"}, ${whenLower}`
       : program.status === "ACTIVE" ? `${plan}${program.costCurrency ? "" : ", maliyet birimi belirtilmedi"}, ${whenLower}`
       : program.status === "WAITING_RESULT" ? `${progress.settled}/${progress.total} maç sonuçlandı, kapsama ${program.coverageHits ?? "bilinmiyor"}, ana isabet ${program.mainHits ?? "bilinmiyor"}, en fazla ${progress.maxCoverage ?? "bilinmiyor"} kapsama`
-      : `kapsama ${of(program.coverageHits)}, ana isabet ${of(program.mainHits)}${span ? `, ${span}` : ""}${prize ? `, teorik ikramiye ${prize}` : ""}`].join(", ");
+      : `ana isabet ${of(program.mainHits)}, toplam kapsama ${of(program.coverageHits)}${span ? `, ${span}` : ""}${prize ? `, ${prizeLabel} ${prize}` : ""}`].join(", ");
+  const showFocus = Platform.OS === "web" && focused;
 
   if (compact) {
     return (
       <Pressable accessibilityHint="Toto program detayını açar" accessibilityLabel={spoken} accessibilityRole="button" onPress={open}
-        style={({ pressed, hovered }) => [styles.row, hovered && styles.hover, pressed && styles.pressed]}>
-        <View style={styles.rowCopy}>
-          <Text style={styles.rowTitle}>Program {program.gcNo}</Text>
-          <Text style={styles.week}>{[span ?? program.weekText, prize ? `teorik ${prize}` : null].filter(Boolean).join(" · ")}</Text>
+        onBlur={() => setFocused(false)} onFocus={() => setFocused(true)}
+        style={({ pressed, hovered }) => [styles.row, hovered && styles.hover, showFocus && styles.focused, pressed && styles.pressed]}>
+        <View style={styles.rowHeader}>
+          <View style={styles.rowCopy}>
+            <Text style={styles.rowTitle}>Program {program.gcNo}</Text>
+            <Text style={styles.week}>{span ?? program.weekText}</Text>
+          </View>
+          <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="chevron-right" size={iconSizes.small} />
         </View>
-        <View style={styles.rowFigure}>
-          <Text style={styles.rowValue}>{of(program.coverageHits)}</Text>
-          <Text style={styles.metricLabel}>kapsama · ana {of(program.mainHits)}</Text>
+        <View style={styles.rowMetrics}>
+          <View style={styles.metric}>
+            <Text style={styles.rowValue}>{of(program.mainHits)}</Text>
+            <Text style={styles.metricLabel}>Ana isabet</Text>
+          </View>
+          <View style={styles.metric}>
+            <Text style={styles.rowValue}>{of(program.coverageHits)}</Text>
+            <Text style={styles.metricLabel}>Toplam kapsama</Text>
+          </View>
         </View>
-        <MaterialCommunityIcons color={semantic.intelligence} name="chevron-right" size={iconSizes.small} />
+        {prize ? <View style={styles.rowPrize}><Text style={styles.metricLabel}>{prizeLabel}</Text><Text style={styles.rowPrizeValue}>{prize}</Text></View> : null}
       </Pressable>
     );
   }
@@ -138,8 +148,10 @@ export function TotoProgramCard({ program, showContextNote = true, compact = fal
       accessibilityHint="Toto program detayını açar"
       accessibilityLabel={spoken}
       accessibilityRole="button"
+      onBlur={() => setFocused(false)}
+      onFocus={() => setFocused(true)}
       onPress={open}
-      style={({ pressed, hovered }) => [styles.card, hovered && styles.hover, pressed && styles.pressed]}
+      style={({ pressed, hovered }) => [styles.card, hovered && styles.hover, showFocus && styles.focused, pressed && styles.pressed]}
     >
       <SurfaceMaterial
         {...(highlighted ? { accent: statusColor } : {})}
@@ -205,7 +217,7 @@ export function TotoProgramCard({ program, showContextNote = true, compact = fal
           <View style={styles.metrics}>
             <Metric label="sonuçlandı" value={`${progress.settled}/${progress.total}`} />
             {/* With no result yet the main-hit line would only repeat the dash. */}
-            <Metric {...(program.mainHits === null ? {} : { detail: `ana ${program.mainHits}` })} label="kapsama" value={program.coverageHits === null ? "—" : String(program.coverageHits)} />
+            <Metric {...(program.mainHits === null ? {} : { detail: `Ana isabet ${program.mainHits}` })} label="Toplam kapsama" value={program.coverageHits === null ? "—" : String(program.coverageHits)} />
             <Metric label="en fazla kapsama" value={progress.maxCoverage === null ? "—" : `${progress.maxCoverage}/${progress.total}`} />
           </View>
           <TotoProgressBar progress={progress} />
@@ -215,17 +227,18 @@ export function TotoProgramCard({ program, showContextNote = true, compact = fal
       ) : program.status === "RESULTED" ? (
         <>
           <View style={styles.metrics}>
-            <Metric detail={`ana ${of(program.mainHits)}`} label="kapsama" value={of(program.coverageHits)} />
+            <Metric detail={`Ana isabet ${of(program.mainHits)}`} label="Toplam kapsama" value={of(program.coverageHits)} />
             <Metric label="kolon" value={number.format(program.columns)} />
             <Metric label="maliyet" value={cost} />
           </View>
-          {span || prize ? <Text style={styles.kickoffText}>{[span, prize ? `Teorik ikramiye ${prize}` : null].filter(Boolean).join(" · ")}</Text> : null}
+          {span ? <Text style={styles.kickoffText}>{span}</Text> : null}
+          {prize ? <View style={styles.rowPrize}><Text style={styles.metricLabel}>{prizeLabel}</Text><Text style={styles.rowPrizeValue}>{prize}</Text></View> : null}
         </>
       ) : (
         <View style={styles.metrics}>
           <Metric label="kolon" value={number.format(program.columns)} />
           <Metric label="maliyet" value={cost} />
-          <Metric detail={`ana ${program.mainHits ?? "—"}`} label="kapsama" value={program.coverageHits === null ? "—" : String(program.coverageHits)} />
+          <Metric detail={`Ana isabet ${program.mainHits ?? "—"}`} label="Toplam kapsama" value={program.coverageHits === null ? "—" : String(program.coverageHits)} />
         </View>
       )}
 
@@ -255,6 +268,7 @@ const styles = StyleSheet.create({
     opacity: 0.76
   },
   hover: { borderColor: semantic.intelligence },
+  focused: { outlineColor: semantic.intelligence, outlineOffset: -2, outlineStyle: "solid", outlineWidth: 2 },
   header: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -386,11 +400,8 @@ const styles = StyleSheet.create({
     fontWeight: "700"
   },
   contextNote: { ...typeScale.bodyCompact, color: colors.textMuted },
-  // History row: one settled program per line, its final x/15 at the end.
   row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
+    gap: spacing.sm,
     minHeight: 64,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
@@ -400,8 +411,11 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSoft,
     backgroundColor: colors.backgroundElevated
   },
+  rowHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   rowCopy: { flex: 1, minWidth: 0, gap: 2 },
   rowTitle: { color: colors.text, ...typeScale.identity, fontWeight: "700" },
-  rowFigure: { alignItems: "flex-end", gap: 2 },
+  rowMetrics: { flexDirection: "row", gap: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSoft },
+  rowPrize: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: spacing.sm },
+  rowPrizeValue: { color: colors.text, ...typeScale.metricCompact, fontSize: 16 },
   rowValue: { color: colors.text, ...typeScale.metricCompact, fontSize: 20, lineHeight: 22 }
 });

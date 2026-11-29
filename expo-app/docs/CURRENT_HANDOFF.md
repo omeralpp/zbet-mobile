@@ -1,6 +1,6 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-11-27
+Son güncelleme: 2026-11-29
 Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 4D6D757`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
@@ -59,6 +59,297 @@ and the dated release reports/receipts.
 - Branches: the release commits are on `claude/daily-coupons-flow` in
   zbet-mobile and zbet-cap. `master` (zbet-mobile) and `main` (zbet-cap) are
   not yet fast-forwarded.
+
+## Özet UX review (2026-11-28, local candidate)
+
+The owner-supplied desktop screen scored 7.2/10 in a visual review. The shared
+client names the active selection count separately from the star filter,
+labels the coupon history destination and shows live coupon progress using
+match observations and confirmed results. Wide web reuses the measured column
+layout and shows a focus ring on the count tiles and section actions. Android
+keeps the single-column order and coupon selector.
+
+Typecheck, lint and 881 tests passed. The verified sample-data web export
+was checked at 320, 390, 768, 1536 and 2560 px in Chromium. Keyboard activation
+opened coupon history and filtered live selections. Selecting another coupon
+exposed its rows while hiding the previous card from focus. The Android
+sample-data bundle exported. On the Android 15 development emulator, tapping
+Dengeli showed its match rows, and Kupon geçmişi opened Karar günlüğü. The main
+labels and actions remained legible at 130% system text size.
+
+The second pass labels the Jinx figure as a hypothetical net and explains the
+first-quote, one-unit-per-recommendation calculation in the card and its
+accessible label. The populated card was checked with a synthetic report in
+local Chromium, and the regular Android mock still covers the unavailable
+report state. The shared web radio control has one Tab stop and supports
+arrow keys, Home, End and Space. Selecting a coupon switches its checked state,
+card and accessibility visibility together. On the Android 15 emulator,
+TalkBack touch exploration focused Dengeli, double-tap opened it, and focus
+reached its Lech Poznan match row. Typecheck, lint, all 881 tests, mock web
+export and Android bundle passed again.
+
+Review the previews with a first-time user. Observe how quickly they can open
+active selections, identify an in-progress coupon and find past coupon results.
+The candidate is local and the accepted pair above remains the release baseline.
+
+## Canlı UX review (2026-11-28, local candidate)
+
+The sample-data desktop and Android layouts scored 7.3/10 in the first review.
+Canlı, Tümü and Seçimler now share one control. The star threshold is a
+separate control in Seçimler, and Tahminsizler dahil identifies which matches
+the extra toggle adds. The search field takes the full row on narrower or
+large-text layouts. An empty search offers a matching view while preserving
+the query, and inactive native pages stay out of accessibility navigation.
+The split desktop detail and the Android match route still use the same match.
+On Android 15, tapping Seçimler directly opened its list and selecting 4+
+updated its count. With the keyboard open, an Inter Turku search in Tümü
+reached the live result in one tap and opened the correct match detail.
+Chromium verified the same search path, keyboard scope changes, and five
+widths from 320 to 2560 px. The mock web export, Android bundle and 882 tests
+passed. The candidate remains local.
+The card review added natural wrapping for full club and league names and
+market text. It decodes the sample `Ms2/AltÜst25` into the
+away-win and 2.5-goal terms and explicitly marks the unspecified side of the
+total. The stored market identifier still drives the quote and selection.
+At small effective widths the selected view's count moves below the controls.
+Chromium checked five widths from 320 to 2560 px with aligned 4–3 scores,
+separate prices and no clipping of the sample club, league or market. Android
+15 showed the same example at 320 dp with 130% text, including the full
+Seçimler label. The card pass scored 8.6/10.
+
+The compact-toolbar pass kept search in place and moved secondary controls
+behind an accessible disclosure. The selected star threshold remains in the
+result count, and an indicator reports when score-only matches are included.
+The ambient Live greeting is suppressed on narrow screens; Jinx's menu
+remains accessible. In the same sample, the first card began 60 px higher in
+Chromium at 320 px and 64 dp higher on Android at 320 dp with 130% text.
+Chromium verified keyboard disclosure and both filter options. Android
+verified applying the score-only option and closing the panel. Typecheck,
+lint, 883 tests, mock web export and Android bundle passed. The local
+design score is 9.0/10 pending user testing with a real match list.
+
+## Super UX and shared visual review (2026-11-28, local candidate)
+
+Super scored 7.5/10 in the sample-data review and 8.5/10 after the changes.
+The three views use Şampiyon, Günlük kupon and Araştırma. The old C1–C3 links
+still open the right rule. Each web tab is linked to its panel and the group
+uses one Tab stop with arrow-key and Home/End navigation. The tabs and the
+result filters in the two secondary views wrap on narrow or large-text
+screens. Getiri oranı labels the same metric across all three views. On
+Şampiyon, an unpublished report explains the state and the user can scroll
+to Yenile. Overview counter labels wrap at large text sizes.
+
+Retain Manrope for labels and body copy and Barlow Condensed for figures.
+The measured minimum body text contrast is 11.73:1 in dark and 12.72:1 in
+light. Secondary text measured 7.56:1 and 6.03:1. Empty rating stars now use
+an outline and reach 3.12:1 and 3.16:1 across the tested card surfaces.
+The brand check passed for the original mark and Android adaptive foreground.
+The mark is recognizable next to the BTB wordmark. Its ornament is harder
+to distinguish at app-header sizes. Keep the mark for this pass.
+
+Chromium checked 260 and 320 px layouts, the old C2 link at 390 px, the
+populated report in the light theme at 1536 px and the retry action in a
+short window. Android 15 at 320 dp and 130% system text showed intact tab
+and C1 result labels, and scrolling reached the retry action. The web and
+Android mock exports passed, along with typecheck, lint, 883 app tests, 33
+tooling tests and the brand check. The score is a design review. First-use
+tasks with real, densely populated lists still need user testing.
+
+## Spor Toto UX review (2026-11-28, local candidate)
+
+The program list scored 7.1/10 in the sample review and 8.6/10 after the
+changes. Program detail moved from 7.4/10 to 8.7/10. History cards give Ana
+isabet and Toplam kapsama their own values, and Teorik ikramiye has a row
+below both. The detail explains the payout assumption and provides a
+disclosure that defines both hit counts. If an older record lacks prize
+currency, the UI preserves the amount and labels the missing unit.
+
+The program summary keeps the stored counts. The match list displays the
+distribution for the listed matches. The preview program shows 8 main hits
+and 10 total coverage for the program, and 1 main hit and 2 extra coverage
+hits in the three match rows. List status filters wrap. On narrow layouts
+and at larger text sizes, the match rows give the club names room and show
+the status alongside the existing 1/X/2 cells.
+
+Chromium checked 280, 320, 390, 1200 and 1536 px across both themes. Enter
+opened a focused history card and toggled the definitions. The coverage
+filter, match rows, desktop grid and missing-program state worked. Local
+synthetic fixtures exercised the five status choices at 280 px and the
+active and waiting pages. Android 15 at 320 dp and 130% system text showed
+the complete history card and match names. Touch opened the program, the
+definitions and a match row. Mock web and Android exports, typecheck, lint,
+884 app tests, 33 tooling tests and the brand check passed. The scores are
+design reviews with example data. Real use with full program lists remains
+to be tested. The changes are local.
+
+## Daha Fazla UX review (2026-11-28, local candidate)
+
+The settings screen moved from 7.0/10 to 8.7/10 in the sample review. Theme
+and list density are under Görünüm. Android notifications and system
+permissions have their own section. Jinx has separate switches for the
+character and unsolicited tips, plus a keyboard-operable movement selector.
+Wide web shows everyday preferences and screen layouts side by side.
+On Android at 320 dp and 130% system text, decorative row icons yield space
+to the settings labels.
+
+The entire switch row is interactive. At 320 px in Chromium the theme row
+starts at 187 px, compared with 297 px before this change, and the switch
+target is 85 px high compared with 20 px. A layout reset explains what it
+restored and offers an undo for that surface. Undo restores both the saved
+order and the open or closed panel states. Resetting another surface keeps
+the first undo available. The Jinx tip now distinguishes a reset from undo.
+
+Chromium checked 280, 320 and 1536 px, theme reload, list density, Jinx
+settings, and independent reset and undo for two seeded layouts. The Sapma
+bantları action opened /adaptations with Enter. Android touch verified
+the settings layout and selecting a 4-star notification threshold in the
+development emulator. Mock web and Android exports, typecheck, lint, 884
+app tests, 33 tooling tests and the brand check passed. The score reflects
+local review. Live notification registration and user testing remain
+outside the verified scenarios.
+
+## Uyarlamalar UX review (2026-11-28, local candidate)
+
+Sapma bantları moved from 6.8/10 to 8.8/10 in the local review. The list
+shows saved counters and activity badges together. Each editable band opens
+its own form. Invalid pasted values stay visible for correction. The form
+explains when an activity change takes effect, prevents disabling the last
+active band, and keeps draft values on failure for a retry. Saving one band
+keeps the other open drafts. After save, focus returns to that band's edit
+action, and the history shows both the old and new values. On desktop the
+history sits beside the list. Android shows the same saved values and a
+short message that editing is available on web.
+
+Chromium verified 280, 320 and 1536 px, activity choices in the form,
+invalid input, save, cancel, keyboard focus, and another row's draft after
+save. Isolated mock responses covered read-only data, a missing counter,
+the last active band and a failed request followed by a successful retry.
+Android 15 at 320 dp and 130% system text showed the read-only screen, all
+five bands and the empty history state. Web and Android mock exports,
+typecheck, lint, 884 app tests, 33 tooling tests and the brand check passed.
+The score comes from design review with sample data. All checks ran locally.
+
+## Canlı match detail and filter review (2026-11-28, local candidate)
+
+Match detail moved from 7.6/10 to 8.9/10 in the sample UX review. Bölümlere git
+now sits immediately below the score and selection. At 320 px in Chromium,
+the entrance starts at y=448. The previous shortcut row started at y=2036.
+The expanded list wraps all shortcuts with 44 px targets. Selecting a
+shortcut scrolls to the module and transfers web keyboard focus. The pinned
+shortcuts remain available while scrolling. Selection and rate content
+stack when the effective width is small. Android 15 at 320 dp and 130%
+text showed both full club names and the full market selection. A few words
+still break inside long club names at that scale.
+
+The Canlı toolbar labels the filter button and counts settings that differ
+from the defaults. Sıfırla clears the extras while keeping search and scope.
+The result count also identifies when matches without predictions are
+included. Shared filter chips show a check on the selected value and a web
+focus outline. The star and coupon-type menus open with focus on the selected
+choice and support arrow keys, Home, End and Space on web. Super names the
+star threshold in words. Toto announces program and match counts by name.
+
+Chromium checked match detail at 320 and 1536 px, the long-name sample at
+320 px, Canlı filter reset with an active search, Super star and period
+selection, the daily coupon type menu, and Toto at 280 px. On Android the
+section list opened at large text size, and tapping its pinned shortcut
+reached Maçın yolu. Web and Android mock exports, typecheck, lint, 884 app
+tests, 33 tooling tests and the brand check passed. The changes are local.
+
+## Super decision detail review (2026-11-29, local candidate)
+
+The sample UX review moved from 7.5/10 to 9.0/10. The decision ticket now gives
+the frozen score and quote their own labeled fields. The decision result and
+match status have separate headings. The result shows hypothetical units when
+the report provides them. When the match feed has no record, a final score in
+the report is shown with its provenance if the decision revision and result
+agree. The archived decision remains visible in Maç boyunca öneriler even when
+the match history is empty, and the selected row is labeled Bu karar.
+
+The ticket has one match detail action. The section shortcuts appear directly
+under the ticket, with a disclosure on narrow screens. They follow the user's
+module order, open the target if collapsed, and move web keyboard focus to it.
+An unavailable report offers a retry and a return to Karar günlüğü.
+
+Chromium checked 320, 390 and 1536 px across both themes using local fixtures,
+including a pending decision, a live match link and an unavailable report.
+Android 15 at 320 dp and 130% text showed the score and quote side by side and
+the result on separate lines. Tapping the history shortcut reached Bu karar.
+Web and Android mock exports, typecheck, lint, 884 app tests, 33 tooling tests
+and the brand check passed. This batch is local. TalkBack and real-user task
+completion have yet to be measured.
+
+## Sign-in and session recovery review (2026-11-29, local candidate)
+
+The sample UX review moved from 6.2/10 to 8.8/10. The Android sign-in card says
+when the browser opens and where the user returns. It keeps a visible status
+during verification, restores the action after the browser closes, and offers
+an explicit connection retry after a failed discovery request. A session that
+needs verification opens the same card with Oturumu yenile. The layout uses
+the BTB mark and the shared typography and action colors.
+
+In the web client, the first lost edge session can trigger one automatic
+reload. When another reload is guarded or the browser cannot store the guard,
+the shell presents Yeniden giriş yap. The button reloads the same URL,
+including the detail path and query. The credential step belongs to the web
+access provider.
+
+Chromium checked the web action by keyboard at 320 and 1536 px across both
+themes, the unchanged URL, the single automatic retry, and blocked session
+storage. Android 15 at 320 dp and 130% text checked a failed discovery, a
+successful retry, and a return from the browser without completing sign-in.
+Verified edge web export and Android mock export, typecheck, lint, 885 app
+tests, 33 tooling tests and the brand check passed. This batch is local.
+Live identity-provider sign-in and TalkBack remain unverified.
+
+## Design lab and navigation review (2026-11-29, local candidate)
+
+The sample UX review moved from 6.7/10 to 9.0/10. The lab has a fixed header
+with an exit, a preview theme switch and the three main sections. At 320 px in
+Chromium, the first task heading moved from y=708 to y=263. Both tab groups
+have one Tab stop and support arrows, Home and End. The compact scene picker
+wraps all 12 options and closes after a selection. The wide version shows the
+12 options together. Android at 320 dp and 130% text showed the complete labels,
+played the Goal scene and returned to Daha Fazla from the exit control.
+
+The lab match opens with focus on its summary. Returning restores the source
+screen, search, pinned match and the original control's keyboard focus.
+Chromium verified the saved daily coupons URL and a history-free match link
+from Super at compact width. A lab or adaptation link with no navigation
+history returns to Daha Fazla. The lab remains available in sample-data mode.
+
+Both client exports, browser checks at 320 and 1536 px, typecheck, lint, 886
+app tests, 33 tooling tests and the brand check passed. The changes are local.
+All customer-facing routes have a local review. The next acceptance gate is a
+paired end-to-end smoke run on physical Android and an authenticated browser,
+including TalkBack and recovery states.
+
+## Integrated UX acceptance precheck (2026-11-29, local candidate)
+
+The web top-tab pager kept inactive screens mounted and keyboard-focusable.
+On the prior mock export the first seven Tab presses on Canlı landed in the
+hidden Özet page. The web scene now makes inactive content inert while keeping
+its view state. Chromium exercised 24 consecutive Tab presses at each of
+320, 640 and 1536 px with zero hidden targets. Returning from a live match
+retained the search. The integrated pass also checked coupon history, a Toto
+program and recovery from an invalid notification link.
+
+The shared bottom navigation now grows with system text. Its icons stay
+aligned and the live match count fits the badge. The Android 15 emulator at
+320 dp and 200% text kept the selected Super label on one line and Daha Fazla
+fully visible on two lines. Both mock exports, typecheck, lint, 887 app tests,
+33 tooling tests and the brand check passed. The verified edge export also
+passed the local session-loss and return-to-page checks. The temporary local
+web preview was served on loopback port 4189 with sample data.
+
+ADB listed only the emulator. Physical Android, TalkBack and the authenticated
+web candidate remain pending. The web build receipt records a dirty local
+checkout. The paired release requires web review and an approved, clean pushed
+client commit before final APK work.
+
+The owner approved committing and pushing the Mobile Next UX source package to
+`claude/daily-coupons-flow` on 2026-11-29. Physical-device acceptance remains
+open for the paired client candidate.
 
 ## Maçın yolu gaps batch (2026-11-27, pair 4d6d757, COMPLETE)
 

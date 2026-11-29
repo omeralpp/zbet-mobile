@@ -393,6 +393,7 @@ export function RebuildDecisionLog() {
       <View style={styles.filters}>
         <FilterChip
           compact
+          countUnit="karar"
           {...(available ? {count:counts.all} : {})}
           label="Tümü"
           onPress={() => {
@@ -405,6 +406,8 @@ export function RebuildDecisionLog() {
         <DecisionFilterChip
           active={tab === "STAR"}
           compact
+          countUnit="karar"
+          plainLabels
           {...(available ? {count:counts.star} : {})}
           onActivate={() => setTab("STAR")}
           onChange={(value) => {
@@ -425,6 +428,7 @@ export function RebuildDecisionLog() {
         />
         <FilterChip
           compact
+          countUnit="karar"
           {...(available ? {count:counts.pending} : {})}
           dot={semantic.intelligence}
           label="Bekliyor"
@@ -484,8 +488,11 @@ export function RebuildDecisionLog() {
 
   if (isLoading || !available || !report) {
     const failed = isError || full?.availability === "UNAVAILABLE";
+    const reason = isError ? "Veri alınamadı" : full?.reason === "DUMMY_NOT_PUBLISHED"
+      ? "Bu dönem için doğrulanmış rapor henüz yayımlanmadı."
+      : rebuildReason(full?.reason);
     return (
-      <View style={[styles.stack, styles.phoneHead]}>
+      <ScrollView contentContainerStyle={wide ? styles.wideContent : [styles.phoneHead, styles.pageList]} style={styles.wideScroll}>
         {wide ? <View style={styles.wideToolbar}>{filters}{scope}</View> : <>{filters}{scope}</>}
         {progress}
         {isLoading ? (
@@ -494,12 +501,12 @@ export function RebuildDecisionLog() {
           <Card>
             <View style={styles.waiting}>
               <TonePill dot label={failed ? "RAPOR DOĞRULANAMADI" : "RAPOR BEKLENİYOR"} tone={isError ? "neutral" : "warning"} />
-              <Text style={styles.waitingText}>{isError ? "Veri alınamadı" : rebuildReason(full?.reason)}</Text>
+              <Text style={styles.waitingText}>{reason}</Text>
               <Action icon="refresh" onPress={() => { void refetch(); }} title="Yenile" />
             </View>
           </Card>
         )}
-      </View>
+      </ScrollView>
     );
   }
 
@@ -524,7 +531,7 @@ export function RebuildDecisionLog() {
   // The tiles above already hold the totals; the details card adds only the
   // star and market groups, their impact and the report notes.
   const details = (
-    <ReportDetailsCard key={`${period.days}:${period.through}`} caption="Yıldıza ve pazara göre sonuçlar, ROI aralığı"
+    <ReportDetailsCard key={`${period.days}:${period.through}`} caption="Yıldıza ve pazara göre sonuçlar, getiri aralığı"
       notes={<RebuildReportNotes composed={multiDay} period={available} report={report} />}
       scope={`RAPOR · ${period.days} GÜN · ${formatReportRange(available.from, available.through)} · ${available.recommendations} KARAR · ${available.matches} MAÇ`}
       wide={wide}>
@@ -557,7 +564,7 @@ export function RebuildDecisionLog() {
         {progress}
         <View style={styles.tiles}>
           <Tile color={netTone === "neutral" ? undefined : toneColor[netTone]} label={`birim · ${tab === "STAR" ? starMetricLabel(starFilter) : "tüm yıldızlar"}`} value={formatUnits(summary.net)} />
-          <Tile label="ROI · birim başına" value={formatRatio(summary.roi)} />
+          <Tile label="Getiri oranı" value={formatRatio(summary.roi)} />
           <Tile label={`isabet · ${summary.settled} sonuç`} value={formatRatio(summary.hitRate)} />
           <Tile label={["kazandı · kaybetti", summary.pending ? `${summary.pending} bekliyor` : null, summary.unresolved ? `${summary.unresolved} çözülemedi` : null,
             summary.voids ? `${summary.voids} iptal` : null].filter(Boolean).join(" · ")}>
@@ -658,7 +665,7 @@ function SummaryCard({ scope, summary }: { scope: string | null; summary: LogSum
       <View style={styles.flexCopy}>
         <OutcomeLine summary={summary} />
         <OutcomeDistribution counts={summary} />
-        <Text style={styles.summaryRatios}>{scope ? `${scope} · ` : ""}ROI {formatRatio(summary.roi)} · isabet {formatRatio(summary.hitRate)}</Text>
+        <Text style={styles.summaryRatios}>{scope ? `${scope} · ` : ""}Getiri oranı {formatRatio(summary.roi)} · isabet {formatRatio(summary.hitRate)}</Text>
       </View>
       <View style={styles.summaryFigure}>
         <Text style={[styles.summaryNet, { color: tone === "neutral" ? colors.text : toneColor[tone] }]}>{formatUnits(summary.net)}</Text>
@@ -669,7 +676,6 @@ function SummaryCard({ scope, summary }: { scope: string | null; summary: LogSum
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: spacing.md, width: "100%" },
   empty: { gap: spacing.sm, alignItems: "stretch" },
   summaryHeader: { gap: spacing.xs, marginBottom: spacing.md },
   phone: { flex: 1 },

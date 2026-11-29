@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { TotoFixture, TotoPrediction, TotoProgram } from "@/src/api/schemas";
-import { couponStructure, coverageTrend, dayRange, fixtureInstant, formatCost, kickoffCountdown, kickoffLabel, kickoffText, nextMatchLine, outOf, payoutRows, programAction, totoInPlay, totoProgress } from "./toto-lifecycle";
+import { couponStructure, coverageTrend, dayRange, fixtureInstant, formatCost, formatTotoPrize, kickoffCountdown, kickoffLabel, kickoffText, nextMatchLine, outOf, payoutRows, programAction, totoInPlay, totoProgress } from "./toto-lifecycle";
 
 const at = (date: string, time: string) => Date.parse(`${date}T${time}:00+03:00`);
 const fixture = (matchNo: number, matchDate: string, matchTime: string, actualResult: TotoFixture["actualResult"] = null): TotoFixture =>
@@ -74,6 +74,11 @@ test("cost carries SAP's unit when known and never assumes one", () => {
   assert.equal(formatCost(21870, "TRY").replace(/\s/g, ""), "₺21.870");
   assert.equal(formatCost(21870.5, "TRY").replace(/\s/g, ""), "₺21.870,50");
   assert.equal(formatCost(21870, null), "21.870");
+});
+
+test("theoretical prizes keep their precision without inventing a currency for older records", () => {
+  assert.equal(formatTotoPrize(125000.5, "TRY").replace(/\s/g, ""), "₺125.000,50");
+  assert.equal(formatTotoPrize(125000.5, null), "125.000,50");
 });
 
 test("prize tiers read highest first and say how many coupon columns each one pays", () => {

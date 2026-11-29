@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, iconSizes, interaction, radii, spacing, typeScale } from "@/src/theme/theme";
+import { useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 
 type SectionHeaderProps = {
   title: string;
@@ -15,6 +16,7 @@ export function SectionHeader({
   actionLabel,
   onAction
 }: SectionHeaderProps) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.container}>
       <View style={styles.copy}>
@@ -25,10 +27,13 @@ export function SectionHeader({
         <Pressable
           accessibilityLabel={`${title}, ${actionLabel}`}
           accessibilityRole="button"
+          onBlur={() => setFocused(false)}
+          onFocus={() => setFocused(true)}
           onPress={onAction}
           style={({ pressed, hovered }) => [
             styles.actionButton,
             hovered && styles.hovered,
+            Platform.OS === "web" && focused && styles.focused,
             pressed && styles.pressed
           ]}
         >
@@ -79,5 +84,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md
   },
   hovered: { backgroundColor: colors.surfaceStrong },
+  focused: { outlineColor: semantic.intelligence, outlineOffset: -2, outlineStyle: "solid", outlineWidth: 2 },
   pressed: { opacity: 0.78 }
 });

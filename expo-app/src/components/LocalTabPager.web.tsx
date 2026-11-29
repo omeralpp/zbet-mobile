@@ -3,6 +3,8 @@ import { StyleSheet, View } from "react-native";
 
 type LocalTabPagerProps<T extends string> = {
   activeKey: T;
+  animateSelection?: boolean;
+  tabPanelIdPrefix?: string;
   onSelect: (key: T) => void;
   renderPage: (key: T) => ReactNode;
   tabs: readonly T[];
@@ -16,6 +18,7 @@ type LocalTabPagerProps<T extends string> = {
 export function LocalTabPager<T extends string>({
   activeKey,
   renderPage,
+  tabPanelIdPrefix,
   tabs
 }: LocalTabPagerProps<T>) {
   const active = tabs.includes(activeKey) ? activeKey : tabs[0];
@@ -24,6 +27,11 @@ export function LocalTabPager<T extends string>({
       {tabs.map((key) => (
         <View
           aria-hidden={key !== active}
+          {...(tabPanelIdPrefix ? {
+            nativeID: `${tabPanelIdPrefix}-${key}-panel`,
+            role: "tabpanel" as const,
+            "aria-labelledby": `${tabPanelIdPrefix}-${key}-tab`
+          } : {})}
           key={key}
           style={[styles.page, key !== active && styles.hidden]}
         >

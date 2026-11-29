@@ -91,7 +91,7 @@ export function DailyCouponLog({ active }: { active: boolean }) {
       wide={wide}
       period={<LogPeriodControl align={wide ? "right" : "left"} choice={choice} onChange={setChoice}
         onOpenChange={setPeriodOpen} open={periodOpen} period={period} today={today} />}
-      results={<SegmentedControl fill={!wide} label="Sonuç" onChange={(next) => { setPeriodOpen(false); setResult(next); }}
+      results={<SegmentedControl fill={!wide} label="Sonuç" wrap onChange={(next) => { setPeriodOpen(false); setResult(next); }}
         options={query.data ? resultOptions(counts) : resultFilters} value={result} />}
     >
       <SelectMenu icon="ticket-outline" label="Kupon türü" onChange={(next) => { setPeriodOpen(false); setTier(next); }}

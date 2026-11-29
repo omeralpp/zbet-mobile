@@ -5,6 +5,6 @@ import type { PropsWithChildren } from "react";
  * The web build's desktop frame (sidebar, command palette, keyboard) is the
  * twin in AppShell.web.tsx.
  */
-export function AppShell({ children }: PropsWithChildren) {
+export function AppShell({ children }: PropsWithChildren<{ signedIn: boolean; immersive?: boolean }>) {
   return children;
 }

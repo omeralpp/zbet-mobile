@@ -13,7 +13,7 @@ test("opens the pilot app directly while retaining the separate OAuth bootstrap"
     "Pilot uygulamasına gir"
   );
   assert.match(
-    resolveAuthEntryPresentation("pilot").securityText,
+    resolveAuthEntryPresentation("pilot").description,
     /kullanıcı adı veya parola istemez/
   );
 });
@@ -22,9 +22,9 @@ test("keeps preview direct and OAuth dependent on its session bootstrap", () => 
   assert.equal(resolveImmediateAuthStatus("preview"), "preview");
   assert.equal(resolveImmediateAuthStatus("oauth"), null);
   assert.equal(resolveImmediateAuthStatus("edge"), "authenticated");
-  assert.equal(
-    resolveAuthEntryPresentation("oauth").securityTitle,
-    "Kurumsal oturum"
+  assert.match(
+    resolveAuthEntryPresentation("oauth").description,
+    /tarayıcıda açılır.*BTB’ye dönersin/
   );
 });
 

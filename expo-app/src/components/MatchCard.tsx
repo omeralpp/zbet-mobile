@@ -69,10 +69,10 @@ function TeamName({
   return (
     <View style={styles.teamRow}>
       <TeamLogo name={name} participantId={participantId} size={compact ? "compact" : "standard"} />
-      <Text numberOfLines={1} style={styles.team}>
+      <Text accessibilityLabel={position ? `${name}, lig sırası ${position}` : name} style={styles.team}>
         {name}
         {position ? (
-          <Text accessibilityLabel={`Lig sırası ${position}`} style={styles.rank}>
+          <Text style={styles.rank}>
             {` #${position}`}
           </Text>
         ) : null}
@@ -142,6 +142,7 @@ export function MatchCard({
   const emptySelection = sourceMatch.rebuild && publications.pending ? "Seçim kaydı yükleniyor"
     : sourceMatch.rebuild && publications.unavailable ? "Seçim kaydı doğrulanamıyor"
     : sourceMatch.rebuild && currentRebuild(sourceMatch.rebuild, now) ? "Seçim kaydı bekleniyor" : "Şu anda seçim yok";
+  const selectionLabel = formatSelection(match.selectedOdd);
   const live = match.status === "LIVE" || match.status === "HALF_TIME";
   const minuteProgress = deriveMatchMinuteProgress(match.status, match.elapsed, match.clock);
   const kickoff = formatFixtureDateTime(match.matchDate, match.matchTime);
@@ -216,7 +217,7 @@ export function MatchCard({
       <View style={horizontal ? styles.horizontalMain : styles.verticalMain}>
       <View style={[styles.topRow, onTogglePinned ? styles.pinSpace : null]}>
         <View style={styles.leagueBlock}>
-          <Text numberOfLines={1} style={styles.league}>
+          <Text style={styles.league}>
             {dense ? `${match.league} · ${match.matchTime}` : match.league}
           </Text>
           {match.predicted === false ? (
@@ -272,8 +273,8 @@ export function MatchCard({
       {horizontal ? (
         <View style={styles.sidePanel}>
           <Text numberOfLines={2} style={styles.decisionEyebrow}>{eyebrow}</Text>
-          <Text numberOfLines={2} style={styles.sideOdd}>
-            {formatSelection(match.selectedOdd) || emptySelection}
+          <Text style={styles.sideOdd}>
+            {selectionLabel || emptySelection}
           </Text>
           <View style={styles.sideFoot}>
             {match.selectedOdd ? (
@@ -301,9 +302,9 @@ export function MatchCard({
           {/* Özet (compact, not the desktop list row): market and prices share
               one line, so two matches fit on the first phone screen. */}
           <View style={dense ? null : styles.compactDecisionRow}>
-            <View accessibilityLabel={match.selectedOdd ? `${formatSelection(match.selectedOdd)}, ${match.rating} yıldız, ${starsSpoken}` : undefined} style={[styles.compactDecisionCopy, dense ? styles.compactDecisionInline : styles.compactDecisionLead]}>
-              <Text numberOfLines={dense ? 1 : 2} style={styles.compactOdd}>
-                {formatSelection(match.selectedOdd) || emptySelection}
+            <View accessibilityLabel={match.selectedOdd ? `${selectionLabel}, ${match.rating} yıldız, ${starsSpoken}` : undefined} style={[styles.compactDecisionCopy, dense ? styles.compactDecisionInline : styles.compactDecisionLead]}>
+              <Text style={styles.compactOdd}>
+                {selectionLabel || emptySelection}
               </Text>
               {match.selectedOdd ? <RatingStars rating={match.rating} size={12} /> : null}
             </View>
@@ -332,7 +333,7 @@ export function MatchCard({
             ) : null}
           </View>
           <Text style={styles.odd}>
-            {formatSelection(match.selectedOdd) || emptySelection}
+            {selectionLabel || emptySelection}
           </Text>
           {footer.showsRate ? (
             <View style={styles.rateRow}>
@@ -640,10 +641,10 @@ const styles = StyleSheet.create({
     flexWrap: "nowrap",
     maxWidth: "62%"
   },
-  // Desktop list row (v40 W-Canlı): the market with its stars on one line.
+  // Stars stay beside the first line when the market wraps.
   compactDecisionInline: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 6
   },
   verticalMain: {

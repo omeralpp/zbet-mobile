@@ -52,6 +52,11 @@ test("maç detayı geçmişsiz kalırsa geldiği uygulama ekranına döner", () 
   );
 });
 
+test("Daha Fazla ekranından açılan yardımcı sayfalar geçmişsiz de oraya döner", () => {
+  assert.equal(detailFallbackPath("/design-lab", ""), "/more");
+  assert.equal(detailFallbackPath("/adaptations", ""), "/more");
+});
+
 test("uygulama yalnızca kök ekranlarda çıkış onayı ister", () => {
   assert.equal(resolveAndroidBackAction("/", false), "confirm-exit");
   assert.equal(

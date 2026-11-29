@@ -1,6 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { StatusBar } from "expo-status-bar";
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type PropsWithChildren, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useChoiceKeyboard } from "@/src/components/FilterControls";
 import { typeScale } from "@/src/theme/typography";
 import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 import { JinxAnimator } from "./JinxAnimator";
@@ -24,7 +28,13 @@ const journeyEvents = [
   { minute: "72′", kind: "Kart", title: "Inter Turku · kırmızı kart", detail: "Kartın dakikası kayıtlı. Bu örnekte ölçülmüş havuz etkisi yok." },
   { minute: "73′", kind: "Gol", title: "Inter Turku · 2–1", detail: "Son gol kaydı. Güncel dakika 78′; geçmiş olay ile güncel dakika ayrı." }
 ];
-const routes: readonly [DemoRoute, string][] = [["overview", "Özet"], ["live", "Canlı"], ["match", "Maç"], ["super", "Super"], ["toto", "Toto"], ["settings", "Ayarlar"]];
+const routes: readonly { id: DemoRoute; label: string }[] = [
+  { id: "overview", label: "Özet" }, { id: "live", label: "Canlı" }, { id: "match", label: "Maç" },
+  { id: "super", label: "Super" }, { id: "toto", label: "Toto" }, { id: "settings", label: "Ayarlar" }
+];
+const modes: readonly { id: LabMode; label: string }[] = [
+  { id: "experience", label: "Deneyim" }, { id: "scenes", label: "Sahneler" }, { id: "findings", label: "Bulgular" }
+];
 const modeLabels: Record<JinxMotionMode, string> = { LIVE: "Canlı", CALM: "Sakin", OFF: "Hareketsiz" };
 const PaletteContext = createContext<PrototypePalette>(prototypePalettes.dark);
 
@@ -36,15 +46,39 @@ function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewSty
   const p = useContext(PaletteContext);
   return <View style={[styles.card, { backgroundColor: p.surface, borderColor: p.border }, style]}>{children}</View>;
 }
-function Button({ children, onPress, selected, disabled = false, primary = false, label, tab = false, expanded, style }: PropsWithChildren<{ onPress: () => void; selected?: boolean; disabled?: boolean; primary?: boolean; label?: string; tab?: boolean; expanded?: boolean; style?: StyleProp<ViewStyle> }>) {
+function Button({ children, onPress, selected, disabled = false, primary = false, label, id, expanded, controls, style }: PropsWithChildren<{
+  onPress: () => void; selected?: boolean; disabled?: boolean; primary?: boolean; label?: string; id?: string;
+  expanded?: boolean; controls?: string | undefined; style?: StyleProp<ViewStyle>;
+}>) {
   const p = useContext(PaletteContext);
+  const [focused, setFocused] = useState(false);
   const isSelected = selected ?? false;
-  return <Pressable accessibilityRole={tab ? "tab" : "button"} accessibilityLabel={label}
-    aria-selected={tab ? isSelected : undefined} aria-pressed={!tab && selected !== undefined && expanded === undefined ? selected : undefined}
-    accessibilityState={{ selected: tab ? isSelected : selected, disabled, expanded }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [styles.button, { borderColor: isSelected || primary ? p.accent : p.border, backgroundColor: isSelected || primary ? p.accent : p.soft, opacity: disabled ? .52 : pressed ? .76 : 1 }, style]}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} nativeID={id}
+    aria-controls={controls} aria-expanded={expanded} aria-pressed={expanded === undefined ? selected : undefined}
+    accessibilityState={{ selected, disabled, expanded }} disabled={disabled} onPress={onPress}
+    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    style={({ pressed }) => [styles.button, { borderColor: isSelected || primary ? p.accent : p.border, backgroundColor: isSelected || primary ? p.accent : p.soft, opacity: disabled ? .52 : pressed ? .76 : 1 },
+      Platform.OS === "web" && focused && [styles.focused, { outlineColor: p.text }], style]}>
     <Text style={[typeScale.body, { color: isSelected || primary ? p.onAccent : p.text, fontWeight: "700", textAlign: "center" }]}>{children}</Text>
   </Pressable>;
+}
+
+function LabTabs<T extends string>({ label, prefix, options, value, onChange, grow = false }: {
+  label: string; prefix: string; options: readonly { id: T; label: string }[]; value: T; onChange: (value: T) => void; grow?: boolean;
+}) {
+  const p = useContext(PaletteContext);
+  const { focusedOption, groupProps, optionProps } = useChoiceKeyboard("tab", options, value, onChange);
+  return <View accessibilityRole="tablist" accessibilityLabel={label} style={styles.tabs} {...groupProps}>
+    {options.map(({ id, label: text }) => {
+      const selected = id === value;
+      return <Pressable accessibilityRole="tab" accessibilityLabel={text} accessibilityState={{ selected }} aria-selected={selected}
+        aria-controls={`${prefix}-panel`} key={id} nativeID={`${prefix}-${id}-tab`} onPress={() => onChange(id)} {...optionProps(id)}
+        style={({ pressed }) => [styles.button, styles.tab, grow && styles.growTab, { backgroundColor: selected ? p.accent : p.soft, borderColor: selected ? p.accent : p.border },
+          focusedOption === id && [styles.focused, { outlineColor: p.text }], pressed && styles.pressed]}>
+        <Text style={[typeScale.bodyCompact, styles.tabLabel, { color: selected ? p.onAccent : p.text }]}>{text}</Text>
+      </Pressable>;
+    })}
+  </View>;
 }
 function Tag({ children, caution = false }: PropsWithChildren<{ caution?: boolean }>) {
   const p = useContext(PaletteContext);
@@ -55,14 +89,17 @@ function Heading({ title, subtitle, trailing }: { title: string; subtitle?: stri
 }
 
 /** Synthetic, isolated comparison surface. No API, model or live preference writes. */
-export default function DesignLabScreen() {
-  const { width } = useWindowDimensions();
-  const wide = width >= 1024;
+export default function DesignLabScreen({ onExit }: { onExit: () => void }) {
+  const { width, fontScale } = useWindowDimensions();
+  const wide = width / Math.max(1, fontScale) >= 1024;
+  const roomy = width / Math.max(1, fontScale) >= 620;
   const sceneSize = wide ? 132 : width < 360 ? 62 : 84;
   const [dark, setDark] = useState(true);
   const p = dark ? prototypePalettes.dark : prototypePalettes.light;
   const [mode, setMode] = useState<LabMode>("experience");
   const [route, setRoute] = useState<DemoRoute>("overview");
+  const [sceneListOpen, setSceneListOpen] = useState(false);
+  const [matchEntry, setMatchEntry] = useState<{ from: DemoRoute; control?: string }>({ from: "live" });
   const [candidate, setCandidate] = useState<JinxCandidate>("orb");
   const [motionMode, setMotionMode] = useState<JinxMotionMode>("LIVE");
   const [preferenceReady, setPreferenceReady] = useState(false);
@@ -88,6 +125,7 @@ export default function DesignLabScreen() {
   const scroll = useRef<ScrollView>(null);
   const scrollY = useRef(0);
   const positions = useRef<Partial<Record<DemoRoute, number>>>({});
+  const nextFocus = useRef<string | undefined>(undefined);
   const match = matches.find(item => item.key === selectedKey) ?? matches[0]!;
 
   useEffect(() => {
@@ -110,14 +148,25 @@ export default function DesignLabScreen() {
     return () => clearTimeout(timer);
   }, [hidden, mode, motion.active, motion.blocked, motion.scene, motion.sequence, motionMode, reduced, systemReduced]);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => scroll.current?.scrollTo({ y: positions.current[route] ?? 0, animated: false }));
+    const frame = requestAnimationFrame(() => {
+      scroll.current?.scrollTo({ y: mode === "experience" ? positions.current[route] ?? 0 : 0, animated: false });
+      if (Platform.OS === "web" && nextFocus.current) document.getElementById(nextFocus.current)?.focus({ preventScroll: true });
+      nextFocus.current = undefined;
+    });
     return () => cancelAnimationFrame(frame);
-  }, [route]);
+  }, [mode, route]);
 
   const finish = useCallback((sequence: number) => dispatch({ type: "finish", sequence }), []);
-  const navigate = (next: DemoRoute) => { positions.current[route] = scrollY.current; setRoute(next); };
+  const navigate = (next: DemoRoute, focus?: string) => {
+    if (next === route) return;
+    positions.current[route] = scrollY.current;
+    nextFocus.current = focus;
+    setRoute(next);
+  };
   const changeMotion = (next: JinxMotionMode) => { preferenceTouched.current = true; setMotionMode(next); };
   const changeLabMode = (next: LabMode) => {
+    if (next === mode) return;
+    if (mode === "experience") positions.current[route] = scrollY.current;
     if (next === "experience" && motion.context.matchKey !== selectedKey) {
       if (answerTimer.current) clearTimeout(answerTimer.current);
       setAsked("idle");
@@ -125,12 +174,15 @@ export default function DesignLabScreen() {
       setLastGoal(null);
     }
     setMode(next);
-    scroll.current?.scrollTo({ y: 0, animated: false });
   };
-  const chooseMatch = (item: DemoMatch) => {
+  const chooseMatch = (item: DemoMatch, control: string) => {
     if (answerTimer.current) clearTimeout(answerTimer.current);
     setSelectedKey(item.key); setAsked("idle"); setEvidenceOpen(false); setSelectedEvent(2);
-    dispatch({ type: "context", context: { matchKey: item.key, revision: "r1" } }); setLastGoal(null); navigate("match");
+    setMatchEntry({ from: route, control });
+    positions.current.match = 0;
+    dispatch({ type: "context", context: { matchKey: item.key, revision: "r1" } });
+    setLastGoal(null);
+    navigate("match", "lab-match-summary");
   };
   const ask = () => {
     const context = motion.context;
@@ -150,12 +202,18 @@ export default function DesignLabScreen() {
     else if (scene === "answer") { dispatch({ type: "answer", context: motion.context, verdict: "WAIT", current: true }); setActionNote("Güncel örnek yanıt: WAIT. Yanıt hazır olması bahis onayı değildir."); }
     else if (scene === "cheer" || scene === "doubt") { dispatch({ type: "answer", context: motion.context, verdict: "WAIT", current: true, lean: scene === "cheer" ? "FAVORABLE" : "UNFAVORABLE" }); setActionNote(sceneCopy[scene].message); }
     else { dispatch({ type: "scene", scene }); setActionNote(sceneCopy[scene].message); }
+    if (!wide) {
+      setSceneListOpen(false);
+      if (Platform.OS === "web") document.getElementById("lab-scene-trigger")?.focus({ preventScroll: true });
+      scroll.current?.scrollTo({ y: 0, animated: !reduced && !systemReduced });
+    }
   };
   const motionControls = <View style={styles.row}>{(["LIVE", "CALM", "OFF"] as const).map(value => <Button key={value} selected={motionMode === value} onPress={() => changeMotion(value)} label={`Laboratuvar hareketi: ${modeLabels[value]}`}>{modeLabels[value]}</Button>)}</View>;
   const avatar = (size: number, character = candidate) => <JinxAnimator candidate={character} state={motion} mode={motionMode} dark={dark} size={size} forceReducedMotion={reduced} onComplete={finish} />;
-  const matchSummary = <View style={[styles.summaryBand, { backgroundColor: p.soft }]}>
+  const matchSummary = <View nativeID="lab-match-summary" tabIndex={Platform.OS === "web" ? -1 : undefined}
+    accessibilityLabel={`${match.home} – ${match.away}`} style={[styles.summaryBand, { backgroundColor: p.soft }]}>
     <View style={styles.headingRow}><View style={styles.flex}><Copy kind="meta" muted>{match.league}</Copy><Copy kind="moduleTitle" heading>{match.home} – {match.away}</Copy></View><Tag>{match.minute} · örnek</Tag></View>
-    <View style={styles.scoreRow}><Copy style={styles.bigScore}>{match.score}</Copy><View style={styles.flex}><Copy muted>Gösterilen BTB seçimi</Copy><Copy style={styles.strong}>{match.selection ?? "Şu anda seçim yok"}</Copy><Copy kind="meta" muted>{match.stars ? `Rating ${match.stars}/5 · kazanma olasılığı değildir` : "Rating yok · sıfır olasılık anlamına gelmez"}</Copy></View></View>
+    <View style={styles.scoreRow}><Copy style={styles.bigScore}>{match.score}</Copy><View style={styles.scoreCopy}><Copy muted>Gösterilen BTB seçimi</Copy><Copy style={styles.strong}>{match.selection ?? "Şu anda seçim yok"}</Copy><Copy kind="meta" muted>{match.stars ? `Rating ${match.stars}/5 · kazanma olasılığı değildir` : "Rating yok · sıfır olasılık anlamına gelmez"}</Copy></View></View>
     <View style={styles.priceRow}><View style={styles.flex}><Copy kind="metric">{match.selectedPrice}</Copy><Copy kind="meta" muted>Kayıt anındaki oran</Copy></View><View style={styles.flex}><Copy kind="metric">{match.currentPrice}</Copy><Copy kind="meta" muted>Güncel örnek oran</Copy></View></View>
   </View>;
   const jinxCard = <Card>
@@ -172,20 +230,23 @@ export default function DesignLabScreen() {
     <View style={styles.headingRow}><Copy kind="meta" muted>{item.league}</Copy><Tag>{item.minute}</Tag></View>
     <View style={styles.headingRow}><View style={styles.flex}><Copy style={styles.strong}>{item.home}</Copy><Copy style={styles.strong}>{item.away}</Copy></View><Copy kind="metric">{item.score}</Copy></View>
     <View style={[styles.selectionStrip, { backgroundColor: p.soft }]}><Copy kind="meta" muted>BTB seçimi</Copy><Copy>{item.selection ?? "Bu maçta gösterilen seçim yok"}</Copy>{item.selection ? <Copy kind="meta" muted>Güncel örnek oran {item.currentPrice} · rating {item.stars}/5</Copy> : null}</View>
-    <View style={styles.row}><Button primary onPress={() => chooseMatch(item)} label={`${item.home} – ${item.away} maçını incele`}>Maçı incele →</Button><Button selected={pinned.includes(item.key)} onPress={() => setPinned(current => current.includes(item.key) ? current.filter(key => key !== item.key) : [...current, item.key])} label={`${item.home} maçını ${pinned.includes(item.key) ? "sabitlemekten vazgeç" : "sabitle"}`}>{pinned.includes(item.key) ? "Sabitlendi ✓" : "Sabitle"}</Button></View>
+    <View style={styles.row}><Button id={`lab-open-${item.key}`} primary onPress={() => chooseMatch(item, `lab-open-${item.key}`)} label={`${item.home} – ${item.away} maçını incele`}>Maçı incele</Button><Button selected={pinned.includes(item.key)} onPress={() => setPinned(current => current.includes(item.key) ? current.filter(key => key !== item.key) : [...current, item.key])} label={`${item.home} maçını ${pinned.includes(item.key) ? "sabitlemekten vazgeç" : "sabitle"}`}>{pinned.includes(item.key) ? "Sabitlendi ✓" : "Sabitle"}</Button></View>
   </Card>;
 
   const needle = search.trim().toLocaleLowerCase("tr-TR");
   const scope = matches.filter(item => !starOnly || item.stars >= 4);
   const filtered = scope.filter(item => `${item.home} ${item.away} ${item.league}`.toLocaleLowerCase("tr-TR").includes(needle));
   const experience = <>
-      <View style={styles.demoNav} accessibilityRole="tablist">{routes.map(([key, title]) => <Button key={key} tab selected={route === key} onPress={() => navigate(key)} style={styles.demoTab}>{title}</Button>)}</View>
+      <LabTabs label="Örnek uygulama ekranları" prefix="lab-route" options={routes} value={route} onChange={navigate} />
+      <View nativeID="lab-route-panel" role={Platform.OS === "web" ? "tabpanel" : undefined} aria-labelledby={`lab-route-${route}-tab`} style={styles.panel}>
       {route === "overview" ? <>
         <Heading title="Bugünün görünümü" subtitle="18 Ekim · 21:08 · sabit örnek an" />
         <View style={styles.metrics}>{[["3", "takipteki maç"], ["1", "4+ rating kapsamı"], ["1/2", "sonuçlanan örnek karar"]].map(([value, label]) => <Card key={label} style={styles.metric}><Copy kind="metric">{value}</Copy><Copy muted>{label}</Copy></Card>)}</View>
         <View style={[styles.columns, wide && styles.desktopColumns]}><View style={styles.column}><Heading title="Öne çıkan maç" subtitle="Önce skor, sonra seçim ve oran." />{matchCard(matches[0]!)}</View><View style={styles.column}>
-          <Card><Heading title="Jinx sahada" subtitle="Açık istek, kısa açıklama, sakin veri sınırları." /><View style={styles.center}>{!hidden ? avatar(102) : <Copy muted>Karakter bu deneyimde gizli.</Copy>}</View><Button onPress={() => chooseMatch(matches[0]!)}>Örnek maçta Jinx’e sor →</Button></Card>
-          <Card><Tag>Sonraki adım</Tag><Copy style={styles.strong}>Super kaydı ve Toto aynı şey değildir.</Copy><Copy muted>Karar geçmişini ya da programın ana tahmin/kapsama ayrımını aç.</Copy><View style={styles.row}><Button onPress={() => navigate("super")}>Super</Button><Button onPress={() => navigate("toto")}>Toto</Button></View></Card>
+          <Card><Heading title="Karakter önizlemesi" /><View style={styles.center}>{!hidden ? avatar(102) : <Copy muted>Karakter deneyimde gizli.</Copy>}</View>
+            <View style={styles.row}><Button selected={candidate === "orb"} onPress={() => setCandidate("orb")}>Jinx</Button><Button selected={candidate === "fox"} onPress={() => setCandidate("fox")}>Tilki</Button></View>
+            <Button id="lab-open-jinx" onPress={() => chooseMatch(matches[0]!, "lab-open-jinx")}>Örnek maçta Jinx’e sor</Button>
+          </Card>
         </View></View>
       </> : null}
       {route === "live" ? <>
@@ -196,7 +257,7 @@ export default function DesignLabScreen() {
         {filtered.length ? <View style={[styles.matchGrid, wide && styles.desktopColumns]}>{filtered.map(item => <View key={item.key} style={styles.matchGridItem}>{matchCard(item)}</View>)}</View> : <Card><Copy kind="moduleTitle" heading>Eşleşen maç yok</Copy><Copy muted>Aramayı temizle veya yıldız kapsamını değiştir. Bu bir bağlantı hatası değil.</Copy><Button onPress={() => { setSearch(""); setStarOnly(false); }}>Tüm örnek maçları göster</Button></Card>}
       </> : null}
       {route === "match" ? <>
-        <View style={styles.row}><Button onPress={() => navigate("live")}>← Listeye dön</Button><Tag>Arama ve filtreler korunur</Tag></View>
+        <View style={styles.row}><Button onPress={() => navigate(matchEntry.from, matchEntry.control)}>{`${routes.find(item => item.id === matchEntry.from)?.label ?? "Canlı"} ekranına dön`}</Button></View>
         {matchSummary}
         <View style={[styles.columns, wide && styles.desktopColumns]}><View style={styles.column}>{jinxCard}</View><View style={styles.column}>
           <Card><Heading title="Maçın izi" subtitle="Kaydedilmiş olaylar · gelecek gol olasılığı değil" />
@@ -210,7 +271,7 @@ export default function DesignLabScreen() {
         <Heading title="Super karar kaydı" subtitle="Maç tarihi 18 Ekim · sonuçlanan performans kohortu değil" />
         <Card><Heading title="Inter Turku – Gnistan" trailing={<Tag>Açık karar</Tag>} />
           <View style={[styles.band, { backgroundColor: p.soft }]}><Copy kind="meta" muted>KARAR ANI · 67′ · örnek</Copy><Copy kind="moduleTitle">1–1 · Ev sahibi / beraberlik</Copy><Copy>Kayıtlı oran 1,42 · rating 4/5</Copy><Copy muted>Rating, %80 kazanma olasılığı anlamına gelmez.</Copy></View>
-          <View style={[styles.band, { backgroundColor: p.accentSoft }]}><Copy kind="meta" muted>GÜNCEL DURUM · 78′ · örnek</Copy><Copy kind="moduleTitle">2–1 · maç devam ediyor</Copy><Copy muted>Karar henüz sonuçlanmadı. Sonuç ve kâr üretilmedi.</Copy><Button onPress={() => chooseMatch(matches[0]!)}>Güncel örnek maça git →</Button></View>
+          <View style={[styles.band, { backgroundColor: p.accentSoft }]}><Copy kind="meta" muted>GÜNCEL DURUM · 78′ · örnek</Copy><Copy kind="moduleTitle">2–1 · maç devam ediyor</Copy><Copy muted>Karar henüz sonuçlanmadı. Sonuç ve kâr üretilmedi.</Copy><Button id="lab-open-super-match" onPress={() => chooseMatch(matches[0]!, "lab-open-super-match")}>Güncel örnek maça git</Button></View>
           <Copy muted>Sonradan oluşan skor, karar anındaki bilgiye geri yazılmaz.</Copy>
         </Card><StatisticalReadout dark={dark} />
       </> : null}
@@ -227,23 +288,31 @@ export default function DesignLabScreen() {
       {route === "settings" ? <>
         <Heading title="Önizleme ayarları" subtitle="Canlı uygulamanın tercihleri değişmez." />
         <Card><Heading title="Jinx hareketi" subtitle="Yalnız laboratuvara ait anahtarda saklanır." />{motionControls}<Copy muted>{preferenceError ? "Tercih bu cihazda saklanamadı; mevcut oturumda uygulanır." : preferenceReady ? "Tercih bu cihazdaki laboratuvar için kaydediliyor." : "Kayıtlı laboratuvar tercihi okunuyor…"}</Copy><Button selected={hidden} onPress={() => setHidden(value => !value)}>{hidden ? "Deneyimde Jinx’i göster" : "Deneyimde Jinx’i gizle"}</Button><Copy kind="meta" muted>Gizleme yalnız Deneyim bölümünü etkiler. Sahne karşılaştırması açık kalır.</Copy></Card>
-        <Card><Heading title="Görünüm" /><Button selected={!dark} onPress={() => setDark(value => !value)}>{dark ? "Açık önizlemeye geç" : "Koyu önizlemeye geç"}</Button><Copy muted>Bu anahtar uygulama temasını veya oturumu yeniden başlatmaz.</Copy></Card>
       </> : null}
+      </View>
     </>;
 
   const scenes = <>
     <Card style={styles.sceneWorkspace}>
       <View style={[styles.sceneWorkspaceBody, wide && styles.sceneWorkspaceDesktop]}>
-        <View style={wide ? styles.sceneRail : styles.sceneMobileControls}>
-          <Copy kind="meta" muted>Sahne seç · iki aday birlikte oynar</Copy>
-          <ScrollView horizontal={!wide} nestedScrollEnabled showsVerticalScrollIndicator showsHorizontalScrollIndicator
-            style={wide ? styles.sceneControlScroll : styles.sceneControlHorizontal}
-            contentContainerStyle={wide ? styles.sceneControlColumn : styles.sceneControlRow} keyboardShouldPersistTaps="handled">
-            {(Object.keys(sceneCopy) as JinxScene[]).map(scene => <Button key={scene} selected={motion.scene === scene} onPress={() => playScene(scene)} style={wide ? styles.sceneRailButton : undefined}>{sceneCopy[scene].label}</Button>)}
-          </ScrollView>
-        </View>
+        {wide ? (
+          <View style={styles.sceneRail}>
+            <Copy kind="meta" muted>Sahne seç</Copy>
+            <View style={styles.row}>
+              {(Object.keys(sceneCopy) as JinxScene[]).map(scene => <Button key={scene} selected={motion.scene === scene} onPress={() => playScene(scene)} style={styles.sceneGridButton}>{sceneCopy[scene].label}</Button>)}
+            </View>
+          </View>
+        ) : (
+          <View style={styles.scenePicker}>
+            <Button id="lab-scene-trigger" controls={sceneListOpen ? "lab-scene-options" : undefined}
+              expanded={sceneListOpen} onPress={() => setSceneListOpen((open) => !open)}>Sahne seç</Button>
+            {sceneListOpen ? <View nativeID="lab-scene-options" style={styles.row}>
+              {(Object.keys(sceneCopy) as JinxScene[]).map(scene => <Button key={scene} selected={motion.scene === scene} onPress={() => playScene(scene)}>{sceneCopy[scene].label}</Button>)}
+            </View> : null}
+          </View>
+        )}
         <View style={[styles.sceneComparison, wide && styles.flex]}>{(["orb", "fox"] as const).map(character => <View key={character} style={[styles.sceneCandidate, { backgroundColor: p.soft, borderColor: p.border }]}>
-          <Copy kind="moduleTitle" heading>{character === "orb" ? "A · Jinx" : "B · Tilki"}</Copy>
+          <Copy kind="moduleTitle" heading>{character === "orb" ? "Jinx" : "Tilki"}</Copy>
           <Copy kind="meta" muted>{character === "orb" ? "Futbol küresi" : "Saha kenarı"}</Copy>
           <View style={[styles.sceneStage, { minHeight: wide ? 190 : width < 360 ? 112 : 140 }]}>{avatar(sceneSize, character)}</View>
         </View>)}</View>
@@ -266,54 +335,69 @@ export default function DesignLabScreen() {
     </View><Copy muted>Canlı modda seyrek kısa dinlenme hareketi var. Sakin mod hareketi azaltır; Hareketsiz döngüleri kapatır. Sistem azaltılmış hareket tercihi her zaman geçerlidir. Arka planda gelen olaylar sonradan kutlanmak üzere kuyruğa alınmaz.</Copy></Card>
   </>;
 
-  return <PaletteContext.Provider value={p}><View style={[styles.root, { backgroundColor: p.background }]}>
-    <View style={[styles.banner, { backgroundColor: p.warningSoft, borderColor: p.border }]}><Text style={[typeScale.body, { color: p.warning, fontWeight: "700" }]}>Tasarım önizlemesi · örnek veri</Text><Text style={[typeScale.meta, { color: p.warning }]}>Canlı maç, bahis önerisi veya yayın değildir.</Text></View>
+  return <PaletteContext.Provider value={p}><SafeAreaView style={[styles.root, { backgroundColor: p.background }]}>
+    <StatusBar style={dark ? "light" : "dark"} />
+    <View style={[styles.header, { backgroundColor: p.background, borderColor: p.border }]}>
+      <View style={styles.headerInner}>
+        <View style={styles.headerRow}>
+          <Button label="Atölyeden çık" onPress={onExit} style={styles.headerButton}>
+            <MaterialCommunityIcons accessible={false} name="arrow-left" size={20} color={p.text} />
+          </Button>
+          <View style={styles.flex}>
+            <Text accessibilityRole="header" role="heading" aria-level={1} style={[roomy ? typeScale.pageTitle : typeScale.moduleTitle, { color: p.text }]}>Tasarım atölyesi</Text>
+            <Text style={[typeScale.meta, { color: p.warning }]}>Örnek veri</Text>
+          </View>
+          <Button label={dark ? "Açık önizleme temasına geç" : "Koyu önizleme temasına geç"} onPress={() => setDark(value => !value)} style={styles.headerButton}>
+            <MaterialCommunityIcons accessible={false} name={dark ? "weather-sunny" : "weather-night"} size={20} color={p.text} />
+          </Button>
+        </View>
+        <LabTabs label="Atölye bölümleri" prefix="lab-mode" options={modes} value={mode} onChange={changeLabMode} grow={!roomy} />
+      </View>
+    </View>
     <ScrollView ref={scroll} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" scrollEventThrottle={32} onScroll={event => { scrollY.current = event.nativeEvent.contentOffset.y; }}>
-      <View style={styles.content}>
-        <View style={styles.headingRow}><View style={styles.flex}><Copy kind="pageTitle" heading>Tasarım laboratuvarı</Copy><Copy muted>Görevleri dene, karakterleri aynı koşulda karşılaştır.</Copy></View><Button onPress={() => setDark(value => !value)} label={dark ? "Açık önizleme temasına geç" : "Koyu önizleme temasına geç"}>{dark ? "Açık tema" : "Koyu tema"}</Button></View>
-        <View accessibilityRole="tablist" style={styles.row}>{([["experience", "Deneyim"], ["scenes", "Jinx sahneleri"], ["findings", "Bulgular"]] as const).map(([key, label]) => <Button key={key} tab selected={mode === key} onPress={() => changeLabMode(key)}>{label}</Button>)}</View>
-        {mode === "experience" ? <View style={[styles.candidateBar, { borderColor: p.border }]}><Copy muted>Önizlemede karakter</Copy><View style={styles.row}><Button selected={candidate === "orb"} onPress={() => setCandidate("orb")}>A · Jinx</Button><Button selected={candidate === "fox"} onPress={() => setCandidate("fox")}>B · Tilki</Button></View><Tag>{!motion.active ? "Arka plan simülasyonu" : reduced || systemReduced ? "Azaltılmış hareket" : modeLabels[motionMode]}</Tag><Copy kind="meta" muted>Bu geçiş nihai tasarım seçimi değildir.</Copy></View> : null}
+      <View style={styles.content} nativeID="lab-mode-panel" role={Platform.OS === "web" ? "tabpanel" : undefined} aria-labelledby={`lab-mode-${mode}-tab`}>
         {mode === "experience" ? experience : mode === "scenes" ? scenes : <>
-          <Heading title="İki bağımsız incelemeden" subtitle="Kaynak olguları ve test bekleyen riskler ayrı tutuldu." />
+          <Heading title="Tasarım bulguları" />
           {[
-            ["01", "Okunabilirlik", "Kaynak hesabı: koyu tekrar dene düğmesi 3,63:1; açık üst etiket 4,26:1. Bu laboratuvarın kendi renkleri aktif temayı değiştirmez."],
-            ["02", "Bağlamı koruma", "Kayıtlı oran/güncel oran ve karar anı/sonuç ayrı gösterilir. Arama kapsamı ile bulunan sonuç sayısı birlikte okunur."],
-            ["03", "Kısmi hata ve erişim", "Kaynakta yardımcı KPI hatası Özet'i kapatabiliyor. Web dialog odağı ve tablo ilişkileri gerçek oturumda test bekliyor."],
-            ["04", "Yüzde, neyin yüzdesi?", "Rating, tarihsel havuz payı ve baskı doğrulanmış kazanma olasılığı değildir. Eksik örneklem veya birim üretilmez."],
-            ["05", "Keyif ayrı, güven ayrı", "Jinx selamlar, top oynar ve veri bekler. Karakter coşkusu ekonomik kanıtın veya WAIT kararının yerine geçmez."]
-          ].map(([number, title, body]) => <Card key={number}><Tag>{number} · inceleme</Tag><Copy kind="moduleTitle" heading>{title}</Copy><Copy muted>{body}</Copy></Card>)}
+            ["Okunabilirlik", "Açık ve koyu temada seçimleri, metni ve odak çerçevesini karşılaştır."],
+            ["Bağlamı koruma", "Karar anı ve güncel skor ayrı gösterilir. Maçtan dönünce arama, filtreler ve sabitlenen maçlar korunur."],
+            ["Yüzde, neyin yüzdesi?", "Tarihsel payla birlikte örneklem sayısı ve dönem gösterilir. Verilmeyen ölçümler boş kalır."],
+            ["Karakter ve kanıt", "Karakterin tepkisini, yorum durumunu ve veri açıklamasını Sahneler ile örnek maçta inceleyebilirsin."]
+          ].map(([title, body]) => <Card key={title}><Copy kind="moduleTitle" heading>{title}</Copy><Copy muted>{body}</Copy></Card>)}
           <StatisticalReadout dark={dark} />
-          <Card><Tag caution>Doğrulama bekliyor</Tag><Copy style={styles.strong}>Fiziksel Android ve doğrulanmış web oturumu henüz incelenmedi.</Copy><Copy muted>Bağlı ADB cihazı yok. Web mevcut Access girişinde; açık oturum yok. TalkBack, klavye, büyük yazı, %200 zoom, çevrimdışı ve uzun liste görevleri kabul kanıtı bekliyor.</Copy><Copy muted>Bu ekran bir tasarım karşılaştırmasıdır; tüm uygulamaya geçiş veya koordineli Android/web yayını değildir.</Copy></Card>
         </>}
-        <Copy kind="meta" muted style={styles.footer}>Yalnız yerel tasarım laboratuvarı · Android ve web için aynı içerik · Canlı veri çağrısı yok</Copy>
       </View>
     </ScrollView>
-  </View></PaletteContext.Provider>;
+  </SafeAreaView></PaletteContext.Provider>;
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 }, banner: { paddingHorizontal: 20, paddingVertical: 10, gap: 2, borderBottomWidth: 1 },
+  root: { flex: 1 },
+  header: { alignItems: "center", borderBottomWidth: 1, paddingHorizontal: 16, paddingVertical: 10 },
+  headerInner: { width: "100%", maxWidth: 1200, gap: 10 },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  headerButton: { width: 48, paddingHorizontal: 0 },
   scroll: { padding: 16, paddingBottom: 60, alignItems: "center" }, content: { width: "100%", maxWidth: 1200, gap: 18 },
+  panel: { gap: 18, minWidth: 0 },
   flex: { flex: 1, minWidth: 0 }, card: { borderWidth: 1, borderRadius: 20, padding: 18, gap: 14 },
   headingRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 12 }, top4: { marginTop: 4 },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }, button: { minHeight: 48, minWidth: 48, borderWidth: 1, borderRadius: 12, paddingVertical: 11, paddingHorizontal: 16, justifyContent: "center" },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }, button: { minHeight: 48, minWidth: 48, maxWidth: "100%", borderWidth: 1, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 12, justifyContent: "center" },
+  focused: { outlineOffset: 2, outlineStyle: "solid", outlineWidth: 2 }, pressed: { opacity: 0.76 },
   tag: { alignSelf: "flex-start", borderRadius: 8, paddingVertical: 6, paddingHorizontal: 9 },
-  candidateBar: { flexDirection: "row", flexWrap: "wrap", gap: 12, alignItems: "center", paddingBottom: 16, borderBottomWidth: 1 },
-  demoNav: { flexDirection: "row", flexWrap: "wrap", gap: 6 }, demoTab: { flexGrow: 1, flexBasis: 90 },
+  tabs: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  tab: { paddingHorizontal: 10 }, growTab: { flexGrow: 1, paddingHorizontal: 6 }, tabLabel: { fontWeight: "700", textAlign: "center" },
   columns: { gap: 18 }, desktopColumns: { flexDirection: "row", alignItems: "flex-start" }, column: { flex: 1, minWidth: 0, gap: 16 },
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: 12 }, metric: { flex: 1, minWidth: 120 },
   center: { alignItems: "center", justifyContent: "center" }, strong: { fontWeight: "700" },
   search: { ...typeScale.body, minHeight: 52, borderWidth: 1, borderRadius: 14, paddingVertical: 13, paddingHorizontal: 16 },
   matchGrid: { flexWrap: "wrap", gap: 16 }, matchGridItem: { flexGrow: 1, flexBasis: 280, minWidth: 0 },
   selectionStrip: { borderRadius: 12, padding: 12, gap: 4 }, summaryBand: { padding: 18, borderRadius: 20, gap: 16 },
-  scoreRow: { flexDirection: "row", alignItems: "center", gap: 20 }, bigScore: { ...typeScale.display },
+  scoreRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }, scoreCopy: { flexGrow: 1, flexBasis: 148, minWidth: 0 }, bigScore: { ...typeScale.display },
   priceRow: { flexDirection: "row", flexWrap: "wrap", gap: 16 }, jinxRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }, jinxCopy: { flex: 1, minWidth: 180, gap: 8 },
   eventLine: { height: 2, marginVertical: 5, width: "100%" }, eventDetail: { borderLeftWidth: 3, padding: 14, borderRadius: 8, gap: 8 },
   band: { padding: 16, borderRadius: 14, gap: 9 },
   sceneWorkspace: { padding: 14, gap: 10 }, sceneWorkspaceBody: { gap: 12 }, sceneWorkspaceDesktop: { flexDirection: "row", alignItems: "stretch" },
-  sceneRail: { width: 200, gap: 8 }, sceneMobileControls: { gap: 6 }, sceneControlScroll: { maxHeight: 234 }, sceneControlHorizontal: { maxHeight: 62 },
-  sceneControlColumn: { gap: 6, paddingRight: 8, paddingBottom: 4 }, sceneControlRow: { flexDirection: "row", gap: 8, paddingBottom: 6 }, sceneRailButton: { width: "100%" },
+  sceneRail: { width: 280, gap: 8 }, scenePicker: { gap: 10, alignItems: "flex-start" }, sceneGridButton: { flexGrow: 1, flexBasis: "46%" },
   sceneComparison: { flexDirection: "row", minWidth: 0, gap: 8 }, sceneCandidate: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 14, padding: 8, gap: 3 },
-  sceneStage: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  footer: { paddingTop: 12, paddingBottom: 16, textAlign: "center" }
+  sceneStage: { marginTop: "auto", alignItems: "center", justifyContent: "center", overflow: "hidden" }
 });

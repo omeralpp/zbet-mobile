@@ -4,12 +4,12 @@ import { experiencePalettes } from "./experience-palette";
  *
  * `starOff` is the unearned part of a five-star rating. It used the border
  * colour, which read 1.4–1.7:1 on light cards and 2.2:1 on dark ones, so a
- * rating lost its "of five". It now clears 3:1 on the card surface, the floor
+ * rating lost its "of five". It now clears 3:1 on the reading surfaces, the floor
  * for a graphic that carries meaning (NXT-OBS-257).
  */
 export const accessibleColors = {
-  dark: { actionFill: experiencePalettes.dark.accent, onAction: experiencePalettes.dark.onAccent, textSubtle: experiencePalettes.dark.muted, starOff: "#44778C" },
-  light: { actionFill: experiencePalettes.light.accent, onAction: experiencePalettes.light.onAccent, textSubtle: experiencePalettes.light.muted, starOff: "#7B968C" }
+  dark: { actionFill: experiencePalettes.dark.accent, onAction: experiencePalettes.dark.onAccent, textSubtle: experiencePalettes.dark.muted, starOff: "#50849A" },
+  light: { actionFill: experiencePalettes.light.accent, onAction: experiencePalettes.light.onAccent, textSubtle: experiencePalettes.light.muted, starOff: "#718A81" }
 } as const;
 
 /**

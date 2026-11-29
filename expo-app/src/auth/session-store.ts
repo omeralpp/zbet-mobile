@@ -4,7 +4,7 @@ const sessionKey = "btb.mobile.oauth-session";
 const pendingAuthorizationKey = "btb.mobile.pending-authorization";
 const pendingAuthorizationLifetimeMs = 10 * 60 * 1000;
 
-export type SessionEvent = "saved" | "cleared";
+export type SessionEvent = "saved" | "cleared" | "reauth";
 type SessionListener = (event: SessionEvent) => void;
 const sessionListeners = new Set<SessionListener>();
 
@@ -89,9 +89,9 @@ export async function saveSession(tokens: SessionTokens): Promise<void> {
   emitSessionEvent("saved");
 }
 
-export async function clearSession(): Promise<void> {
+export async function clearSession(event: "cleared" | "reauth" = "cleared"): Promise<void> {
   await SecureStore.deleteItemAsync(sessionKey);
-  emitSessionEvent("cleared");
+  emitSessionEvent(event);
 }
 
 export async function getPendingAuthorization(): Promise<PendingAuthorization | null> {

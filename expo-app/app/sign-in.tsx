@@ -1,268 +1,98 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { AuthPage } from "@/src/auth/AuthPage";
 import { useAuth } from "@/src/auth/AuthProvider";
 import { resolveAuthEntryPresentation } from "@/src/auth/entry-policy";
 import { runtimeConfig } from "@/src/config/runtime";
-import { btbBrandMark } from "@/src/theme/brand-mark";
-import {
-  colors,
-  iconSizes,
-  radii,
-  spacing,
-  themeMode,
-  textFont
-} from "@/src/theme/theme";
+import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
+import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 
 export default function SignInScreen() {
   const auth = useAuth();
+  const activeRequest = useRef(false);
   const [submitting, setSubmitting] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const reduceMotion = useReducedMotion();
   const presentation = resolveAuthEntryPresentation(runtimeConfig.authMode);
+  const unavailable = auth.status === "configuration-error";
+  const canRetry = unavailable && auth.retryDiscovery !== null;
+  const busy = submitting || auth.retryingDiscovery;
+  const title = unavailable ? "Giriş şu anda kullanılamıyor" : auth.reauthRequired ? "Oturumu yenile" : "BTB’ye giriş";
+  const description = unavailable
+    ? canRetry
+      ? auth.error ?? "Giriş servisine şu anda ulaşılamıyor."
+      : "Erişim için uygulama yöneticinle iletişime geç."
+    : presentation.description;
+  const label = canRetry
+    ? busy ? "Bağlantı kontrol ediliyor…" : "Bağlantıyı yeniden dene"
+    : busy ? "Giriş sürüyor…" : auth.reauthRequired ? "Yeniden giriş yap" : presentation.buttonText;
 
-  const signIn = async () => {
+  const activate = async () => {
+    if (busy || activeRequest.current) return;
+    if (canRetry) {
+      auth.retryDiscovery?.();
+      return;
+    }
+    activeRequest.current = true;
     setSubmitting(true);
     try {
       await auth.signIn();
     } finally {
+      activeRequest.current = false;
       setSubmitting(false);
     }
   };
 
-  const unavailable = auth.status === "configuration-error";
-  const visibleAuthError = unavailable
-    ? "Güvenli giriş şu anda kullanılamıyor."
-    : auth.error;
-
   return (
-    <LinearGradient
-      colors={
-        themeMode === "light"
-          ? [colors.background, colors.backgroundElevated, colors.background]
-          : [colors.background, "#071C31", colors.background]
-      }
-      style={styles.gradient}
-    >
-      <StatusBar style={themeMode === "light" ? "dark" : "light"} />
-      <SafeAreaView style={styles.safeArea}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
+    <AuthPage title={title}>
+      <Text accessibilityLiveRegion={unavailable ? "polite" : undefined} style={styles.description}>{description}</Text>
+      {!unavailable && auth.error ? (
+        <View accessibilityLiveRegion="polite" role="alert" style={styles.errorBox}>
+          <MaterialCommunityIcons accessible={false} color={semantic.warning} name="alert-circle-outline" size={iconSizes.control} />
+          <Text style={styles.errorText}>{auth.error}</Text>
+        </View>
+      ) : null}
+
+      {!unavailable || canRetry ? (
+        <Pressable
+          accessibilityLabel={label}
+          accessibilityRole="button"
+          accessibilityState={{ busy, disabled: busy }}
+          aria-busy={busy}
+          disabled={busy}
+          onBlur={() => setFocused(false)}
+          onFocus={() => setFocused(true)}
+          onPress={() => { void activate(); }}
+          style={({ pressed }) => [styles.button, focused && styles.focused, pressed && styles.pressed]}
         >
-          {/* The crest every other screen opens with, in place of a stock icon (NXT-OBS-257). */}
-          <View style={styles.brandMark}>
-            <Image accessibilityIgnoresInvertColors accessible={false} source={btbBrandMark} style={styles.brandImage} />
-          </View>
-          <Text style={styles.eyebrow}>BTB MOBILE</Text>
-          <Text style={styles.title}>Maçın ritmi,{`\n`}doğrudan cebinde.</Text>
-          <Text style={styles.description}>
-            BTB canlı maçları, Super karar geçmişi ve Spor Toto programları için
-            hızlı, güvenli ve mobil odaklı bir deneyim.
-          </Text>
-
-          <View style={styles.securityCard}>
-            <View style={styles.securityIcon}>
-              <MaterialCommunityIcons
-                color={colors.blue}
-                name="shield-lock-outline"
-                size={iconSizes.control}
-              />
-            </View>
-            <View style={styles.securityCopy}>
-              <Text style={styles.securityTitle}>
-                {presentation.securityTitle}
-              </Text>
-              <Text style={styles.securityText}>
-                {presentation.securityText}
-              </Text>
-            </View>
-          </View>
-
-          {visibleAuthError ? (
-            <View style={styles.errorBox}>
-              <MaterialCommunityIcons
-                color={colors.red}
-                name="alert-circle-outline"
-                size={iconSizes.inline}
-              />
-              <Text style={styles.errorText}>{visibleAuthError}</Text>
-            </View>
-          ) : null}
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{
-              busy: submitting,
-              disabled: submitting || unavailable
-            }}
-            disabled={submitting || unavailable}
-            onPress={signIn}
-            style={({ pressed }) => [
-              styles.button,
-              pressed && styles.buttonPressed,
-              (submitting || unavailable) && styles.buttonDisabled
-            ]}
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.background} />
-            ) : (
-              <>
-                <Text style={styles.buttonText}>
-                  {unavailable
-                    ? "Güvenli giriş kullanılamıyor"
-                    : presentation.buttonText}
-                </Text>
-                <MaterialCommunityIcons
-                  color={colors.background}
-                  name="arrow-right"
-                  size={iconSizes.control}
-                />
-              </>
-            )}
-          </Pressable>
-
-          <Text style={styles.footer}>
-            {presentation.footerText}
-          </Text>
-        </ScrollView>
-      </SafeAreaView>
-    </LinearGradient>
+          <Text style={styles.buttonText}>{label}</Text>
+          {busy ? (
+            reduceMotion ? null : <ActivityIndicator accessible={false} color={colors.onAction} />
+          ) : (
+            <MaterialCommunityIcons accessible={false} color={colors.onAction} name={canRetry ? "refresh" : "arrow-right"} size={iconSizes.control} />
+          )}
+        </Pressable>
+      ) : null}
+      {busy ? (
+        <Text accessibilityLiveRegion="polite" role="status" style={styles.status}>
+          {canRetry ? "Giriş servisine bağlanılıyor." : "Tarayıcıya geçip kurumsal girişini tamamla."}
+        </Text>
+      ) : null}
+    </AuthPage>
   );
 }
 
 const styles = StyleSheet.create({
-  gradient: {
-    flex: 1
-  },
-  safeArea: {
-    flex: 1
-  },
-  content: {
-    flexGrow: 1,
-    justifyContent: "center",
-    paddingHorizontal: spacing.xxl,
-    paddingVertical: spacing.xxl
-  },
-  brandImage: { width: 52, height: 52 },
-  brandMark: {
-    width: 76,
-    height: 76,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    marginBottom: spacing.xxl
-  },
-  eyebrow: {
-    ...textFont("800"),
-    color: colors.green,
-    fontSize: 12,
-    letterSpacing: 2
-  },
-  title: {
-    ...textFont("800"),
-    color: colors.text,
-    fontSize: 38,
-    lineHeight: 44,
-    letterSpacing: -1.2,
-    marginTop: spacing.sm
-  },
-  description: {
-    ...textFont("400"),
-    color: colors.textMuted,
-    fontSize: 15,
-    lineHeight: 23,
-    marginTop: spacing.lg
-  },
-  securityCard: {
-    flexDirection: "row",
-    gap: spacing.md,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.borderSoft,
-    backgroundColor: colors.backgroundElevated,
-    padding: spacing.lg,
-    marginTop: spacing.xxxl
-  },
-  securityIcon: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceStrong
-  },
-  securityCopy: {
-    flex: 1
-  },
-  securityTitle: {
-    ...textFont("800"),
-    color: colors.text,
-    fontSize: 14
-  },
-  securityText: {
-    ...textFont("400"),
-    color: colors.textSubtle,
-    fontSize: 11,
-    lineHeight: 17,
-    marginTop: spacing.xs
-  },
-  errorBox: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    borderRadius: radii.md,
-    backgroundColor: colors.redSoft,
-    padding: spacing.md,
-    marginTop: spacing.lg
-  },
-  errorText: {
-    ...textFont("400"),
-    flex: 1,
-    color: colors.text,
-    fontSize: 12,
-    lineHeight: 18
-  },
+  description: { ...typeScale.body, color: colors.textMuted },
+  errorBox: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, padding: spacing.md, borderRadius: radii.md, backgroundColor: semantic.warningSoft },
+  errorText: { ...typeScale.body, flex: 1, color: colors.text },
   button: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    borderRadius: radii.lg,
-    backgroundColor: colors.green,
-    marginTop: spacing.xxl
+    minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm,
+    borderRadius: radii.md, backgroundColor: colors.actionFill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm
   },
-  buttonPressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.99 }]
-  },
-  buttonDisabled: {
-    opacity: 0.48
-  },
-  buttonText: {
-    ...textFont("800"),
-    color: colors.background,
-    fontSize: 15
-  },
-  footer: {
-    ...textFont("400"),
-    color: colors.textSubtle,
-    fontSize: 11,
-    lineHeight: 16,
-    textAlign: "center",
-    marginTop: spacing.xxl,
-    paddingHorizontal: spacing.md
-  }
+  focused: { outlineColor: semantic.intelligence, outlineOffset: 2, outlineStyle: "solid", outlineWidth: 2 },
+  pressed: { opacity: 0.82 },
+  buttonText: { ...typeScale.body, flexShrink: 1, color: colors.onAction, fontWeight: "700" },
+  status: { ...typeScale.bodyCompact, color: colors.textMuted }
 });

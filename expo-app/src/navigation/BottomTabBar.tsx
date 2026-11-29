@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLiveMatchCount } from "@/src/api/use-live-match-count";
 import { colors, iconSizes, interaction, numericFont, semantic, typeScale } from "@/src/theme/theme";
@@ -34,15 +34,17 @@ export const tabPresentation: Record<string, { icon: IconName; activeIcon: IconN
 
 export function BottomTabBar({ navigation, state }: TopTabBarProps) {
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
   const bottomPadding = Math.max(insets.bottom, 8);
   const liveCount = useLiveMatchCount();
+  const needsWideSuperLabel = width / Math.max(1, fontScale) < 180;
 
   return (
     <View
       accessibilityRole="tablist"
       style={[
         styles.tabBar,
-        { height: 58 + bottomPadding, paddingBottom: bottomPadding }
+        { paddingBottom: bottomPadding }
       ]}
     >
       {state.routes.map((route, index) => {
@@ -83,6 +85,7 @@ export function BottomTabBar({ navigation, state }: TopTabBarProps) {
             }}
             style={({ pressed }) => [
               styles.tabItem,
+              needsWideSuperLabel && route.name === "super" && styles.wideTabItem,
               pressed && styles.tabItemPressed
             ]}
           >
@@ -99,8 +102,8 @@ export function BottomTabBar({ navigation, state }: TopTabBarProps) {
               </View>
               {/* Outside the clipped pill, so the count can sit on its edge. */}
               {badge ? (
-                <View pointerEvents="none" style={styles.badge}>
-                  <Text style={styles.badgeText}>{badge}</Text>
+                <View accessibilityElementsHidden aria-hidden pointerEvents="none" style={styles.badge}>
+                  <Text allowFontScaling={false} style={styles.badgeText}>{badge}</Text>
                 </View>
               ) : null}
             </View>
@@ -114,7 +117,7 @@ export function BottomTabBar({ navigation, state }: TopTabBarProps) {
 
 const styles = StyleSheet.create({
   tabBar: {
-    alignItems: "flex-start",
+    alignItems: "stretch",
     backgroundColor: colors.backgroundElevated,
     borderTopColor: colors.border,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -125,12 +128,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flex: 1,
     gap: 3,
-    justifyContent: "center",
-    minHeight: interaction.minTouchTarget
+    minHeight: interaction.minTouchTarget,
+    minWidth: 0,
+    paddingBottom: 4
   },
   tabItemPressed: {
     opacity: 0.68
   },
+  wideTabItem: { flex: 1.2 },
   // Transparent and clipped from the first frame: on Android a fill added to
   // a view that mounted without one dropped the radius and drew a rectangle.
   iconPill: {
@@ -166,7 +171,9 @@ const styles = StyleSheet.create({
   tabLabel: {
     ...typeScale.label,
     letterSpacing: 0,
-    lineHeight: 16
+    lineHeight: 16,
+    textAlign: "center",
+    width: "100%"
   },
   tabLabelActive: {
     fontWeight: "700"

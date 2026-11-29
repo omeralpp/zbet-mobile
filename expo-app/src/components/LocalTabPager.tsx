@@ -6,6 +6,8 @@ import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 
 type LocalTabPagerProps<T extends string> = {
   activeKey: T;
+  animateSelection?: boolean;
+  tabPanelIdPrefix?: string;
   onSelect: (key: T) => void;
   renderPage: (key: T) => ReactNode;
   tabs: readonly T[];
@@ -18,6 +20,7 @@ type LocalTabPagerProps<T extends string> = {
  */
 export function LocalTabPager<T extends string>({
   activeKey,
+  animateSelection = true,
   onSelect,
   renderPage,
   tabs
@@ -32,12 +35,12 @@ export function LocalTabPager<T extends string>({
       return;
     }
     settledIndex.current = activeIndex;
-    if (reduceMotion) {
+    if (reduceMotion || !animateSelection) {
       pagerRef.current?.setPageWithoutAnimation(activeIndex);
     } else {
       pagerRef.current?.setPage(activeIndex);
     }
-  }, [activeIndex, reduceMotion]);
+  }, [activeIndex, animateSelection, reduceMotion]);
 
   return (
     <PagerView
@@ -60,8 +63,14 @@ export function LocalTabPager<T extends string>({
       scrollEnabled={!reduceMotion}
       style={styles.pager}
     >
-      {tabs.map((key) => (
-        <View collapsable={false} key={key} style={styles.page}>
+      {tabs.map((key, index) => (
+        <View
+          accessibilityElementsHidden={index !== activeIndex}
+          collapsable={false}
+          importantForAccessibility={index === activeIndex ? "auto" : "no-hide-descendants"}
+          key={key}
+          style={styles.page}
+        >
           {renderPage(key)}
         </View>
       ))}

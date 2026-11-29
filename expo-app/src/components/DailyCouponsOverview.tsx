@@ -11,7 +11,6 @@ import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/th
 import { istanbulDay } from "@/src/utils/rebuild-log";
 import { CouponTicket } from "./CouponTicket";
 import { SegmentedControl } from "./FilterControls";
-import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 import { currentCouponMatchKeys, liveLegStates, sortedTiers, summarizeCoupons, tierNames, type LiveLegState } from "./daily-coupon-view";
 import { Action } from "./RebuildEvidencePanel";
 import { SectionHeader } from "./SectionHeader";
@@ -51,14 +50,14 @@ export function DailyCouponsOverview({ active, now }: { active: boolean; now: nu
   const demo = day?.status === "AVAILABLE" && day.publication.mode === "DEMO";
   const caption = day?.status === "AVAILABLE"
     ? [demo ? "Örnek veri · gerçek kupon değil" : "Bugünün 11.00 bülteni",
-      summary.coupons ? [summary.wins ? `${summary.wins} kazandı` : null, summary.losses ? `${summary.losses} kaybetti` : null,
-        summary.pending ? `${summary.pending} bekliyor` : null].filter(Boolean).join(" · ") : null].filter(Boolean).join(" · ")
+      summary.coupons ? [summary.wins ? `${summary.wins} kupon kazandı` : null, summary.losses ? `${summary.losses} kupon kaybetti` : null,
+        summary.pending ? `${summary.pending} kupon bekliyor` : null].filter(Boolean).join(" · ") : null].filter(Boolean).join(" · ")
     : "Banko, Dengeli ve Riskli kupon";
 
   return (
     <View style={styles.module}>
       <SectionHeader
-        actionLabel="Sonuçlar"
+        actionLabel="Kupon geçmişi"
         caption={caption}
         onAction={() => router.push({ pathname: "/super", params: { view: "COUPONS" } } as never)}
         title="Günlük kuponlar"
@@ -73,7 +72,7 @@ export function DailyCouponsOverview({ active, now }: { active: boolean; now: nu
       {tiers.length ? (
         wide ? (
           <View style={styles.row}>
-            {tiers.map((tier) => <CouponTicket compact key={tier.tier} live={live} now={now} tier={tier} />)}
+            {tiers.map((tier) => <CouponTicket compact key={tier.tier} live={live} now={now} showMatchProgress tier={tier} />)}
           </View>
         ) : (
           <CouponPager live={live} now={now} tiers={tiers} />
@@ -85,7 +84,6 @@ export function DailyCouponsOverview({ active, now }: { active: boolean; now: nu
 
 function CouponPager({ tiers, live, now }: { tiers: DailyCouponTier[]; live: ReadonlyMap<string, LiveLegState>; now: number }) {
   const scroll = useRef<ScrollView>(null);
-  const reduceMotion = useReducedMotion();
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
   const active = Math.min(page, tiers.length - 1);
@@ -95,7 +93,10 @@ function CouponPager({ tiers, live, now }: { tiers: DailyCouponTier[]; live: Rea
       <SegmentedControl
         fill label="Kupon türü" value={active}
         options={tiers.map((tier, index) => ({ id: index, label: tierNames[tier.tier] }))}
-        onChange={(index) => scroll.current?.scrollTo({ x: index * width, animated: !reduceMotion })}
+        onChange={(index) => {
+          setPage(index);
+          scroll.current?.scrollTo({ x: index * width, animated: false });
+        }}
       />
       {width > 0 ? (
         <ScrollView
@@ -117,7 +118,7 @@ function CouponPager({ tiers, live, now }: { tiers: DailyCouponTier[]; live: Rea
               aria-hidden={active !== index}
               accessibilityElementsHidden={active !== index}
               importantForAccessibility={active !== index ? "no-hide-descendants" : "auto"}>
-              <CouponTicket live={live} now={now} tier={tier} />
+              <CouponTicket live={live} now={now} showMatchProgress tier={tier} />
             </View>
           ))}
         </ScrollView>

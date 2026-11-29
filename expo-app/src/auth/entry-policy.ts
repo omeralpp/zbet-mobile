@@ -7,10 +7,8 @@ export type ImmediateAuthStatus =
   | null;
 
 export type AuthEntryPresentation = {
-  securityTitle: string;
-  securityText: string;
+  description: string;
   buttonText: string;
-  footerText: string;
 };
 
 export function resolveImmediateAuthStatus(
@@ -37,21 +35,13 @@ export function resolveAuthEntryPresentation(
 ): AuthEntryPresentation {
   if (authMode === "pilot") {
     return {
-      securityTitle: "Pilot erişimi",
-      securityText:
-        "Bu pilot sürüm kullanıcı adı veya parola istemez. Devam ettiğinizde yalnız görüntüleme amaçlı güvenli BTB erişimi kullanılır.",
-      buttonText: "Pilot uygulamasına gir",
-      footerText:
-        "Bu pilot erişim kişisel bir kullanıcı hesabı oluşturmaz."
+      description: "Bu pilot sürüm kullanıcı adı veya parola istemez.",
+      buttonText: "Pilot uygulamasına gir"
     };
   }
 
   return {
-    securityTitle: "Kurumsal oturum",
-    securityText:
-      "Parolanız uygulamada tutulmaz. Giriş, güvenli kurumsal doğrulama üzerinden tamamlanır.",
-    buttonText: "Güvenli giriş yap",
-    footerText:
-      "Mobil görünüm salt okunur çalışır; maç ve program verisi bu uygulamadan değiştirilmez."
+    description: "Kurumsal giriş tarayıcıda açılır. Doğrulama bitince BTB’ye dönersin.",
+    buttonText: "Güvenli giriş yap"
   };
 }

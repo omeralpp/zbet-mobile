@@ -10,12 +10,14 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View
 } from "react-native";
 import { allMatchesQuery, matchInsightsQuery, matchesQuery } from "@/src/api/queries";
 import { usePublishedSelections } from "@/src/api/use-published-selections";
 import { DecisionFilterChip } from "@/src/components/DecisionFilterChip";
 import { FilterChip } from "@/src/components/FilterChip";
+import { SegmentedControl } from "@/src/components/FilterControls";
 import { MatchCard } from "@/src/components/MatchCard";
 import { useRebuildClock } from "@/src/components/RebuildEvidencePanel";
 import { LocalTabPager } from "@/src/components/LocalTabPager";
@@ -27,7 +29,7 @@ import { useCardGrid, type CardGrid } from "@/src/layout/use-card-grid";
 import { MatchDetailView } from "@/src/screens/MatchDetailView";
 import { usesCompactCards } from "@/src/preferences/list-density";
 import { useListDensity } from "@/src/preferences/ListDensityProvider";
-import { useLiveStarFilter } from "@/src/preferences/LiveStarFilterProvider";
+import { defaultLiveStarFilter, useLiveStarFilter } from "@/src/preferences/LiveStarFilterProvider";
 import { usePinnedMatches } from "@/src/preferences/use-pinned-matches";
 import { splitPinnedMatches } from "@/src/preferences/pinned-matches";
 import {
@@ -54,7 +56,7 @@ import {
 } from "@/src/utils/live-match-tabs";
 import { groupMatchesByKickoff } from "@/src/utils/match-groups";
 import { normalizeSearchText, searchTextScore } from "@/src/utils/search";
-import { liveEmptyKind, type LiveEmptyKind } from "@/src/utils/live-list-state";
+import { liveEmptyKind, liveSearchAlternative, type LiveEmptyKind } from "@/src/utils/live-list-state";
 import { canRefreshScreenQuery } from "@/src/web/refresh-data";
 import { TutorialTarget } from "@/src/tutorial/TutorialTarget";
 import { formatTodayEyebrow } from "@/src/utils/format";
@@ -89,74 +91,24 @@ function inLiveTab(match: Parameters<typeof matchLiveTab>[0], tab: LiveMatchTab,
   return matchLiveTab(match, tab, ...rest) || (allFixtures && tab === "FIXTURE" && match.status === "FINISHED");
 }
 
-/**
- * The single compact Canlı / Tümü segment. The second half lists the upcoming
- * fixtures under the v40 board's "Tümü" label (owner decision 2026-10-21,
- * replacing NXT-OBS-123's "Fikstür"); the count line under the search field
- * still says how many it holds.
- */
-function LiveSwitch({
-  tab,
-  fixtureCount,
-  liveCount,
-  onChange
-}: {
-  /** The star view selects neither half; the star chip shows it instead. */
-  tab: LiveMatchTab;
-  fixtureCount: number | null;
-  liveCount: number | null;
-  onChange: (active: boolean) => void;
-}) {
-  const segments = [
-    { live: true, label: "Canlı", count: liveCount as number | null },
-    { live: false, label: "Tümü", count: null }
-  ];
-  return (
-    <View accessibilityRole="tablist" style={styles.liveSwitch}>
-      {segments.map((segment) => {
-        const selected = segment.live ? tab === "LIVE" : tab === "FIXTURE";
-        return (
-          <Pressable
-            accessibilityLabel={`${segment.label}, ${(segment.live ? liveCount : fixtureCount) === null ? "maç sayısı henüz doğrulanmadı" : `${segment.live ? liveCount : fixtureCount} maç`}`}
-            accessibilityRole="tab"
-            aria-selected={selected}
-            accessibilityState={{ selected }}
-            key={segment.label}
-            onPress={() => {
-              if (!selected) {
-                onChange(segment.live);
-              }
-            }}
-            style={({ pressed }) => [
-              styles.liveSegment,
-              selected && (segment.live ? styles.liveSegmentLive : styles.liveSegmentSelected),
-              pressed && styles.segmentPressed
-            ]}
-          >
-            {segment.live ? <View style={[styles.segmentDot, !selected && styles.segmentDotIdle]} /> : null}
-            <Text style={[styles.liveSwitchLabel, selected && (segment.live ? styles.liveSwitchLabelActive : styles.liveSwitchLabelSelected)]}>
-              {segment.live ? `${segment.label} · ${segment.count ?? "—"}` : segment.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-function LiveListEmpty({ kind, filterLabel, hasLiveMatches, hasFixtures, onClear, onLive, onFixture, onRetry }: {
+function LiveListEmpty({ kind, filterLabel, hasLiveMatches, hasFixtures, alternate, onClear, onLive, onFixture, onRetry }: {
   kind: LiveEmptyKind;
   filterLabel: string;
   hasLiveMatches: boolean;
   hasFixtures: boolean;
+  alternate: "LIVE" | "FIXTURE" | null;
   onClear: () => void;
   onLive: () => void;
   onFixture: () => void;
   onRetry: () => void;
 }) {
   if (kind === "LOADING") return <LoadingState label="Seçim kayıtları yükleniyor" />;
+  const alternateMessage = alternate === "LIVE" ? "Canlı maçlarda eşleşme var."
+    : alternate === "FIXTURE" ? "Tümü görünümünde eşleşme var." : null;
   const content = {
-    SEARCH: { title: "Bu kapsamda eşleşme yok", message: "Takım veya lig adını kontrol edebilir, aramayı temizleyebilir ya da üstten başka bir kapsam seçebilirsin.", action: "Aramayı temizle", onPress: onClear },
+    SEARCH: { title: "Bu görünümde eşleşme yok", message: alternateMessage ?? "Takım veya lig adını kontrol et ya da aramayı temizle.",
+      action: alternate === "LIVE" ? "Canlıdaki sonuçları gör" : alternate === "FIXTURE" ? "Tümü’ndeki sonuçları gör" : "Aramayı temizle",
+      onPress: alternate === "LIVE" ? onLive : alternate === "FIXTURE" ? onFixture : onClear },
     UNAVAILABLE: { title: "Seçimler doğrulanamıyor", message: "Seçim kayıtları alınamadığı için aktif seçim sayısı bilinmiyor. Canlı maçları ayrı olarak inceleyebilirsin.", action: "Tekrar dene", onPress: onRetry },
     NO_SELECTION: { title: `${filterLabel} için aktif seçim yok`, message: hasLiveMatches
       ? "Bu yıldız eşiğinde, güncel oranı bulunan bir BTB seçimi yok. Tüm canlı maçları izlemeye devam edebilirsin."
@@ -183,6 +135,9 @@ function LiveListEmpty({ kind, filterLabel, hasLiveMatches, hasFixtures, onClear
         <Text style={styles.emptyActionText}>{content.action}</Text>
         <MaterialCommunityIcons accessible={false} color={colors.blue} name={kind === "UNAVAILABLE" ? "refresh" : "arrow-right"} size={iconSizes.inline} />
       </Pressable>
+      {kind === "SEARCH" && alternate ? <Pressable accessibilityRole="button" onPress={onClear} style={styles.emptySecondaryAction}>
+        <Text style={styles.emptyActionText}>Aramayı temizle</Text>
+      </Pressable> : null}
       {kind === "UNAVAILABLE" && (hasLiveMatches || hasFixtures) ? <Pressable accessibilityRole="button" onPress={hasLiveMatches ? onLive : onFixture} style={styles.emptySecondaryAction}>
         <Text style={styles.emptyActionText}>{hasLiveMatches ? "Tüm canlı maçları gör" : "Fikstürü gör"}</Text>
       </Pressable> : null}
@@ -225,11 +180,16 @@ export default function LiveScreen() {
     : persistedStarFilter;
   const tab = routeTab(params.scope, params.filter, params.decision);
   const [decisionOpen, setDecisionOpen] = useState(false);
+  const [extraFiltersOpen, setExtraFiltersOpen] = useState(false);
+  const [filtersFocused, setFiltersFocused] = useState(false);
   const cardGrid = useCardGrid();
   // Desktop (≥1200 px, platform exception): the list and the selected match's
   // full detail side by side; the list then keeps a single column.
   const breakpoint = useBreakpoint();
   const splitLayout = Platform.OS === "web" && isAtLeast(breakpoint, "wide");
+  const { width, fontScale } = useWindowDimensions();
+  const compactFilters = !splitLayout && width < 380 * Math.max(1, fontScale);
+  const inlineViewCounts = splitLayout || width >= 280 * Math.max(1, fontScale);
   // The phone list can use the Özet card form to fit more matches (NXT-OBS-251).
   const { density } = useListDensity();
   const compactCards = splitLayout || usesCompactCards(density, splitLayout);
@@ -237,6 +197,7 @@ export default function LiveScreen() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const hasSearch = normalizeSearchText(search).length > 0;
   const allFixtures = firstParam(params.fixtures) === "all";
   // Two lists, one active: switching never shows the other scope's rows.
@@ -327,23 +288,57 @@ export default function LiveScreen() {
   }, [sectionsByTab, selectedKey, tab]);
   const detailExpanded = splitLayout && Boolean(paneKey) && expandedKey === paneKey;
   const showSplit = splitLayout && paneKey !== null;
-  const visibleCount = (sectionsByTab[tab] ?? []).reduce((count, section) => count + section.data.length, 0);
+  const visibleCounts = {
+    LIVE: sectionsByTab.LIVE.reduce((count, section) => count + section.data.length, 0),
+    FIXTURE: sectionsByTab.FIXTURE.reduce((count, section) => count + section.data.length, 0),
+    STAR: sectionsByTab.STAR.reduce((count, section) => count + section.data.length, 0)
+  };
+  const visibleCount = visibleCounts[tab];
   const changeTab = (nextTab: LiveMatchTab) => {
+    if (nextTab === tab) return;
     setDecisionOpen(false);
     router.setParams({scope:nextTab,decision:nextTab === "STAR" ? starFilter : undefined,filter:undefined});
   };
 
   const allFixturesChip = (
     <FilterChip
-      label="Tüm maçlar"
+      label="Tahminsizler dahil"
       selected={allFixtures}
       onPress={() => router.setParams({ fixtures: allFixtures ? undefined : "all" })}
     />
   );
-  // Phone: the count line repeats a number the selected control already shows
-  // (Canlı · 4, ★★★+ 3), so it appears only for search results and for Tümü.
-  const countShownByControl = !splitLayout && !hasSearch && countsKnown
-    && (tab === "LIVE" || (tab === "STAR" && !publications.pending && !publications.unavailable));
+  const starCountKnown = countsKnown && !publications.pending && !publications.unavailable;
+  const extraFilterCount = Number(allFixtures) + Number(tab === "STAR" && starFilter !== defaultLiveStarFilter);
+  const extraFiltersLabel = ["Filtreler", extraFilterCount ? `${extraFilterCount} ek filtre etkin` : null, tab === "STAR" ? starMetricLabel(starFilter) : null,
+    allFixtures ? "tahminsiz maçlar dahil" : null].filter(Boolean).join(", ");
+  const resetFilters = extraFilterCount ? (
+    <Pressable accessibilityRole="button" accessibilityLabel="Ek filtreleri sıfırla"
+      onPress={() => {
+        setDecisionOpen(false);
+        if (tab === "STAR") setPersistedStarFilter(defaultLiveStarFilter);
+        router.setParams({ fixtures: undefined, ...(tab === "STAR" ? { decision: defaultLiveStarFilter } : {}) });
+        if (Platform.OS === "web") requestAnimationFrame(() => document.getElementById(compactFilters ? "canli-filtre-dugmesi" : "canli-filtre-kapsam")?.focus());
+      }} style={({ pressed }) => [styles.resetFilters, pressed && styles.segmentPressed]}>
+      <MaterialCommunityIcons accessible={false} color={colors.blue} name="filter-remove-outline" size={iconSizes.small} />
+      <Text style={styles.resetFiltersText}>Sıfırla</Text>
+    </Pressable>
+  ) : null;
+  const starFilterChip = tab === "STAR" ? (
+    <DecisionFilterChip
+      active
+      onActivate={() => changeTab("STAR")}
+      onChange={(value) => {
+        setPersistedStarFilter(value);
+        router.setParams({ scope: "STAR", decision: value });
+      }}
+      onOpenChange={setDecisionOpen}
+      open={decisionOpen}
+      plainLabels
+      value={starFilter}
+    />
+  ) : null;
+  const countShownByControl = !splitLayout && inlineViewCounts && !hasSearch && countsKnown
+    && !allFixtures && (tab === "LIVE" || (tab === "STAR" && starCountKnown && !compactFilters));
 
   useEffect(() => {
     if (Platform.OS !== "web" || !detailExpanded) return;
@@ -371,57 +366,81 @@ export default function LiveScreen() {
       <TutorialTarget
         id="live-filters"
         radius={radii.round}
-        style={splitLayout ? styles.filterTargetWide : styles.filterTarget}
+        style={splitLayout ? styles.filterTargetWide : compactFilters ? styles.filterTargetCompact : styles.filterTarget}
       >
-        <View style={styles.filters}>
-          <LiveSwitch
-            tab={tab}
-            fixtureCount={countsKnown ? tabCounts.FIXTURE : null}
-            liveCount={countsKnown ? tabCounts.LIVE : null}
-            onChange={(enabled) => {
-              setDecisionOpen(false);
-              router.setParams({
-                scope: enabled ? "LIVE" : "FIXTURE",
-                decision: undefined,
-                filter: undefined
-              });
-            }}
+        <View nativeID="canli-filtre-kapsam" tabIndex={Platform.OS === "web" ? -1 : undefined} style={splitLayout ? styles.filters : undefined}>
+          <SegmentedControl<LiveMatchTab>
+            fill={!splitLayout}
+            label="Maç görünümü"
+            onChange={changeTab}
+            options={[
+              { id: "LIVE", label: "Canlı", ...(countsKnown ? { count: tabCounts.LIVE } : {}) },
+              { id: "FIXTURE", label: "Tümü" },
+              { id: "STAR", label: "Seçimler", ...(starCountKnown ? { count: tabCounts.STAR } : {}) }
+            ]}
+            roomy
+            showCounts={inlineViewCounts}
+            value={tab}
           />
-          <DecisionFilterChip
-            active={tab === "STAR"}
-            {...(countsKnown && !publications.pending && !publications.unavailable ? {count:tabCounts.STAR} : {})}
-            onActivate={() =>
-              router.setParams({ scope: "STAR", decision: starFilter })
-            }
-            onChange={(value) => {
-              setPersistedStarFilter(value);
-              router.setParams({ scope: "STAR", decision: value });
-            }}
-            onOpenChange={setDecisionOpen}
-            open={decisionOpen}
-            value={starFilter}
-          />
+          {splitLayout ? starFilterChip : null}
           {splitLayout ? allFixturesChip : null}
+          {splitLayout ? resetFilters : null}
         </View>
       </TutorialTarget>
 
       <View style={[styles.searchRow, splitLayout && styles.searchRowWide]}>
-        <View style={styles.searchField}>
-          <MaterialCommunityIcons color={colors.textMuted} name="magnify" size={iconSizes.inline} />
-          <TextInput accessibilityLabel="Takım veya lig ara" accessibilityHint={Platform.OS === "web" ? "Yalnız seçili kapsamın maçlarında arar. Escape aramayı temizler." : "Yalnız seçili kapsamın maçlarında arar."} placeholder="Takım veya lig ara"
+        <View style={[styles.searchField, searchFocused && styles.searchFieldFocused,
+          Platform.OS === "web" && searchFocused && styles.searchFieldFocusedWeb]}>
+          <MaterialCommunityIcons accessible={false} color={colors.textMuted} name="magnify" size={iconSizes.inline} />
+          <TextInput accessibilityLabel="Takım veya lig ara" accessibilityHint={Platform.OS === "web" ? "Yalnız seçili kapsamın maçlarında arar. Escape aramayı temizler." : "Yalnız seçili kapsamın maçlarında arar."} placeholder={compactFilters ? "Takım / lig ara" : "Takım veya lig ara"}
             placeholderTextColor={colors.textMuted} value={search} onChangeText={setSearch}
+            onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)}
             onKeyPress={event => { if (event.nativeEvent.key === "Escape" && search) { event.stopPropagation(); setSearch(""); } }}
-            autoCorrect={false} autoCapitalize="none" style={styles.search} />
+            autoCorrect={false} autoCapitalize="none" style={[styles.search, Boolean(search) && styles.searchWithClear, Platform.OS === "web" && styles.searchWeb]} />
           {search ? <Pressable accessibilityRole="button" accessibilityLabel="Maç aramasını temizle" onPress={() => setSearch("")} style={styles.clearSearch}>
             <MaterialCommunityIcons accessible={false} color={colors.blue} name="close" size={iconSizes.inline} />
           </Pressable> : null}
         </View>
-        {/* Phone: the scope toggle sits beside search, so the filters keep one row. */}
-        {splitLayout ? null : allFixturesChip}
+        {compactFilters ? (
+          <Pressable
+            accessibilityLabel={extraFiltersLabel}
+            accessibilityRole="button"
+            nativeID="canli-filtre-dugmesi"
+            accessibilityState={{ expanded: extraFiltersOpen }}
+            aria-expanded={extraFiltersOpen}
+            {...(extraFiltersOpen ? { "aria-controls": "canli-ek-filtreler" } : {})}
+            onBlur={() => setFiltersFocused(false)}
+            onFocus={() => setFiltersFocused(true)}
+            onPress={() => {
+              if (extraFiltersOpen) setDecisionOpen(false);
+              setExtraFiltersOpen(!extraFiltersOpen);
+            }}
+            style={({ pressed }) => [
+              styles.filtersToggle,
+              extraFiltersOpen && styles.filtersToggleOpen,
+              Platform.OS === "web" && filtersFocused && styles.searchFieldFocusedWeb,
+              pressed && styles.segmentPressed
+            ]}
+          >
+            {!hasSearch && width >= 270 * Math.max(1, fontScale) ? (
+              <MaterialCommunityIcons accessible={false} name="tune-variant" color={colors.blue} size={iconSizes.inline} />
+            ) : null}
+            <Text style={styles.filtersToggleText}>Filtreler</Text>
+            {extraFilterCount ? <Text aria-hidden style={styles.filtersCount}>{extraFilterCount}</Text> : null}
+          </Pressable>
+        ) : !splitLayout ? allFixturesChip : null}
       </View>
-      {query.data && !countShownByControl ? <Text accessibilityLiveRegion="polite" style={[styles.resultCount, splitLayout && styles.resultCountWide]}>
+      {compactFilters && extraFiltersOpen ? (
+        <View nativeID="canli-ek-filtreler" style={styles.extraFilters}>
+          {allFixturesChip}
+          {starFilterChip}
+          {resetFilters}
+        </View>
+      ) : null}
+      {!splitLayout && !compactFilters && (starFilterChip || resetFilters) ? <View style={styles.extraFilters}>{starFilterChip}{resetFilters}</View> : null}
+      {query.data && !countShownByControl ? <Text accessibilityLiveRegion="polite" aria-live="polite" style={[styles.resultCount, splitLayout && styles.resultCountWide, compactFilters && styles.resultCountCompact]}>
         {!countsKnown ? "Maç listesi doğrulanamıyor" : tab === "STAR" && publications.pending ? "Seçim kayıtları yükleniyor…" : tab === "STAR" && publications.unavailable ? "Seçim kayıtları doğrulanamıyor" :
-          `${tab === "STAR" ? starMetricLabel(starFilter) : tab === "FIXTURE" ? (allFixtures ? "Fikstür ve sonuçlar" : "Fikstür") : "Canlı"} · ${hasSearch ? `${visibleCount} / ${tabCounts[tab]} eşleşme` : `${tabCounts[tab]} maç`}`}
+          `${tab === "STAR" ? starMetricLabel(starFilter) : tab === "FIXTURE" ? (allFixtures ? "Fikstür ve sonuçlar" : "Fikstür") : "Canlı"} · ${hasSearch ? `${visibleCount} / ${tabCounts[tab]} eşleşme` : `${tabCounts[tab]} maç`}${allFixtures ? " · Tahminsizler dahil" : ""}`}
       </Text> : null}
       </View>
 
@@ -444,14 +463,8 @@ export default function LiveScreen() {
         <View style={[showSplit ? styles.splitList : styles.single, detailExpanded && styles.hiddenList]}>
         <LocalTabPager
           activeKey={tab}
-          onSelect={(nextTab) => {
-            setDecisionOpen(false);
-            router.setParams({
-              scope: nextTab,
-              decision: nextTab === "STAR" ? starFilter : undefined,
-              filter: undefined
-            });
-          }}
+          animateSelection={false}
+          onSelect={changeTab}
           renderPage={(pageTab) => (
             <FlatList
               // Desktop lays the kickoff sections side by side; numColumns
@@ -461,10 +474,12 @@ export default function LiveScreen() {
               data={sectionsByTab[pageTab]}
               initialNumToRender={4}
               keyExtractor={(section) => section.key}
+              keyboardShouldPersistTaps="handled"
               numColumns={grid.columns}
               {...(grid.rowStyle ? { columnWrapperStyle: grid.rowStyle } : {})}
               ListEmptyComponent={
                 <LiveListEmpty kind={liveEmptyKind(pageTab,hasSearch,publications.pending,publications.unavailable)}
+                  alternate={hasSearch && countsKnown ? liveSearchAlternative(pageTab, visibleCounts) : null}
                   filterLabel={starMetricLabel(starFilter)}
                   hasLiveMatches={tabCounts.LIVE > 0}
                   hasFixtures={tabCounts.FIXTURE > 0}
@@ -600,9 +615,23 @@ const styles = StyleSheet.create({
   searchField: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: "row", alignItems: "center", gap: spacing.sm,
     borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.backgroundElevated,
     paddingLeft: 14 },
+  searchFieldFocused: { borderColor: semantic.intelligence },
+  searchFieldFocusedWeb: { outlineColor: semantic.intelligence, outlineOffset: 1, outlineStyle: "solid", outlineWidth: 2 },
+  filtersToggle: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs, paddingHorizontal: spacing.sm,
+    borderColor: colors.border, borderWidth: 1, borderRadius: 14, backgroundColor: colors.backgroundElevated },
+  filtersToggleOpen: { borderColor: semantic.intelligence, backgroundColor: colors.blueSoft },
+  filtersToggleText: { ...typeScale.bodyCompact, color: colors.text, fontWeight: "700" },
+  filtersCount: { ...typeScale.meta, color: colors.onAction, fontWeight: "800", minWidth: 18, textAlign: "center",
+    paddingHorizontal: spacing.xs, borderRadius: radii.round, backgroundColor: colors.actionFill },
+  resetFilters: { minHeight: interaction.minTouchTarget, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  resetFiltersText: { ...typeScale.bodyCompact, color: colors.blue, fontWeight: "700" },
+  extraFilters: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm },
   search: { flex: 1, minWidth: 0, minHeight: 46, color: colors.text, ...typeScale.body, paddingRight: spacing.md },
+  searchWithClear: { paddingRight: 0 },
+  searchWeb: { outlineWidth: 0 },
   clearSearch: { width: interaction.minTouchTarget, minHeight: interaction.minTouchTarget, justifyContent: "center", alignItems: "center", borderRadius: radii.round },
   resultCount: { ...typeScale.meta, color: colors.textMuted, marginBottom: spacing.md },
+  resultCountCompact: { marginBottom: spacing.sm },
   toolbarWide: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.lg, zIndex: 10 },
   filterTargetWide: { marginBottom: 0 },
   searchRowWide: { flex: 1, marginBottom: 0 },
@@ -638,57 +667,13 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: spacing.sm
   },
-  liveSwitch: {
-    alignItems: "center",
-    backgroundColor: colors.backgroundElevated,
-    borderColor: colors.border,
-    borderRadius: radii.round,
-    borderWidth: 1,
-    flexDirection: "row",
-    padding: 3
-  },
-  liveSegment: {
-    alignItems: "center",
-    borderRadius: radii.round,
-    flexDirection: "row",
-    gap: 6,
-    justifyContent: "center",
-    minHeight: interaction.minTouchTarget - 2,
-    minWidth: 96,
-    paddingHorizontal: spacing.lg
-  },
-  liveSegmentLive: {
-    backgroundColor: semantic.liveSoft
-  },
-  liveSegmentSelected: {
-    backgroundColor: colors.surfaceStrong
-  },
   segmentPressed: {
     opacity: 0.72
-  },
-  segmentDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: semantic.live
-  },
-  segmentDotIdle: {
-    backgroundColor: colors.textSubtle
-  },
-  liveSwitchLabel: {
-    color: colors.textMuted,
-    ...typeScale.bodyCompact,
-    fontWeight: "700"
-  },
-  liveSwitchLabelActive: {
-    color: semantic.live
-  },
-  liveSwitchLabelSelected: {
-    color: colors.text
   },
   filterTarget: {
     marginBottom: spacing.lg
   },
+  filterTargetCompact: { marginBottom: spacing.sm },
   list: {
     paddingBottom: 112
   },

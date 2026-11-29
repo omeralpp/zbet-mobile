@@ -80,7 +80,7 @@ function RootNavigator() {
   } else if (launchComplete) {
     app = (
       <>
-        <AppShell>
+        <AppShell signedIn={hasSession} immersive={pathname === "/design-lab"}>
         <Stack
           screenOptions={({ navigation, route }) => ({
             animation: reduceMotion ? "none" : "slide_from_right",

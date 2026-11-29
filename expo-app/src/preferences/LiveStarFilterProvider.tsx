@@ -14,7 +14,7 @@ import {
 } from "@/src/utils/decision-filters";
 
 const storageKey = "btb.mobile.live-star-filter.v1";
-const defaultFilter: StarDecisionFilter = "STAR_3_PLUS";
+export const defaultLiveStarFilter: StarDecisionFilter = "STAR_3_PLUS";
 
 type LiveStarFilterContextValue = {
   filter: StarDecisionFilter;
@@ -27,7 +27,7 @@ const LiveStarFilterContext = createContext<
 
 export function LiveStarFilterProvider({ children }: PropsWithChildren) {
   const [filter, setFilterState] =
-    useState<StarDecisionFilter>(defaultFilter);
+    useState<StarDecisionFilter>(defaultLiveStarFilter);
 
   useEffect(() => {
     let mounted = true;

@@ -35,5 +35,6 @@ export function detailFallbackPath(
   if (pathname.startsWith("/toto/")) {
     return "/toto";
   }
+  if (pathname === "/design-lab" || pathname === "/adaptations") return "/more";
   return "/";
 }

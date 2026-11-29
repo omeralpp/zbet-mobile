@@ -13,7 +13,7 @@ test("maps OAuth diagnostics to bounded Turkish messages", () => {
   );
   assert.match(
     toFriendlyAuthError(new Error("Network request failed")),
-    /İnternet bağlantınızı/
+    /İnternet bağlantını kontrol et/
   );
 });
 

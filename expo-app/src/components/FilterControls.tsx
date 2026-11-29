@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { type ComponentProps, useRef, useState } from "react";
+import { type ComponentProps, type KeyboardEvent, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isAtLeast } from "@/src/layout/breakpoints";
@@ -21,21 +21,118 @@ export const controlHitSlop = { top: (interaction.minTouchTarget - controlHeight
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 type Key = string | number;
 
+export function useFilterMenuKeyboard<T extends Key>() {
+  const menuRef = useRef<View>(null);
+  const [focusedOption, setFocusedOption] = useState<T | null>(null);
+  const web = Platform.OS === "web";
+  const onShow = () => {
+    if (!web) return;
+    const menu = menuRef.current as unknown as HTMLElement | null;
+    (menu?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ??
+      menu?.querySelector<HTMLElement>('[role="radio"]'))?.focus();
+  };
+  const menuProps = web ? {
+    onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+      const group = (event.target as HTMLElement).closest('[role="radiogroup"]');
+      const choices = [...(group?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])];
+      const current = choices.findIndex((choice) => choice === event.target);
+      if (current < 0) return;
+      let next: number;
+      switch (event.key) {
+        case "ArrowDown": next = (current + 1) % choices.length; break;
+        case "ArrowUp": next = (current + choices.length - 1) % choices.length; break;
+        case "Home": next = 0; break;
+        case "End": next = choices.length - 1; break;
+        case " ":
+          event.preventDefault();
+          choices[current]?.click();
+          return;
+        default: return;
+      }
+      event.preventDefault();
+      choices[next]?.focus();
+    }
+  } : {};
+  return { menuRef, onShow, menuProps, focusedOption,
+    optionProps: (id: T) => web ? { onFocus: () => setFocusedOption(id), onBlur: () => setFocusedOption(null) } : {} };
+}
+
+export function useChoiceKeyboard<T extends Key>(
+  role: "radio" | "tab",
+  options: readonly { id: T }[],
+  value: T,
+  onChange: (value: T) => void
+) {
+  const web = Platform.OS === "web";
+  const [focusedOption, setFocusedOption] = useState<T | null>(null);
+  const tabStop = options.find((option) => option.id === value)?.id ?? options[0]?.id;
+  const groupProps = web ? {
+    onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+      const choices = [...event.currentTarget.querySelectorAll<HTMLElement>(`[role="${role}"]`)];
+      const current = choices.findIndex((choice) => choice === event.target);
+      if (current < 0) return;
+      if (role === "tab" && (event.key === "ArrowUp" || event.key === "ArrowDown")) return;
+      let next = current;
+      switch (event.key) {
+        case "ArrowLeft":
+        case "ArrowUp":
+          next = (current + choices.length - 1) % choices.length;
+          break;
+        case "ArrowRight":
+        case "ArrowDown":
+          next = (current + 1) % choices.length;
+          break;
+        case "Home":
+          next = 0;
+          break;
+        case "End":
+          next = choices.length - 1;
+          break;
+        case " ":
+          break;
+        default:
+          return;
+      }
+      const option = options[next];
+      if (!option) return;
+      event.preventDefault();
+      choices[next]?.focus();
+      if (option.id !== value) onChange(option.id);
+    }
+  } : {};
+  return {
+    focusedOption,
+    groupProps,
+    optionProps: (id: T) => web ? {
+      tabIndex: id === tabStop ? 0 : -1,
+      onFocus: () => setFocusedOption(id),
+      onBlur: () => setFocusedOption(null)
+    } as const : {}
+  };
+}
+
 /**
  * The view switch, drawn like Canlı's Canlı/Tümü switch (owner direction
  * 2026-11-17): an oval track whose selected segment is raised. On a phone the
  * segments share the full width; on medium web and up the track hugs them.
  */
-export function ViewTabs<T extends Key>({ label, options, value, onChange }: {
+export function ViewTabs<T extends Key>({ label, options, value, onChange, panelIdPrefix }: {
   label: string;
   options: readonly { id: T; label: string; note?: string; icon?: IconName }[];
   value: T;
   onChange: (value: T) => void;
+  panelIdPrefix: string;
 }) {
   const breakpoint = useBreakpoint();
+  const { width, fontScale } = useWindowDimensions();
   const hugs = Platform.OS === "web" && isAtLeast(breakpoint, "medium");
+  const effectiveWidth = width / Math.max(1, fontScale);
+  const wraps = !hugs && effectiveWidth < 290;
+  const showIcons = hugs || effectiveWidth >= 365;
+  const { focusedOption, groupProps, optionProps } = useChoiceKeyboard("tab", options, value, onChange);
   return (
-    <View accessibilityLabel={label} accessibilityRole="tablist" style={[styles.tabs, hugs && styles.tabsHug]}>
+    <View accessibilityLabel={label} accessibilityRole="tablist"
+      style={[styles.tabs, hugs && styles.tabsHug, wraps && styles.tabsWrap]} {...groupProps}>
       {options.map((option) => {
         const selected = option.id === value;
         return (
@@ -45,12 +142,17 @@ export function ViewTabs<T extends Key>({ label, options, value, onChange }: {
             aria-selected={selected}
             accessibilityState={{ selected }}
             key={String(option.id)}
+            nativeID={`${panelIdPrefix}-${option.id}-tab`}
+            {...(Platform.OS === "web" ? { "aria-controls": `${panelIdPrefix}-${option.id}-panel` } : {})}
+            {...optionProps(option.id)}
             onPress={() => onChange(option.id)}
             style={({ pressed, hovered }) => [styles.tab, hugs ? styles.tabHug : styles.tabFill,
-              hovered && !selected && styles.tabHover, selected && styles.tabSelected, pressed && styles.pressed]}
+              wraps && (effectiveWidth < 220 ? styles.optionFull : styles.optionHalf),
+              hovered && !selected && styles.tabHover, selected && styles.tabSelected,
+              focusedOption === option.id && styles.segmentFocused, pressed && styles.pressed]}
           >
-            {option.icon ? <MaterialCommunityIcons color={selected ? colors.actionFill : colors.textMuted} name={option.icon} size={iconSizes.small} /> : null}
-            <Text numberOfLines={1} style={[styles.tabText, selected && styles.tabTextSelected]}>{option.label}</Text>
+            {option.icon && showIcons ? <MaterialCommunityIcons accessible={false} color={selected ? colors.actionFill : colors.textMuted} name={option.icon} size={iconSizes.small} /> : null}
+            <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{option.label}</Text>
             {option.note ? <Text numberOfLines={1} style={styles.tabNote}>{option.note}</Text> : null}
           </Pressable>
         );
@@ -60,15 +162,24 @@ export function ViewTabs<T extends Key>({ label, options, value, onChange }: {
 }
 
 /** One choice out of a few, side by side; `fill` stretches it over the row. */
-export function SegmentedControl<T extends Key>({ label, options, value, onChange, fill = false }: {
+export function SegmentedControl<T extends Key>({ label, options, value, onChange, fill = false, roomy = false, showCounts = true, wrap = false }: {
   label: string;
   options: readonly { id: T; label: string; count?: number }[];
   value: T;
   onChange: (value: T) => void;
   fill?: boolean;
+  roomy?: boolean;
+  showCounts?: boolean;
+  wrap?: boolean;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const effectiveWidth = width / Math.max(1, fontScale);
+  const wraps = wrap && effectiveWidth < 340;
+  const { focusedOption, groupProps, optionProps } = useChoiceKeyboard("radio", options, value, onChange);
   return (
-    <View accessibilityLabel={label} accessibilityRole="radiogroup" style={[styles.track, fill ? styles.trackFill : null]}>
+    <View accessibilityLabel={label} accessibilityRole="radiogroup"
+      style={[styles.track, fill && styles.trackFill, roomy && styles.trackRoomy, wraps && styles.trackWrap]}
+      {...groupProps}>
       {options.map((option) => {
         const selected = option.id === value;
         return (
@@ -79,14 +190,17 @@ export function SegmentedControl<T extends Key>({ label, options, value, onChang
             accessibilityState={{ selected, checked: selected }}
             hitSlop={controlHitSlop}
             key={String(option.id)}
+            {...optionProps(option.id)}
             onPress={() => onChange(option.id)}
-            style={({ pressed, hovered }) => [styles.segment, fill ? styles.segmentFill : null,
-              hovered && !selected && styles.segmentHover, selected && styles.segmentSelected, pressed && styles.pressed]}
+            style={({ pressed, hovered }) => [styles.segment, fill && styles.segmentFill, roomy && styles.segmentRoomy,
+              wraps && styles.segmentWrap, wraps && (effectiveWidth < 220 ? styles.optionFull : styles.optionHalf),
+              hovered && !selected && styles.segmentHover, selected && styles.segmentSelected,
+              focusedOption === option.id && styles.segmentFocused, pressed && styles.pressed]}
           >
-            <Text numberOfLines={1} style={[styles.segmentText, selected && styles.segmentTextSelected]}>{option.label}</Text>
-            {option.count === undefined ? null : (
+            <Text numberOfLines={roomy || wraps ? undefined : 1} style={[styles.segmentText, selected && styles.segmentTextSelected]}>{option.label}</Text>
+            {showCounts && option.count !== undefined ? (
               <Text style={[styles.segmentCount, selected && styles.segmentTextSelected]}>{option.count}</Text>
-            )}
+            ) : null}
           </Pressable>
         );
       })}
@@ -104,6 +218,7 @@ export function SelectMenu<T extends Key>({ label, options, value, onChange, ico
 }) {
   const reduceMotion = useReducedMotion();
   const trigger = useRef<View>(null);
+  const { menuRef, onShow: focusMenu, menuProps, optionProps, focusedOption } = useFilterMenuKeyboard<T>();
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState({ x: 0, y: 0, width: 0, height: 0 });
   const window = useWindowDimensions();
@@ -133,23 +248,27 @@ export function SelectMenu<T extends Key>({ label, options, value, onChange, ico
         <Text numberOfLines={1} style={styles.selectText}>{current?.short ?? current?.label}</Text>
         <MaterialCommunityIcons color={colors.textMuted} name={open ? "chevron-up" : "chevron-down"} size={iconSizes.inline} />
       </Pressable>
-      <Modal animationType={reduceMotion ? "none" : "fade"} onRequestClose={() => setOpen(false)} statusBarTranslucent transparent visible={open}>
+      <Modal animationType={reduceMotion ? "none" : "fade"} onRequestClose={() => setOpen(false)} onShow={focusMenu} statusBarTranslucent transparent visible={open}>
         <View style={StyleSheet.absoluteFill}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${label} menüsünü kapat`} onPress={() => setOpen(false)} style={StyleSheet.absoluteFill} />
-          <View accessibilityLabel={label} accessibilityRole="menu" style={[styles.menu, { left: menuLeft, top: layout.top, width: menuWidth, height: layout.height }]}>
+          <View accessibilityLabel={label} accessibilityRole="radiogroup" ref={menuRef} {...menuProps}
+            style={[styles.menu, { left: menuLeft, top: layout.top, width: menuWidth, height: layout.height }]}>
             <ScrollView bounces={false} contentContainerStyle={styles.menuContent}>
               {options.map((option) => {
                 const selected = option.id === value;
                 return (
                   <Pressable
-                    accessibilityRole="menuitem"
-                    accessibilityState={{ selected }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    aria-checked={selected}
                     key={String(option.id)}
+                    {...optionProps(option.id)}
                     onPress={() => {
                       setOpen(false);
                       onChange(option.id);
                     }}
-                    style={({ pressed, hovered }) => [styles.option, hovered && !selected && styles.segmentHover, selected && styles.optionSelected, pressed && styles.pressed]}
+                    style={({ pressed, hovered }) => [styles.option, hovered && !selected && styles.segmentHover, selected && styles.optionSelected,
+                      focusedOption === option.id && styles.segmentFocused, pressed && styles.pressed]}
                   >
                     <Text style={[styles.optionText, selected && styles.optionTextSelected]}>{option.label}</Text>
                     {selected ? <MaterialCommunityIcons color={colors.onAction} name="check" size={iconSizes.small} /> : null}
@@ -167,7 +286,7 @@ export function SelectMenu<T extends Key>({ label, options, value, onChange, ico
 const styles = StyleSheet.create({
   tabs: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "stretch",
     alignSelf: "stretch",
     padding: 3,
     borderRadius: radii.round,
@@ -176,8 +295,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.backgroundElevated
   },
   tabsHug: { alignSelf: "flex-start" },
+  tabsWrap: { flexWrap: "wrap", borderRadius: radii.lg, gap: 3 },
   tab: {
-    minHeight: interaction.minTouchTarget - 2,
+    minHeight: interaction.minTouchTarget,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -186,9 +306,11 @@ const styles = StyleSheet.create({
   },
   tabFill: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, paddingHorizontal: spacing.sm },
   tabHug: { minWidth: 96, paddingHorizontal: spacing.lg },
+  optionHalf: { flexBasis: "46%" },
+  optionFull: { flexBasis: "100%" },
   tabHover: { backgroundColor: colors.surface },
   tabSelected: { backgroundColor: colors.surfaceStrong },
-  tabText: { color: colors.textMuted, ...typeScale.bodyCompact, fontWeight: "700", flexShrink: 1 },
+  tabText: { color: colors.textMuted, ...typeScale.bodyCompact, fontWeight: "700", flexShrink: 1, textAlign: "center" },
   tabTextSelected: { color: colors.text },
   tabNote: { color: colors.textMuted, ...typeScale.label, fontSize: 11, letterSpacing: 0, opacity: 0.8 },
   track: {
@@ -204,7 +326,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background
   },
   trackFill: { alignSelf: "stretch" },
+  trackRoomy: { height: undefined, minHeight: interaction.minTouchTarget, borderRadius: radii.round },
+  trackWrap: { height: undefined, flexWrap: "wrap" },
   segment: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingHorizontal: 11, borderRadius: controlRadius - 3 },
+  segmentRoomy: { borderRadius: radii.round },
+  segmentWrap: { minHeight: interaction.minTouchTarget },
+  segmentFocused: { outlineColor: semantic.intelligence, outlineOffset: 1, outlineStyle: "solid", outlineWidth: 2 },
   segmentFill: { flex: 1, minWidth: 0, paddingHorizontal: 4 },
   segmentHover: { backgroundColor: colors.surfaceStrong },
   segmentSelected: { backgroundColor: colors.actionFill },

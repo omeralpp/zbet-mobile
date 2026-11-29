@@ -9,6 +9,8 @@ export const edgeLogoutPath = "/cdn-cgi/access/logout";
 
 const reloadGuardKey = "btb.edge.reloadAt";
 const reloadGuardMs = 60_000;
+let recoveryNeeded = false;
+const recoveryListeners = new Set<() => void>();
 
 export type EdgeResponseShape = {
   status: number;
@@ -26,6 +28,21 @@ export function isEdgeSessionLost(response: EdgeResponseShape): boolean {
   return response.type === "opaqueredirect" || response.status === 401;
 }
 
+export function edgeRecoveryNeeded(): boolean {
+  return recoveryNeeded;
+}
+
+export function subscribeToEdgeRecovery(listener: () => void): () => void {
+  recoveryListeners.add(listener);
+  return () => { recoveryListeners.delete(listener); };
+}
+
+export function requestEdgeRecovery(): void {
+  if (recoveryNeeded) return;
+  recoveryNeeded = true;
+  for (const listener of recoveryListeners) listener();
+}
+
 /** Reloads once per guard window; returns whether it reloaded. */
 export function recoverEdgeSession(host: EdgeReloadHost): boolean {
   const now = host.now();
@@ -33,7 +50,10 @@ export function recoverEdgeSession(host: EdgeReloadHost): boolean {
   if (Number.isFinite(last) && last > 0 && now - last < reloadGuardMs) {
     return false;
   }
-  host.write(reloadGuardKey, String(now));
+  const stamp = String(now);
+  host.write(reloadGuardKey, stamp);
+  // If this tab cannot persist the guard, wait for an explicit user action.
+  if (host.read(reloadGuardKey) !== stamp) return false;
   host.reload();
   return true;
 }
@@ -55,9 +75,17 @@ export function browserReloadHost(): EdgeReloadHost | null {
       try {
         window.sessionStorage.setItem(key, value);
       } catch {
-        // Storage can be blocked; the reload itself still recovers the session.
+        // The caller checks persistence before attempting automatic recovery.
       }
     },
     reload: () => window.location.reload()
   };
+}
+
+/** A user can reopen the current protected URL even during the automatic guard. */
+export function reopenEdgeSession(): void {
+  const host = browserReloadHost();
+  if (!host) return;
+  host.write(reloadGuardKey, String(host.now()));
+  host.reload();
 }

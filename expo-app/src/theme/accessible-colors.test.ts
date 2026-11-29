@@ -25,12 +25,14 @@ test("body, secondary and action text clear 4.5:1 on approved reading surfaces",
     }
   }
 });
-test("unearned stars clear 3:1 on the card surface in both themes (NXT-OBS-257)", () => {
+test("unearned stars clear 3:1 on the reading surfaces in both themes", () => {
   for (const mode of ["dark", "light"] as const) {
-    const ratio = contrast(accessibleColors[mode].starOff, experiencePalettes[mode].surface);
-    assert.ok(ratio >= 3, `${mode} star-off reads ${ratio.toFixed(2)}:1`);
-    // Still clearly quieter than an earned star's gold.
-    assert.ok(ratio < contrast(experiencePalettes[mode].warning, experiencePalettes[mode].surface), mode);
+    const palette = experiencePalettes[mode];
+    for (const surface of [palette.background, palette.surface, palette.soft, ...surfaceGradients[mode]]) {
+      const ratio = contrast(accessibleColors[mode].starOff, surface);
+      assert.ok(ratio >= 3, `${mode} star-off on ${surface} reads ${ratio.toFixed(2)}:1`);
+      assert.ok(ratio < contrast(palette.warning, surface), mode);
+    }
   }
 });
 test("positive status text clears 4.5:1 on its soft fill and on cards (NXT-OBS-256)", () => {

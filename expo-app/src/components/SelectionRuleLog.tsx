@@ -108,7 +108,7 @@ export function SelectionRuleLog({ rule, ruleControl }: { rule: SelectionRule; r
       period={<LogPeriodControl align={wide ? "right" : "left"} choice={choice} onChange={setChoice}
         onOpenChange={setPeriodOpen} open={periodOpen} period={period} today={today} />}
       results={query.isLoading || value?.availability === "AVAILABLE" ? (
-        <SegmentedControl fill={!wide} label="Sonuç" onChange={(next) => { setPeriodOpen(false); setResult(next); }}
+        <SegmentedControl fill={!wide} label="Sonuç" wrap onChange={(next) => { setPeriodOpen(false); setResult(next); }}
           options={value ? resultOptions(counts) : resultFilters} value={result} />
       ) : null}
     >

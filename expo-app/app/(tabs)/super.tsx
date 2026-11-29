@@ -13,9 +13,10 @@ type LogView = "CHAMPION" | "COUPONS" | "LAB";
 const views = [
   { id: "CHAMPION", label: "Şampiyon", icon: "trophy-outline" },
   { id: "COUPONS", label: "Günlük kupon", icon: "ticket-confirmation-outline" },
-  { id: "LAB", label: "Lab", icon: "flask-outline" }
+  { id: "LAB", label: "Araştırma", icon: "flask-outline" }
 ] as const satisfies readonly { id: LogView; label: string; icon: string }[];
 const viewIds: readonly LogView[] = views.map((item) => item.id);
+const viewPanelPrefix = "karar-gunlugu";
 const labRules: readonly { id: SelectionRule; label: string }[] = [
   { id: "C1", label: "C1" },
   { id: "C2", label: "C2" },
@@ -44,7 +45,7 @@ export default function SuperScreen() {
   return (
     <Screen brand contentStyle={styles.screen} eyebrow="BTB SUPER" scroll={false} title="Karar günlüğü" wide>
       <View style={styles.body}>
-        <ViewTabs label="Karar günlüğü görünümü" onChange={setView} options={views} value={current} />
+        <ViewTabs label="Karar günlüğü görünümü" onChange={setView} options={views} panelIdPrefix={viewPanelPrefix} value={current} />
         <LocalTabPager
           activeKey={current}
           onSelect={setView}
@@ -53,11 +54,12 @@ export default function SuperScreen() {
               {page === "CHAMPION" ? <RebuildDecisionLog /> : page === "COUPONS" ? <DailyCouponLog active={focused && current === "COUPONS"} /> : (
                 <SelectionRuleLog
                   rule={labRule}
-                  ruleControl={<SegmentedControl label="Lab kuralı" onChange={setLabRule} options={labRules} value={labRule} />}
+                  ruleControl={<SegmentedControl label="Araştırma kuralı" onChange={setLabRule} options={labRules} value={labRule} />}
                 />
               )}
             </View>
           )}
+          tabPanelIdPrefix={viewPanelPrefix}
           tabs={viewIds}
         />
       </View>

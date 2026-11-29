@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { liveEmptyKind } from "./live-list-state";
+import { liveEmptyKind, liveSearchAlternative } from "./live-list-state";
+
+test("a missed search offers a broader view with results and keeps same-view matches out of the fallback", () => {
+  assert.equal(liveSearchAlternative("LIVE", { LIVE: 0, FIXTURE: 2 }), "FIXTURE");
+  assert.equal(liveSearchAlternative("FIXTURE", { LIVE: 1, FIXTURE: 0 }), "LIVE");
+  assert.equal(liveSearchAlternative("STAR", { LIVE: 1, FIXTURE: 2 }), "LIVE");
+  assert.equal(liveSearchAlternative("STAR", { LIVE: 0, FIXTURE: 2 }), "FIXTURE");
+  assert.equal(liveSearchAlternative("LIVE", { LIVE: 1, FIXTURE: 0 }), null);
+  assert.equal(liveSearchAlternative("FIXTURE", { LIVE: 0, FIXTURE: 0 }), null);
+});
 
 test("a search miss in a populated fixture scope is not an absence of fixtures", () => {
   for (const tab of ["LIVE", "FIXTURE", "STAR"] as const) {

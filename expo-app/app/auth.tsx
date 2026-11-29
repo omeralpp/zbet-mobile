@@ -1,10 +1,13 @@
 import { Redirect } from "expo-router";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { AuthPage } from "@/src/auth/AuthPage";
 import { useAuth } from "@/src/auth/AuthProvider";
-import { colors } from "@/src/theme/theme";
+import { colors, spacing, typeScale } from "@/src/theme/theme";
+import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 
 export default function AuthCallbackScreen() {
   const auth = useAuth();
+  const reduceMotion = useReducedMotion();
 
   if (auth.status === "authenticated" || auth.status === "preview") {
     return <Redirect href="/" />;
@@ -17,17 +20,16 @@ export default function AuthCallbackScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <ActivityIndicator color={colors.green} size="large" />
-    </View>
+    <AuthPage title="Giriş doğrulanıyor">
+      <View role="status" accessibilityLiveRegion="polite" style={styles.status}>
+        {reduceMotion ? null : <ActivityIndicator accessible={false} color={colors.actionFill} />}
+        <Text style={styles.statusText}>Oturumun hazırlanıyor. Bu ekran kendiliğinden kapanacak.</Text>
+      </View>
+    </AuthPage>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    backgroundColor: colors.background,
-    flex: 1,
-    justifyContent: "center"
-  }
+  status: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  statusText: { ...typeScale.body, flex: 1, color: colors.textMuted }
 });

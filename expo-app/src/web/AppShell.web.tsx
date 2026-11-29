@@ -1,9 +1,11 @@
-import { useCallback, useState, type PropsWithChildren } from "react";
+import { useCallback, useState, useSyncExternalStore, type PropsWithChildren } from "react";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { edgeRecoveryNeeded, reopenEdgeSession, subscribeToEdgeRecovery } from "@/src/auth/edge-session";
 import { isAtLeast } from "@/src/layout/breakpoints";
 import { useBreakpoint } from "@/src/layout/use-breakpoint";
-import { colors } from "@/src/theme/theme";
+import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { CommandPalette } from "./CommandPalette";
 import { DesktopSidebar } from "./DesktopSidebar";
 import { ShortcutHelp } from "./ShortcutHelp";
@@ -18,11 +20,12 @@ import { AccessibleDialog } from "./AccessibleDialog";
  * navigation never disappears behind a pushed page. A compact window keeps the
  * phone layout and its bottom bar; the keyboard works at every width.
  */
-export function AppShell({ children }: PropsWithChildren) {
+export function AppShell({ children, signedIn, immersive = false }: PropsWithChildren<{ signedIn: boolean; immersive?: boolean }>) {
   const router = useRouter();
   const breakpoint = useBreakpoint();
   const [overlay, setOverlay] = useState<"palette" | "help" | null>(null);
   const [returnFocus, setReturnFocus] = useState<HTMLElement | null>(null);
+  const recoveryNeeded = useSyncExternalStore(subscribeToEdgeRecovery, edgeRecoveryNeeded, () => false);
   const openOverlay = useCallback((next: "palette" | "help") => {
     setReturnFocus(document.activeElement instanceof HTMLElement ? document.activeElement : null);
     setOverlay(next);
@@ -43,10 +46,11 @@ export function AppShell({ children }: PropsWithChildren) {
     },
     [router, openOverlay]
   );
-  useDesktopShortcuts(onAction, overlay !== null);
+  const navigationEnabled = signedIn && !immersive;
+  useDesktopShortcuts(onAction, !navigationEnabled || overlay !== null);
   const close = useCallback(() => setOverlay(null), []);
 
-  const desktop = isAtLeast(breakpoint, "medium");
+  const desktop = navigationEnabled && isAtLeast(breakpoint, "medium");
   const sidebar = useSidebarPreference(isAtLeast(breakpoint, "wide"));
 
   return (
@@ -61,9 +65,28 @@ export function AppShell({ children }: PropsWithChildren) {
       ) : null}
       {/* Desktop keeps the refresh beside the page title, clear of Jinx's
           corner; a narrow window gets it in each screen's brand bar instead. */}
-      <View style={styles.content}>{children}{desktop ? <View style={styles.toolbar}><RefreshDataButton /></View> : null}</View>
-      {overlay === "palette" ? <AccessibleDialog label="Yüklenen verilerde ara" onClose={close} returnFocus={returnFocus}><CommandPalette onClose={close} /></AccessibleDialog> : null}
-      {overlay === "help" ? <AccessibleDialog label="Klavye kısayolları" onClose={close} returnFocus={returnFocus}><ShortcutHelp onClose={close} /></AccessibleDialog> : null}
+      <View style={styles.content}>
+        {signedIn && recoveryNeeded ? (
+          <View style={styles.recovery}>
+            <View role="alert" style={styles.recoveryMessage}>
+              <MaterialCommunityIcons accessible={false} color={semantic.warning} name="lock-clock" size={iconSizes.control} />
+              <View style={styles.recoveryCopy}>
+                <Text style={styles.recoveryTitle}>Oturumu yenile</Text>
+                <Text style={styles.recoveryText}>Girişten sonra bu sayfaya döneceksin.</Text>
+              </View>
+            </View>
+            <Pressable accessibilityRole="button" onPress={reopenEdgeSession} style={styles.recoveryButton}>
+              <Text style={styles.recoveryButtonText}>Yeniden giriş yap</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        <View style={styles.content}>
+          {children}
+          {desktop ? <View style={styles.toolbar}><RefreshDataButton /></View> : null}
+        </View>
+      </View>
+      {navigationEnabled && overlay === "palette" ? <AccessibleDialog label="Yüklenen verilerde ara" onClose={close} returnFocus={returnFocus}><CommandPalette onClose={close} /></AccessibleDialog> : null}
+      {navigationEnabled && overlay === "help" ? <AccessibleDialog label="Klavye kısayolları" onClose={close} returnFocus={returnFocus}><ShortcutHelp onClose={close} /></AccessibleDialog> : null}
     </View>
   );
 }
@@ -78,5 +101,12 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     minWidth: 0
-  }
+  },
+  recovery: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: colors.backgroundElevated, borderBottomWidth: 1, borderBottomColor: colors.border },
+  recoveryMessage: { flex: 1, flexBasis: 220, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  recoveryCopy: { flex: 1, minWidth: 0 },
+  recoveryTitle: { ...typeScale.bodyCompact, fontWeight: "700", color: colors.text },
+  recoveryText: { ...typeScale.bodyCompact, color: colors.textMuted },
+  recoveryButton: { justifyContent: "center", minHeight: interaction.minTouchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.md, backgroundColor: colors.actionFill },
+  recoveryButtonText: { ...typeScale.bodyCompact, fontWeight: "700", color: colors.onAction }
 });

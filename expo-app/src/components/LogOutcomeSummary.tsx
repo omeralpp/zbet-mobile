@@ -27,7 +27,7 @@ export function LogOutcomeSummary({ counts, net, netLabel, hitRate, roi, wide }:
     return (
       <View style={styles.tiles}>
         <Tile label={netLabel} value={formatUnits(net)} color={tone === "neutral" ? colors.text : toneColor[tone]} />
-        <Tile label="ROI · birim başına" value={roi} />
+        <Tile label="Getiri oranı" value={roi} />
         <Tile label="isabet" value={hitRate} />
         <Tile label={["kazandı · kaybetti", ...extras].join(" · ")}>
           <Text numberOfLines={1} style={styles.tileValue}>
@@ -45,7 +45,7 @@ export function LogOutcomeSummary({ counts, net, netLabel, hitRate, roi, wide }:
       <SurfaceMaterial radius={16} />
       <View style={[styles.metrics, wide && styles.metricsWide]}>
         <Metric label={netLabel} value={formatUnits(net)} color={tone === "neutral" ? colors.text : toneColor[tone]} />
-        <Metric label="ROI" value={roi} />
+        <Metric label="Getiri oranı" value={roi} />
         <Metric label="İsabet" value={hitRate} />
       </View>
       <View style={styles.outcomes}>

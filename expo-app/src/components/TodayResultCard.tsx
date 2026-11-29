@@ -12,6 +12,7 @@ import { toneColor } from "./DecisionTicket";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 
 const orb = require("../../assets/mascot/candidates/jinx-a-open.png");
+const accountingNote = "Öneri başına ilk oranla 1 birim üzerinden hesaplanır.";
 
 /**
  * "BTB · Bugün" and Jinx's daily comment as one card (Özet). The result figure
@@ -48,7 +49,7 @@ export function TodayResultCard({ variant = "row" }: { variant?: "row" | "tile" 
     : unavailable ? null
     : active ? null
     : jinx ? "Öneri yayımlandığında sonucunu burada takip ederim." : "Öneri yayımlandığında sonucu burada görünür.";
-  const spoken = active && quip ? `${jinx ? "Jinx: " : ""}${quip.title}. ${quip.body}`
+  const spoken = active && quip ? `${jinx ? "Jinx: " : ""}${quip.title}. ${quip.body} ${accountingNote}`
     : `BTB bugün: ${title}.${message ? ` ${message}` : ""}${unavailable ? " Rapor kendiliğinden yeniden denenir." : ""}`;
 
   const figure = active && period ? (
@@ -58,7 +59,7 @@ export function TodayResultCard({ variant = "row" }: { variant?: "row" | "tile" 
           {formatUnits(period.net)}
         </Text>
       </ChangeEmphasis>
-      <Text numberOfLines={roomy ? 1 : 2} style={[styles.valueCaption, !roomy && styles.valueCaptionShrink]}>varsayımsal birim</Text>
+      <Text style={[styles.valueCaption, !roomy && styles.valueCaptionShrink]}>varsayımsal net</Text>
     </>
   ) : null;
 
@@ -103,6 +104,7 @@ export function TodayResultCard({ variant = "row" }: { variant?: "row" | "tile" 
               ))}
             </View>
           ) : message ? <Text style={styles.message}>{message}</Text> : null}
+          {active ? <Text style={styles.message}>{accountingNote}</Text> : null}
         </View>
         <MaterialCommunityIcons accessible={false} color={colors.textMuted} name="chevron-right" size={iconSizes.control} />
       </Pressable>

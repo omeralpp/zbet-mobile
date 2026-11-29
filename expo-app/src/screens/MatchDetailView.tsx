@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
@@ -11,6 +11,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent
@@ -101,8 +102,8 @@ import { matchPressureSide } from "@/src/utils/match-pressure";
 import { latestIntervalReading, observedHalfTimeScore } from "@/src/utils/rebuild-pressure";
 
 /**
- * The evidence chips under "Maçın kanıtları", in the v40 board's words. Maçın
- * yolu is its own card above them (v45 board), so it has no chip.
+ * Evidence shortcuts use the module order. Maçın yolu is always the first
+ * shortcut because its card sits above the reorderable evidence list.
  */
 const evidenceChips: { id: LiveDetailModuleId; label: string }[] = [
   { id: "pressure", label: "Baskı" },
@@ -173,7 +174,7 @@ function TeamHeroName({
   return (
     <View style={styles.teamIdentity}>
       <TeamLogo name={name} participantId={participantId} size="hero" />
-      <Text numberOfLines={2} style={styles.team}>
+      <Text style={styles.team}>
         {name}
       </Text>
       <View style={styles.teamNameRow}>
@@ -240,8 +241,12 @@ export function MatchDetailView({
     }
   };
   const [compactHeader, setCompactHeader] = useState(false);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const sectionId = useId();
+  const { fontScale, width } = useWindowDimensions();
   const breakpoint = useBreakpoint();
   const wideWeb = Platform.OS === "web" && isAtLeast(breakpoint, "wide");
+  const showAllShortcuts = wideWeb && (!embedded || expanded);
   const { collapsed, toggle: toggleModule } = useModuleCollapse("liveDetail");
   const moduleRefs = useRef(new Map<string, View | null>());
   const contentTopRef = useRef<View | null>(null);
@@ -322,6 +327,7 @@ export function MatchDetailView({
       top.measureInWindow((_topX, topY) => {
         target.measureInWindow((_x, y) => {
           scrollRef.current?.scrollTo({ y: Math.max(0, y - topY + spacing.lg - spacing.sm), animated: !reduceMotion });
+          if (Platform.OS === "web") (target as unknown as HTMLElement).focus({ preventScroll: true });
         });
       });
     }, 60);
@@ -408,7 +414,7 @@ export function MatchDetailView({
   const heroCurrentRate = isRebuild ? hero?.currentQuote ? Number(hero.currentQuote) : null : match.currentRate;
   // A settled record shows its hypothetical units where the live quote stood.
   const resolvedNet = hero && hero.record.result.state !== "PENDING" ? hero.record.result.net : null;
-  const narrowVerdict = verdictWidth > 0 && verdictWidth < 300;
+  const narrowVerdict = (verdictWidth || width - 4 * spacing.lg) / Math.max(1, fontScale) < 300;
   const pressure = matchPressureSide(match);
   const live = match.status === "LIVE" || match.status === "HALF_TIME";
   const insight = insightQuery.data;
@@ -647,7 +653,8 @@ export function MatchDetailView({
       id,
       fullWidth: id === "decision",
       node: (
-        <View collapsable={false} ref={(node) => { moduleRefs.current.set(id, node); }}>
+        <View collapsable={false} tabIndex={Platform.OS === "web" ? -1 : undefined}
+          ref={(node) => { moduleRefs.current.set(id, node); }}>
           {moduleNodes[id]}
         </View>
       )
@@ -682,11 +689,14 @@ export function MatchDetailView({
       accessibilityHint={`${chip.label} bölümüne gider`}
       accessibilityRole="button"
       key={chip.id}
-      onPress={() => jumpToModule(chip.id)}
+      onPress={() => {
+        setSectionsOpen(false);
+        jumpToModule(chip.id);
+      }}
       style={({ pressed, hovered }) => [styles.chip, hovered && styles.chipHover, pressed && styles.chipPressed]}
     >
       <Text style={styles.chipText}>{chip.label}</Text>
-      <MaterialCommunityIcons color={colors.textMuted} name="arrow-down" size={14} />
+      <MaterialCommunityIcons accessible={false} color={colors.textMuted} name="arrow-down" size={iconSizes.micro} />
     </Pressable>
   );
   const sameSet = (left: readonly string[], right: readonly string[]) =>
@@ -781,7 +791,7 @@ export function MatchDetailView({
         <PitchMarkings />
         <View style={[styles.leagueRow, wideWeb && styles.verdictRowWide]}>
           <View style={styles.leagueCopy}>
-            <Text numberOfLines={1} style={styles.league}>
+            <Text style={styles.league}>
               {match.league}
             </Text>
             <Text style={styles.fixtureTime}>
@@ -851,12 +861,12 @@ export function MatchDetailView({
           style={[styles.verdictRow, narrowVerdict && styles.verdictRowNarrow, wideWeb && styles.verdictRowWide]}
         >
           <View style={[styles.verdictCell, styles.verdictCellWide, narrowVerdict && styles.verdictCellFull]}>
-            <Text numberOfLines={2} style={styles.selection}>
+            <Text style={styles.selection}>
               {formatSelection(heroMarket) || (fallback?.selection ?? "Şu anda seçim yok")}
             </Text>
             {/* RB1 stars measure consistency and evidence quality, drawn as
                 the same stars as every ticket and row on this page. */}
-            {heroMarket ? match.rebuild ? <EvidenceQuality stars={heroStars} /> : <SignalMeter rating={heroStars} /> : null}
+            {heroMarket ? match.rebuild ? <EvidenceQuality stars={heroStars} /> : <SignalMeter rating={heroStars} label={`BTB puanı · ${heroStars}/5`} /> : null}
           </View>
           {heroMarket ? <View style={[styles.verdictCell, styles.verdictCellEnd, narrowVerdict && styles.verdictCellNarrow]}>
             <Text style={styles.verdictValue}>
@@ -907,6 +917,23 @@ export function MatchDetailView({
       </TutorialTarget>
       </View>
 
+      <View style={styles.sectionShortcuts} role={Platform.OS === "web" ? "navigation" : undefined} aria-label="Maç bölümleri">
+        {showAllShortcuts ? <Text accessibilityRole="header" aria-level={2} style={styles.evidenceTitle}>Bölümlere git</Text> : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Bölümlere git" aria-expanded={sectionsOpen}
+            aria-controls={sectionsOpen ? sectionId : undefined} accessibilityState={{ expanded: sectionsOpen }}
+            onPress={() => setSectionsOpen(!sectionsOpen)} style={({ pressed, hovered }) => [styles.sectionsToggle, hovered && styles.chipHover, pressed && styles.chipPressed]}>
+            <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="format-list-bulleted" size={iconSizes.control} />
+            <Text style={styles.sectionsLabel}>Bölümlere git</Text>
+            <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name={sectionsOpen ? "chevron-up" : "chevron-down"} size={iconSizes.control} />
+          </Pressable>
+        )}
+        {showAllShortcuts || sectionsOpen ? (
+          <View nativeID={sectionId} style={styles.chipRow}>
+            {pinnedChips.map((chip) => chipButton(chip, false))}
+          </View>
+        ) : null}
+      </View>
+
       {/* The Daily Coupon this match is in, under its score (owner direction 2026-11-17). */}
       {embedded ? null : <MatchCouponCard matchKey={key} today={istanbulDay(now)} />}
 
@@ -916,7 +943,8 @@ export function MatchDetailView({
 
       {query.data?.rebuild || runtimeConfig.useMocks ? <SelectionLab key={`${key}:${isFocused}`} match={match} focused={isFocused} wide={wideWeb} /> : null}
 
-      <View collapsable={false} ref={(node) => { moduleRefs.current.set("matchPath", node); }}>
+      <View collapsable={false} tabIndex={Platform.OS === "web" ? -1 : undefined}
+        ref={(node) => { moduleRefs.current.set("matchPath", node); }}>
         <MatchPathCard
           {...pathActivity}
           analysisText={analysisText}
@@ -935,19 +963,6 @@ export function MatchDetailView({
       <View style={styles.rowTools}>
         <Text accessibilityRole="header" aria-level={2} style={styles.evidenceTitle}>Maçın kanıtları</Text>
       </View>
-      {visibleChips.length ? (
-        <>
-        <Text style={styles.evidenceHelp}>Bir bölüme git</Text>
-        <ScrollView
-          contentContainerStyle={styles.chipRow}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipScroll}
-        >
-          {visibleChips.map((chip) => chipButton(chip, false))}
-        </ScrollView>
-        </>
-      ) : null}
       <ReorderableModuleList
         items={moduleItems}
         masonry
@@ -1054,14 +1069,15 @@ const styles = StyleSheet.create({
   elapsedLive: {
     color: semantic.live
   },
-  // Top-aligned, so both crests stay level when one name wraps to two lines.
+  // Top-aligned, so both crests stay level at any name length or text scale.
   scoreRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     marginVertical: spacing.sm
   },
   teamBlock: {
-    flex: 1
+    flex: 1,
+    minWidth: 0
   },
   teamIdentity: {
     alignItems: "center",
@@ -1147,9 +1163,11 @@ const styles = StyleSheet.create({
   resetAction: { minHeight: 48, justifyContent: "center" },
   evidenceTitle: { color: colors.text, ...typeScale.identity, fontWeight: "700", fontSize: 17, lineHeight: 22 },
   resetText: { color: semantic.intelligence, ...typeScale.bodyCompact, fontWeight: "700" },
-  // The board's evidence chips: a row that scrolls sideways on a phone.
-  chipScroll: { marginHorizontal: -spacing.lg, marginBottom: spacing.sm },
-  chipRow: { gap: spacing.sm, paddingHorizontal: spacing.lg },
+  sectionShortcuts: { gap: spacing.sm, marginVertical: spacing.md },
+  sectionsToggle: { minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.sm,
+    paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.surface },
+  sectionsLabel: { ...typeScale.bodyCompact, color: colors.text, fontWeight: "700", flex: 1, minWidth: 0 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   chip: {
     minHeight: 44,
     flexDirection: "row",
@@ -1187,7 +1205,10 @@ const styles = StyleSheet.create({
     rowGap: spacing.md
   },
   verdictCellFull: {
-    flexBasis: "100%"
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "100%",
+    width: "100%"
   },
   verdictCellNarrow: {
     alignItems: "flex-start",

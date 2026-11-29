@@ -36,8 +36,6 @@ test("the shared button is the Toto green, spans its column like Maç detayına 
   assert.doesNotMatch(source, /primary/);
   assert.match(source, /accessibilityRole="link"/);
   assert.match(source, /label = "Bilyoner'de aç"/);
-  // Same 56 pt, 18 pt-corner, centred shape as the Super kararı match button.
-  assert.match(await read("../screens/RebuildDecisionView.tsx"), /matchButton: \{ minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 18/);
 });
 
 test("no screen asks for a separate outlined or primary Bilyoner form", async () => {

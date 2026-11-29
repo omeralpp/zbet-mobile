@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { totoProgramsQuery } from "@/src/api/queries";
 import type { TotoProgram } from "@/src/api/schemas";
 import { FilterChip } from "@/src/components/FilterChip";
@@ -77,14 +77,15 @@ export default function TotoScreen() {
       wide
     >
       {view.kind === "current" || view.kind === "retained" ? (
-        <ScrollView contentContainerStyle={styles.filters} horizontal showsHorizontalScrollIndicator={false} style={styles.filterBar}>
-          <FilterChip count={programs.length} label="Tümü" onPress={() => setFilter("ALL")} selected={filter === "ALL"} />
+        <View accessibilityLabel="Program durumu" role="group" style={styles.filters}>
+          <FilterChip count={programs.length} countUnit="program" label="Tümü" onPress={() => setFilter("ALL")} selected={filter === "ALL"} />
           {statusFilters
             // An empty status is not a choice; the selected one stays so it can be left (NXT-OBS-257).
             .filter((option) => counts[option.value] > 0 || filter === option.value)
             .map((option) => (
               <FilterChip
                 count={counts[option.value]}
+                countUnit="program"
                 dot={totoStatusColor(option.value)}
                 key={option.value}
                 label={option.label}
@@ -92,7 +93,7 @@ export default function TotoScreen() {
                 selected={filter === option.value}
               />
             ))}
-        </ScrollView>
+        </View>
       ) : null}
       {view.kind === "loading" ? (
         <LoadingState label="Toto programları hazırlanıyor" />
@@ -120,7 +121,6 @@ export default function TotoScreen() {
               {filter !== "ALL" && programs.length > 0 ? <Action icon="chevron-right" onPress={() => setFilter("ALL")} title="Tüm programları göster" /> : null}
             </View>
           }
-          ListHeaderComponent={<View style={styles.intro}><Text style={styles.subtitle}>Programı aç, kuponu ve sonuçları incele.</Text>{programs.length > 0 ? <Text style={styles.contextNote}>Kapsama kupon kazancı değildir.{programs.every((program) => program.costCurrency) ? "" : " Maliyet birimi kaynakta belirtilmiyor."}</Text> : null}</View>}
           refreshControl={
             <RefreshControl
               colors={[colors.green]}
@@ -132,7 +132,8 @@ export default function TotoScreen() {
           renderItem={({ item }) => item.kind === "history" ? (
             <View style={styles.historyHead}>
               <Text accessibilityRole="header" aria-level={2} style={styles.historyTitle}>Geçmiş</Text>
-              <Text style={styles.contextNote}>{item.count} sonuçlanan program{trend.length > 1 ? ` · son ${trend.length} programın kapsaması, yeniden eskiye: ${trend.join(" · ")}` : ""}</Text>
+              <Text style={styles.contextNote}>{item.count} sonuçlanan program</Text>
+              {trend.length > 1 ? <Text style={styles.contextNote}>{`Toplam kapsama · son ${trend.length} program: ${trend.join(" · ")}`}</Text> : null}
             </View>
           ) : (
             <View style={grid.wrapStyle}>
@@ -150,14 +151,12 @@ const styles = StyleSheet.create({
   screen: {
     paddingBottom: 0
   },
-  // One horizontal row of chips keeps the fixed header short on a phone.
-  filterBar: { flexGrow: 0, flexShrink: 0, marginBottom: 14 },
   filters: {
     flexDirection: "row",
-    gap: spacing.sm
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    marginBottom: spacing.md
   },
-  intro: { gap: spacing.xs, marginBottom: spacing.md },
-  subtitle: { ...typeScale.body, color: colors.textMuted },
   historyHead: { gap: 2, marginTop: spacing.md, marginBottom: spacing.sm },
   historyTitle: { ...typeScale.moduleTitle, color: colors.text },
   list: {

@@ -5,7 +5,7 @@ import type { DailyCouponLeg, DailyCouponTier } from "@/src/api/daily-coupons-sc
 import { colors, iconSizes, interaction, radii, semantic, shadows, spacing, typeScale } from "@/src/theme/theme";
 import { formatRate } from "@/src/utils/format";
 import { TonePill, toneColor } from "./DecisionTicket";
-import { legResultLabel, settlementPresentation, tierNames, type LiveLegState } from "./daily-coupon-view";
+import { couponMatchProgress, legResultLabel, settlementPresentation, tierNames, type LiveLegState } from "./daily-coupon-view";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 
 const time = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
@@ -62,12 +62,13 @@ function LegRow({ leg, live, onOpen, now }: { leg: DailyCouponLeg; live: LiveLeg
  * each match with its own result and final score, and a tap through to the
  * match detail. A lost coupon names the match that lost it.
  */
-export function CouponTicket({ tier, live, eyebrow, compact = false, now }: {
+export function CouponTicket({ tier, live, eyebrow, compact = false, now, showMatchProgress = false }: {
   tier: DailyCouponTier;
   live?: ReadonlyMap<string, LiveLegState>;
   eyebrow?: string;
   compact?: boolean;
   now: number;
+  showMatchProgress?: boolean;
 }) {
   const router = useRouter();
   const from = usePathname();
@@ -76,21 +77,23 @@ export function CouponTicket({ tier, live, eyebrow, compact = false, now }: {
       <View style={[styles.ticket, compact && styles.ticketCompact]}>
         <SurfaceMaterial radius={radii.lg} />
         {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-        <Text accessibilityRole="header" style={styles.tier}>{tierNames[tier.tier]}</Text>
+        <Text accessibilityRole="header" aria-level={3} style={styles.tier}>{tierNames[tier.tier]}</Text>
         <Text style={styles.meta}>Bugün bu risk aralığında uygun kupon çıkmadı.</Text>
       </View>
     );
   }
   const result = settlementPresentation[tier.settlement];
-  const settledLegs = tier.legs.filter((leg) => leg.result === "WON").length;
-  const progress = tier.settlement === "PENDING" ? `${settledLegs}/${tier.legs.length} maç tuttu` : `${tier.legs.length} maç`;
+  const progress = showMatchProgress ? couponMatchProgress(tier, live, now)
+    : tier.settlement === "PENDING"
+      ? `${tier.legs.filter((leg) => leg.result === "WON").length}/${tier.legs.length} maç tuttu`
+      : `${tier.legs.length} maç`;
   return (
     <View style={[styles.ticket, compact && styles.ticketCompact]}>
       <SurfaceMaterial {...(tier.settlement === "PENDING" ? { accent: semantic.intelligence } : {})} radius={radii.lg} />
       {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
       <View style={styles.head}>
         <View style={styles.headCopy}>
-          <Text accessibilityRole="header" style={styles.tier}>{tierNames[tier.tier]}</Text>
+          <Text accessibilityRole="header" aria-level={3} style={styles.tier}>{tierNames[tier.tier]}</Text>
           <View style={styles.headMeta}>
             <TonePill label={result.label} tone={result.tone} />
             <Text style={styles.meta}>{progress}</Text>

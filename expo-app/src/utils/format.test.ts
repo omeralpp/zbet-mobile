@@ -6,8 +6,17 @@ import {
   formatCurrentMarketRate,
   formatFixtureDateTime,
   formatMatchKeyDateTime,
+  formatSelection,
   matchDateFromKey
 } from "./format";
+
+test("pazar kodunu bilinen parçalarıyla açıklar ve eksik alt/üst yönünü gösterir", () => {
+  assert.equal(formatSelection("Ms2/AltÜst25"), "Deplasman galibiyeti · 2,5 gol (alt/üst belirtilmemiş)");
+  assert.equal(formatSelection("Ms25a"), "Toplam gol 2,5 altı");
+  assert.equal(formatSelection("Ms25u"), "Toplam gol 2,5 üstü");
+  assert.equal(formatSelection("MsX2"), "Beraberlik / deplasman");
+  assert.equal(formatSelection("BilinmeyenKod"), "BilinmeyenKod");
+});
 
 test("tutarı kaynağın taşıdığı para birimiyle biçimler; birim yoksa TRY kalır", () => {
   const tryAmount = formatCurrencyAmount(125000.5, "TRY");

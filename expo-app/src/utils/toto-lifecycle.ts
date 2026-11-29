@@ -1,6 +1,7 @@
 import type { TotoFixture, TotoPayout, TotoPrediction, TotoProgram } from "../api/schemas";
 import { summarizeTotoResults } from "./toto-results";
 import { totoLiveState } from "../web/toto-coupon";
+import { formatCurrencyAmount } from "./format";
 
 /** "Canlı: X", "Sonuç bekleniyor: X" or "Sıradaki: X"; after the last whistle, the official result is what remains. */
 export function nextMatchLine(progress: Pick<ReturnType<typeof totoProgress>, "next" | "open">, label: (at: number) => string): string | null {
@@ -101,6 +102,11 @@ export function outOf(count: number | null, total: number) {
 export function formatCost(cost: number, currency: string | null) {
   return currency ? new Intl.NumberFormat("tr-TR", { style: "currency", currency, maximumFractionDigits: Number.isInteger(cost) ? 0 : 2 }).format(cost)
     : new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(cost);
+}
+
+export function formatTotoPrize(amount: number, currency: string | null) {
+  return currency ? formatCurrencyAmount(amount, currency)
+    : new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
 }
 
 /** SAP prize tiers, highest first, with how many of the coupon's columns each one pays. */

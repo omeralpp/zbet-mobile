@@ -38,7 +38,7 @@ export function toFriendlyAuthError(
     diagnostic.includes("fetch") ||
     diagnostic.includes("internet")
   ) {
-    return "Kimlik sunucusuna ulaşılamadı. İnternet bağlantınızı kontrol edin.";
+    return "Giriş servisine ulaşılamadı. İnternet bağlantını kontrol et.";
   }
   if (
     diagnostic.includes("invalid_client") ||

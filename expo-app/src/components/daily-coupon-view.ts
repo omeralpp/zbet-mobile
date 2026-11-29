@@ -45,7 +45,7 @@ export interface CouponEntry {
   tier: AvailableTier;
 }
 
-export type LiveLegState = { score: string | null; label: string };
+export type LiveLegState = { status: DailyCouponMatchState["status"]; score: string | null; label: string };
 
 export function liveLegStates(matches: readonly DailyCouponMatchState[] | undefined): Map<string, LiveLegState> {
   return new Map(matches?.map(({ matchKey, status, score, elapsed }) => {
@@ -55,8 +55,28 @@ export function liveLegStates(matches: readonly DailyCouponMatchState[] | undefi
       FINISHED: "Bitti · sonuç işleniyor",
       NOT_PLAYED: "Oynanmadı · sonuç bekleniyor"
     }[status];
-    return [matchKey, { score: score ? `${score.home}–${score.away}` : null, label }];
+    return [matchKey, { status, score: score ? `${score.home}–${score.away}` : null, label }];
   }));
+}
+
+export function couponMatchProgress(tier: AvailableTier, live: ReadonlyMap<string, LiveLegState> | undefined, now: number): string {
+  const matchCount = `${tier.legs.length} maç`;
+  if (tier.settlement !== "PENDING") return matchCount;
+
+  const confirmedWins = tier.legs.filter((leg) => leg.result === "WON").length;
+  if (confirmedWins) return `${confirmedWins} maç tuttu`;
+
+  const matches = tier.legs.map((leg) => ({
+    leg,
+    status: leg.matchKey ? live?.get(leg.matchKey)?.status : undefined
+  }));
+  const inPlay = matches.filter(({ status }) => status === "LIVE" || status === "HALF_TIME").length;
+  if (inPlay) return `${inPlay} maç sürüyor`;
+  if (matches.some(({ status }) => status === "FINISHED")) return "Sonuç işleniyor";
+  if (matches.every(({ leg, status }) =>
+    !status && (!leg.result || leg.result === "PENDING") && Date.parse(leg.kickoffAt) > now
+  )) return "Maçlar başlamadı";
+  return matchCount;
 }
 
 export function currentCouponMatchKeys(entries: readonly CouponEntry[], today: string) {

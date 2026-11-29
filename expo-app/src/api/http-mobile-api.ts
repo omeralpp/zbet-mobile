@@ -10,7 +10,8 @@ import { z, type ZodType } from "zod";
 import {
   browserReloadHost,
   isEdgeSessionLost,
-  recoverEdgeSession
+  recoverEdgeSession,
+  requestEdgeRecovery
 } from "@/src/auth/edge-session";
 import { clearSession } from "@/src/auth/session-store";
 import { getValidAccessToken } from "@/src/auth/token-manager";
@@ -88,8 +89,8 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
 
       if (edge && isEdgeSessionLost(response)) {
         const host = browserReloadHost();
-        if (host) {
-          recoverEdgeSession(host);
+        if (!host || !recoverEdgeSession(host)) {
+          requestEdgeRecovery();
         }
         throw new MobileApiError(
           "Oturum süresi doldu; giriş sayfası yeniden açılıyor.",
@@ -118,7 +119,7 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
           return await request(path, schema, { ...init, headers }, controller.signal);
         }
         if (response.status === 401 && runtimeConfig.authMode === "oauth") {
-          await clearSession();
+          await clearSession("reauth");
         }
         throw new MobileApiError(message, response.status, code);
       }

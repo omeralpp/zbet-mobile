@@ -11,7 +11,7 @@ import { createAccessTokenProvider } from "./token-manager-core";
 export const getValidAccessToken = createAccessTokenProvider({
   getSession,
   saveSession,
-  clearSession,
+  clearSession: () => clearSession("reauth"),
   now: AuthSession.getCurrentTimeInSeconds,
   refresh: async (refreshToken) =>
     AuthSession.refreshAsync(

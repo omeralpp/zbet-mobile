@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import type { TotoPrediction } from "@/src/api/schemas";
 import { BilyonerButton } from "./BilyonerButton";
 import { colors, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
@@ -18,23 +18,25 @@ export function TotoCouponList({ predictions, presentResult, onOpen }: {
   predictions: readonly TotoPrediction[]; presentResult: ResultPresentation; onOpen: (eventId: number | null) => void;
 }) {
   const [expanded, setExpanded] = useState<number | null>(null);
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / Math.max(1, fontScale) < 310;
   const anyProvisional = predictions.some(prediction => !prediction.actualResult && prediction.live?.provisionalResult);
   return (
     <View>
       <View style={styles.legend}>
         <View style={styles.legendItem}><View style={[styles.legendCell, styles.cellMain]} /><Text style={styles.meta}>Ana tahmin</Text></View>
-        <View style={styles.legendItem}><View style={[styles.legendCell, styles.cellCovered]} /><Text style={styles.meta}>Kapsama</Text></View>
+        <View style={styles.legendItem}><View style={[styles.legendCell, styles.cellCovered]} /><Text style={styles.meta}>Ek seçenek</Text></View>
         <View style={styles.legendItem}><View style={[styles.legendCell, styles.legendActual]} /><Text style={styles.meta}>Gerçekleşen sonuç</Text></View>
         {anyProvisional ? <View style={styles.legendItem}><View style={[styles.legendCell, styles.legendProvisional]} /><Text style={styles.meta}>Geçici sonuç</Text></View> : null}
       </View>
       <Text style={styles.hint}>Satıra dokun: ayrıntılar ve Bilyoner bağlantısı.</Text>
       <View style={styles.table}>
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[styles.row, styles.headRow]}>
+        {!stacked ? <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[styles.row, styles.headRow]}>
           <View style={styles.stripe} />
           <Text style={[styles.head, styles.no]}>#</Text>
           <Text style={[styles.head, styles.match]}>Maç</Text>
           {["1", "X", "2"].map(outcome => <Text key={outcome} style={[styles.head, styles.cellColumn]}>{outcome}</Text>)}
-        </View>
+        </View> : null}
         {predictions.map((prediction, index) => {
           const open = expanded === prediction.matchNo;
           const presentation = presentResult(prediction.result, prediction);
@@ -51,21 +53,30 @@ export function TotoCouponList({ predictions, presentResult, onOpen }: {
                 // React Native Web does not forward expanded state; name it for the web reader.
                 aria-expanded={open}
                 onPress={() => setExpanded(open ? null : prediction.matchNo)}
-                style={({ pressed, hovered }) => [styles.row, hovered && styles.hover, pressed && styles.pressed]}
+                style={({ pressed, hovered }) => [styles.row, styles.matchRow, hovered && styles.hover, pressed && styles.pressed]}
               >
                 <View style={[styles.stripe, prediction.result !== "OPEN" && { backgroundColor: presentation.color }]} />
-                <Text style={[styles.number, styles.no]}>{prediction.matchNo}</Text>
-                <View style={styles.match}>
-                  <Text numberOfLines={1} style={styles.matchName}>{prediction.matchName}</Text>
-                  <Text numberOfLines={1} style={[styles.meta, live?.inPlay && styles.liveText]}>{live ? live.text : score ? `Skor ${score}` : when}</Text>
-                </View>
-                {couponCells(prediction).map(cell => (
-                  <View key={cell.outcome} style={[styles.ring, cell.actual && styles.ringActual, cell.provisional && styles.ringProvisional]}>
-                    <View style={[styles.cell, cell.covered && styles.cellCovered, cell.main && styles.cellMain]}>
-                      <Text style={[styles.cellText, cell.main && styles.cellTextMain, !cell.covered && styles.cellTextOff]}>{cell.outcome}</Text>
+                <View style={[styles.matchAndOutcome, stacked && styles.matchAndOutcomeStacked]}>
+                  <View style={styles.matchLead}>
+                    <Text style={[styles.number, styles.no]}>{prediction.matchNo}</Text>
+                    <View style={styles.match}>
+                      <Text style={styles.matchName}>{prediction.matchName}</Text>
+                      <Text style={[styles.meta, live?.inPlay && styles.liveText]}>{live ? live.text : score ? `Skor ${score}` : when}</Text>
                     </View>
                   </View>
-                ))}
+                  <View style={[styles.outcome, stacked && styles.outcomeStacked]}>
+                    {stacked ? <Text style={[styles.outcomeLabel, { color: presentation.color }]}>{presentation.label}</Text> : null}
+                    <View style={styles.cells}>
+                      {couponCells(prediction).map(cell => (
+                        <View key={cell.outcome} style={[styles.ring, cell.actual && styles.ringActual, cell.provisional && styles.ringProvisional]}>
+                          <View style={[styles.cell, cell.covered && styles.cellCovered, cell.main && styles.cellMain]}>
+                            <Text style={[styles.cellText, cell.main && styles.cellTextMain, !cell.covered && styles.cellTextOff]}>{cell.outcome}</Text>
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                </View>
               </Pressable>
               {open ? (
                 <View style={styles.details}>
@@ -98,6 +109,14 @@ const styles = StyleSheet.create({
   hint: { ...typeScale.meta, color: colors.textSubtle, marginBottom: spacing.sm },
   table: { backgroundColor: colors.backgroundElevated, borderColor: colors.borderSoft, borderRadius: radii.lg, borderWidth: 1, marginBottom: spacing.xl, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 48, paddingRight: spacing.sm },
+  matchRow: { gap: 0 },
+  matchAndOutcome: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: spacing.xs },
+  matchAndOutcomeStacked: { flexDirection: "column", alignItems: "stretch", paddingVertical: spacing.sm },
+  matchLead: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 6 },
+  outcome: { flexDirection: "row", alignItems: "center" },
+  outcomeStacked: { flexWrap: "wrap", justifyContent: "space-between", gap: spacing.xs, marginLeft: 34 },
+  outcomeLabel: { ...typeScale.meta, fontWeight: "700", flexShrink: 1 },
+  cells: { flexDirection: "row", gap: 6 },
   headRow: { minHeight: 32, backgroundColor: colors.background },
   head: { ...typeScale.micro, color: colors.textSubtle, textTransform: "uppercase" },
   zebra: { backgroundColor: `${colors.surface}40` },

@@ -42,6 +42,9 @@ type AuthStatus =
 type AuthContextValue = {
   status: AuthStatus;
   error: string | null;
+  reauthRequired: boolean;
+  retryingDiscovery: boolean;
+  retryDiscovery: (() => void) | null;
   signIn(): Promise<void>;
   signOut(): Promise<void>;
 };
@@ -61,6 +64,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [discovery, setDiscovery] =
     useState<AuthSession.DiscoveryDocument | null>(null);
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
+  const [discoveryAttempt, setDiscoveryAttempt] = useState(0);
+  const [retryingDiscovery, setRetryingDiscovery] = useState(false);
   const redirectUri =
     authConfig.redirectUri ||
     AuthSession.makeRedirectUri({
@@ -69,6 +74,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
     });
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [error, setError] = useState<string | null>(null);
+  const [reauthRequired, setReauthRequired] = useState(false);
+
+  const startDiscoveryRetry = useCallback(() => {
+    setRetryingDiscovery(true);
+    setDiscoveryAttempt((attempt) => attempt + 1);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -80,18 +91,21 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (mounted) {
           setDiscovery(document);
           setDiscoveryError(null);
+          setError(null);
+          setRetryingDiscovery(false);
         }
       },
       (discoveryFailure: unknown) => {
         if (mounted) {
           setDiscoveryError(toFriendlyAuthError(discoveryFailure));
+          setRetryingDiscovery(false);
         }
       }
     );
     return () => {
       mounted = false;
     };
-  }, [configured]);
+  }, [configured, discoveryAttempt]);
 
   const completeAuthorizationCallback = useCallback(
     async (callbackUrl: string) => {
@@ -143,7 +157,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (runtimeConfig.authMode !== "oauth") {
           return;
         }
-        if (event === "cleared") {
+        setReauthRequired(event === "reauth");
+        if (event !== "saved") {
+          setError(null);
           setStatus("unauthenticated");
         } else {
           setError(null);
@@ -240,7 +256,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
           setStatus("authenticated");
         }
       } catch {
-        await clearSession();
+        await clearSession("reauth");
         if (mounted) {
           setStatus("unauthenticated");
         }
@@ -250,11 +266,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     bootstrap().catch((bootstrapError: unknown) => {
       if (mounted) {
         setStatus("unauthenticated");
-        setError(
-          bootstrapError instanceof Error
-            ? bootstrapError.message
-            : "Oturum okunamadı."
-        );
+        setError(toFriendlyAuthError(bootstrapError, "Kayıtlı oturum açılamadı. Yeniden giriş yapabilirsin."));
       }
     });
 
@@ -366,7 +378,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
       if (!callbackUrl) {
         await clearPendingAuthorization();
-        setError("Giriş tamamlanmadı. Lütfen yeniden deneyin.");
+        setError("Tarayıcıdaki giriş tamamlanmadı. Yeniden deneyebilirsin.");
         setStatus("unauthenticated");
         return;
       }
@@ -430,8 +442,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [authConfig.clientId]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, error, signIn, signOut }),
-    [error, signIn, signOut, status]
+    () => ({
+      status,
+      error,
+      reauthRequired,
+      retryingDiscovery,
+      retryDiscovery: configured && discoveryError ? startDiscoveryRetry : null,
+      signIn,
+      signOut
+    }),
+    [configured, discoveryError, error, reauthRequired, retryingDiscovery, signIn, signOut, startDiscoveryRetry, status]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

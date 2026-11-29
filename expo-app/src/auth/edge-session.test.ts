@@ -42,3 +42,10 @@ test("recovery reloads once per minute and never loops", () => {
   assert.equal(recoverEdgeSession(fake.host), true);
   assert.equal(fake.reloads(), 2);
 });
+
+test("blocked session storage requires a user action instead of a reload loop", () => {
+  const fake = fakeHost(1_000_000);
+  fake.host.write = () => undefined;
+  assert.equal(recoverEdgeSession(fake.host), false);
+  assert.equal(fake.reloads(), 0);
+});

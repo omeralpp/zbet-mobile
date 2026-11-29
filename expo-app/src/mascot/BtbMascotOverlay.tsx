@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "expo-router";
 import { AppState, Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLiveMatchCount } from "@/src/api/use-live-match-count";
+import { breakpointMinWidths } from "@/src/layout/breakpoints";
 import { colors, iconSizes, numericFont, radii, semantic, shadows, themeMode, typeScale, textFont } from "@/src/theme/theme";
 import { useTutorial } from "@/src/tutorial/TutorialProvider";
 import { jinxSleepDelayMs } from "./idle-behavior";
@@ -146,7 +147,7 @@ function GreetingBubble({ line, side, below, motionReady, motionOff }: {
 }
 
 export function BtbMascotOverlay() {
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const router = useRouter();
@@ -155,6 +156,8 @@ export function BtbMascotOverlay() {
   const presence = bibiPresence(pathname);
   const { state: character, dispatch, finish, preferences, reduceMotion } = useJinxMotion({ matchKey: "navigation:" + pathname, revision: "navigation" }, true);
   const ambient = allowsAmbientBibi(presence) && !preferences.hidden && !preferences.denseSurface;
+  // The live count already has a place in the narrow match toolbar.
+  const greetingFits = pathname !== "/live" || width >= breakpointMinWidths.medium * Math.max(1, fontScale);
   const considerDiscovery = discovery.consider;
   const dismissDiscovery = discovery.dismissActiveHint;
   useEffect(() => dismissDiscovery(), [dismissDiscovery, pathname]);
@@ -685,7 +688,7 @@ export function BtbMascotOverlay() {
           </View>
         ) : null}
 
-        {showGreeting &&
+        {showGreeting && greetingFits &&
         !tutorial.activeTip &&
         !discovery.activeHint &&
         !moodBubble &&

@@ -31,6 +31,14 @@ test("pager scene and stack share the BTB background token", () => {
   assert.equal(/scene:\s*\{\s*backgroundColor:\s*["'#]/.test(tabs), false);
 });
 
+test("the web pager keeps inactive scenes mounted outside keyboard navigation", () => {
+  const layout = source("app/(tabs)/_layout.web.tsx");
+  assert.match(layout, /lazy=\{false\}/);
+  assert.match(layout, /const focused = useIsFocused\(\)/);
+  assert.match(layout, /inert=\{!focused\}/);
+  assert.match(layout, /screenLayout=\{.*<TabScene>/);
+});
+
 test("live uses one switch, pins, and keeps the native star-filter page", () => {
   const live = source("app/(tabs)/live.tsx");
   const matchCard = source("src/components/MatchCard.tsx");
@@ -38,7 +46,8 @@ test("live uses one switch, pins, and keeps the native star-filter page", () => 
   const superLog = source("src/components/RebuildDecisionLog.tsx");
 
   assert.match(live, /\["LIVE", "FIXTURE", "STAR"\]/);
-  assert.match(live, /<LiveSwitch/);
+  assert.match(live, /<SegmentedControl<LiveMatchTab>/);
+  assert.match(live, /onSelect=\{changeTab\}/);
   assert.match(live, /title: "Sabitlenenler"/);
   assert.match(matchCard, /name=\{pinned \? "pin" : "pin-outline"\}/);
   assert.doesNotMatch(live, /SCOUT|Scout|binoculars/);
@@ -79,7 +88,7 @@ test("Super outcome band owns current-match navigation without a second button",
     detail,
     /<Pressable\s+accessibilityHint="Bu karşılaşmanın güncel maç detayını açar"/
   );
-  assert.match(detail, /onPress=\{openMatch\}/);
+  assert.equal(detail.match(/onPress=\{openMatch\}/g)?.length, 1);
   assert.match(detail, /matchKey \? \(/);
   assert.match(detail, /name="chevron-right"/);
   assert.doesNotMatch(

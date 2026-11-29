@@ -56,9 +56,8 @@ export const discoveryHints: readonly DiscoveryHint[] = [
   {
     id: "layout-reset",
     route: "/more",
-    title: "Düzeni geri al",
-    body: "Sıralamayı ve kapattığın modülleri BTB varsayılanına tek dokunuşla döndürebilirsin.",
-    webBody: "Sıralamayı ve kapattığın modülleri BTB varsayılanına tek tıkla döndürebilirsin."
+    title: "Varsayılan ekran düzeni",
+    body: "Ekran düzenini sıfırladıktan sonra Geri al ile önceki düzenine dönebilirsin."
   }
 ];
 

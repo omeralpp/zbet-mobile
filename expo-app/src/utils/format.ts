@@ -7,7 +7,8 @@ import type {
 export function formatSelection(code: string): string {
   const names: Record<string, string> = { Ms1: "Ev sahibi kazanır", MsX: "Beraberlik", Ms2: "Deplasman kazanır",
     Ms1X: "Ev sahibi / beraberlik", MsX2: "Beraberlik / deplasman", Ms12: "Ev sahibi / deplasman",
-    Kgvar: "Karşılıklı gol var", Kgyok: "Karşılıklı gol yok" };
+    Kgvar: "Karşılıklı gol var", Kgyok: "Karşılıklı gol yok",
+    "Ms2/AltÜst25": "Deplasman galibiyeti · 2,5 gol (alt/üst belirtilmemiş)" };
   const goals = /^Ms([0-4])5([au])$/.exec(code);
   const teamGoals = /^(Ev|Dp)([0-2])5([au])$/.exec(code);
   if (teamGoals) {

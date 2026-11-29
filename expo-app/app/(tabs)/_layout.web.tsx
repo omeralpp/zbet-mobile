@@ -1,11 +1,20 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type PropsWithChildren } from "react";
 import TopTabs from "expo-router/js-top-tabs";
-import { usePathname } from "expo-router";
+import { useIsFocused, usePathname } from "expo-router";
 import { Keyboard, StyleSheet, useWindowDimensions } from "react-native";
 import { isAtLeast } from "@/src/layout/breakpoints";
 import { useBreakpoint } from "@/src/layout/use-breakpoint";
 import { BottomTabBar, type TopTabBarProps } from "@/src/navigation/BottomTabBar";
 import { colors } from "@/src/theme/theme";
+
+const sceneFrame = { display: "flex", flex: 1, flexDirection: "column", minHeight: 0 } as const;
+
+function TabScene({ children }: PropsWithChildren) {
+  const focused = useIsFocused();
+  // The pager keeps the other pages mounted. Inert also keeps their controls
+  // out of sequential keyboard navigation while their state stays intact.
+  return <div data-btb-tab-scene="" inert={!focused} style={sceneFrame}>{children}</div>;
+}
 
 /**
  * Web twin of the tab navigator: the same five routes, without the page
@@ -31,6 +40,7 @@ export default function TabLayout() {
       // Browser resizing must preserve focus in the current search field.
       keyboardDismissMode="none"
       sceneContainerStyle={styles.scene}
+      screenLayout={({ children }: PropsWithChildren) => <TabScene>{children}</TabScene>}
       screenOptions={{
         animationEnabled: false,
         lazy: false,

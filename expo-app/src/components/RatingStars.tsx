@@ -7,8 +7,7 @@ type RatingStarsProps = {
 };
 
 /**
- * Stars on their five-point scale: the earned ones in rating gold, the rest in
- * the border tone, so "3" reads as three of five instead of a bare count.
+ * Filled and outlined stars keep the five-point scale visible in both themes.
  */
 export function RatingStars({ rating, size = 14 }: RatingStarsProps) {
   if (rating <= 0) {
@@ -22,7 +21,7 @@ export function RatingStars({ rating, size = 14 }: RatingStarsProps) {
       style={[styles.stars, { fontSize: size, lineHeight: Math.round(size * 1.3) }]}
     >
       {"★".repeat(earned)}
-      <Text style={styles.unearned}>{"★".repeat(5 - earned)}</Text>
+      <Text style={styles.unearned}>{"☆".repeat(5 - earned)}</Text>
     </Text>
   );
 }

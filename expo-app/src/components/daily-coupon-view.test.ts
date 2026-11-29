@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { dailyCouponWindowSchema } from "@/src/api/daily-coupons-schema";
 import { mockDailyCouponWindow } from "@/src/api/mock-daily-coupons";
-import { countByResult, couponEntries, couponsForMatch, currentCouponMatchKeys, filterCoupons, fixtureIdOfMatchKey, liveLegStates, losingLegs, summarizeCoupons } from "./daily-coupon-view";
+import { countByResult, couponEntries, couponMatchProgress, couponsForMatch, currentCouponMatchKeys, filterCoupons, fixtureIdOfMatchKey, liveLegStates, losingLegs, summarizeCoupons } from "./daily-coupon-view";
 
 const today = "2026-11-17";
 const window = dailyCouponWindowSchema.parse(mockDailyCouponWindow(today, 7, today));
@@ -62,7 +62,25 @@ test("live and finished observations do not replace the coupon's settlement", ()
     { matchKey: second!.matchKey!, status: "FINISHED", score: { home: 2, away: 0 }, elapsed: null }
   ]);
   assert.deepEqual([...states.values()], [
-    { score: "0–0", label: "Canlı · 47′" }, { score: "2–0", label: "Bitti · sonuç işleniyor" }
+    { status: "LIVE", score: "0–0", label: "Canlı · 47′" },
+    { status: "FINISHED", score: "2–0", label: "Bitti · sonuç işleniyor" }
   ]);
   assert.equal(summarizeCoupons([entries[0]!]).pending, 1);
+});
+
+test("overview shows progress without treating ungraded coupon matches as losses", () => {
+  const { tier } = entries[0]!;
+  const [first, second] = tier.legs;
+  const before = Date.parse(`${today}T16:00:00+03:00`);
+  const after = Date.parse(`${today}T23:00:00+03:00`);
+  const finished = { matchKey: first!.matchKey!, status: "FINISHED" as const, score: { home: 0, away: 0 }, elapsed: null };
+  const halfTime = { matchKey: second!.matchKey!, status: "HALF_TIME" as const, score: { home: 1, away: 0 }, elapsed: 45 };
+
+  assert.equal(couponMatchProgress(tier, undefined, before), "Maçlar başlamadı");
+  assert.equal(couponMatchProgress(tier, undefined, after), "2 maç");
+  assert.equal(couponMatchProgress(tier, liveLegStates([finished]), after), "Sonuç işleniyor");
+  assert.equal(couponMatchProgress(tier, liveLegStates([finished, halfTime]), after), "1 maç sürüyor");
+  const partial = { ...tier, legs: [{ ...first!, result: "WON" as const }, second!] };
+  assert.equal(couponMatchProgress(partial, undefined, after), "1 maç tuttu");
+  assert.equal(couponMatchProgress({ ...tier, settlement: "LOST" }, undefined, after), "2 maç");
 });
