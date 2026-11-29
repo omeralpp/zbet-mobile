@@ -55,8 +55,8 @@ and the dated release reports/receipts.
   returned 503 (overload) at 17:00 on 11-26. Tracked in TASK-0224's
   first-night gate.
 - Branches: the release commits are on `claude/daily-coupons-flow` in
-  zbet-mobile and zbet-cap. `master` (zbet-mobile) and `main` (zbet-cap) are
-  not yet fast-forwarded.
+  zbet-mobile and zbet-cap. zbet-cap `main` matches that branch (2026-11-29);
+  zbet-mobile `master` stays at `d701bce` until a candidate is released.
 
 ## Decision log report follow-up (2026-11-29, local candidate)
 
@@ -1012,127 +1012,83 @@ retrospective release credit. Their reports and receipts are preserved.
 
 ## Repo durumu
 
-| Repository | Source checkpoint | Meaning |
-| --- | --- | --- |
-| zbet-mobile / master | 821dd749f460b670f0e5d8912c91bdb9fb2797b8 | Accepted artifact source (from branch `claude/ux-review-batch`); subsequent handoff-only commits do not rebuild/release the app |
-| zbet-cap / main | 8f519232add09d3114682b1d833e700ec2726596 | Running BFF with Selection Lab/history and launcher paths; retains the report proof reuse; unchanged by the 821DD74 batch |
-| zbet-abap / main | 5751cbfdaf705478d21459de533a62ca19c4a101 | Previously accepted reader repair, policy71AC/producerDE3C; unchanged by this Mobile batch |
+Updated 2026-11-29 by the learning-loop follow-up. The release sections above
+own the pair details.
 
-Android and desktop use `api.surklase.com`; local BFF origin127.0.0.1:4004.
-Cloudflare Access protects `app.surklase.com`. This remains owner-only DEV.
-The 821DD74 web publication replaced PID 19168 with 31328 through the
-publisher. Local and public health passed. Published root:
-`C:/Users/omera/AppData/Local/BTB Mobile Next/web/releases/20261111T180222Z-821dd74`.
-The previous 49EE2E5 web root and earlier versioned releases remain preserved.
+| Repository | Branch and head | Meaning |
+| --- | --- | --- |
+| zbet-mobile | `claude/daily-coupons-flow` (accepted pair `a848861`, later commits are local candidates: NXT-OBS-264); `master` `d701bce` | `master` is not moved past an unreleased candidate. `claude/client-error-telemetry` `a1f1515` holds the client error reporter, unreleased. |
+| zbet-cap | `claude/daily-coupons-flow` = `main` (same tree, 2026-11-29) | Serving BFF and scheduler run from the branch checkout. It now holds the watchdog start hand-off, owner alerts and the `/health` `rb1Producer` check (`b7fb075`). `claude/client-error-telemetry` `b04eac5` adds `POST /v1/client-errors`, unreleased. |
+| btb-codex | `main` | Agent status vocabulary for the observation log, KB-TOOL-007..010, TASK-0244, durable receipts for `a848861` and `1c42954`. |
+| zbet-abap | `main` | SAP source kept for rollback and history only (SAP retired 2026-11-27). |
+
+Android and desktop use `api.surklase.com` and `app.surklase.com` through the
+Cloudflare tunnel to `127.0.0.1:4004`. Runtime, watchdogs and alerts:
+[ARCHITECTURE.md](ARCHITECTURE.md), "Runtime since the PostgreSQL cutover".
 
 ## Doğrulama
 
-- 821DD74: the canonical gate (`invoke-mobile-check.ps1 -BundleOnly`) passed on
-  the identical content before commit: TypeScript, ESLint, 830 unit tests, Expo
-  Doctor, Android production JS bundle and verified edge web export. The web
-  export and signed ARM64 APK were then built from the clean pushed commit and
-  paired; the build log does not contain the pilot key. Browser smoke at
-  390/820/1200/1440 px in both themes used synthetic data. Both owner smokes
-  and canonical paired completion pass.
-
-- 49EE2E5: the unchanged application inputs had passed the canonical Mobile
-  checks/Doctor, Android bundle and BFF tests/build. The final edge web export
-  and signed ARM64 APK were built and paired from the clean pushed commit.
-  The two-line BFF launcher correction passed syntax,19 BFF tests and21 process
-  checks under each of PowerShell7 and Windows PowerShell5.1. Both owner smokes
-  and canonical paired completion pass. Real C1 source/decision acceptance is
-  still unmet; synthetic DOM checks do not supply it.
-- 5F26C70: the full canonical gate passed, Expo Doctor included, on the identical
-  content before commit; the web export was rebuilt and verified from the
-  committed source. BFF d8d652f: 721 tests. Publisher verified all served files,
-  zero mismatches.
-- 6A416A1: the full canonical gate (`invoke-mobile-check.ps1 -BundleOnly`)
-  passed, Expo Doctor included: type check, lint, unit tests, tooling, brand,
-  Doctor, Android bundle and verified edge web export (secret scan clean). The
-  web export was rebuilt and verified from the committed source.
-- ED30743 (historical): the same gate passed except Expo Doctor, which failed
-  only on the upstream patch drift that 6A416A1 resolves; the owner chose to
-  build and the bundle/web steps were run separately and passed.
-- Signed ARM64 pilot APK built from the clean commit; embedded settings match
-  E549 (pilot, `api.surklase.com`, mocks off, Match Journey/Team Form/Jinx LIVE).
-- Drive delivery: pilot certificate, ARM64-only, owner-only, SHA-256 readback.
-- Publisher verified57 served files (56 expected assets plus receipt verification),
-  zero mismatches. Shell/deep-link/API-refusal probes passed; public Access
-  redirect remains protected.
-- The redesign's own headless-browser checks (320–1440 px, both themes) are in
-  its doc. Owner accepted both final client smokes.
+Each pair's checks are in its own section above and in its receipts. The
+canonical gate is `btb-codex/scripts/invoke-mobile-check.ps1 -BundleOnly`:
+TypeScript, ESLint, unit tests, Expo Doctor, the Android production JS bundle
+and the verified edge web export with its secret scan. The receipt set a batch
+keeps is listed in [COORDINATED_CLIENT_RELEASE.md](COORDINATED_CLIENT_RELEASE.md),
+"Durable receipt set".
 
 Technical delivery is not proof of calibrated probability, profitability,
 complete live-feed availability or universal defect absence.
 
 ## Final yerel pilot APK
 
-- Accepted APK: `btb-mobile-next-arm64-ux-review-821dd74.apk`
-- Source: `821dd749f460b670f0e5d8912c91bdb9fb2797b8`
-- SHA-256: `7ED70F2D1CD72BEC3C42F528E22112349A72BE88504C6A798C8F54FD983FB633`
-- Size/ABI: 50,639,689 bytes, ARM64; certificate `FAC61745…3B9C` unchanged
-- Matching web tree: `FD96337B8C57873E51E4108E863917562E43BCB39276FF6A51EC582B72E8F4E9`
-- Web release: `20261111T180222Z-821dd74`
-- Private Drive file: `1ziPy6-QCo_3JULP3p-wbkeH9Pi7W-8y7`
-- Pair: `COMPLETE`, both owner smokes accepted
+The accepted APK and its hashes are in "Current state" at the top
+(`a848861`, `E31F6A0C…568E`). Under the 2026-10-29 rule (`AGENTS.md`) it is
+the only permanent local APK. An unfinished candidate APK may sit beside it
+until its pair is accepted. Removed APKs keep their receipts and Drive copies.
 
-Delivery used `scripts/deliver-apk-drive.ps1` (rclone remote `btbdrive`, private
-`BTB APK` folder): signature and ABI check, owner-only permission, authenticated
-download and exact size/SHA-256 readback. No sharing link, policy or
-authentication configuration change was created.
+Delivery uses `scripts/deliver-apk-drive.ps1` (rclone remote `btbdrive`,
+private `BTB APK` folder): a signature and ABI check, owner-only permission,
+an authenticated download and an exact size and SHA-256 readback. It creates no
+sharing link and changes no policy or authentication setting.
 
-After each acceptance and COMPLETE, the superseded local APK was removed under
-the owner's29 October retention rule: E549 (`FDBF2981…367C`) for ED30743, then
-ED30743 (`D303F543…D003`,50,608,225 bytes) for 6A416A1, then 6A416A1 (`7A512C0C…02D8`,50,608,417 bytes) for 5F26C70, then5F26C70
-(`DE08B361…8CA3`,50,609,985 bytes) for49EE2E5, then 49EE2E5
-(`40F6490F…F7CA`, 50,630,161 bytes, moved to the Recycle Bin) for 821DD74.
-821DD74 is the sole permanent local APK in the artifact directory. Config/hash/delivery/acceptance
-receipts, source, cloud copies (6A416A1 Drive file `1cJgY9SbY5mfjpasomEHWEJijAT82Wwva`, ED30743 Drive file `1QPScFiQbZZyOjvtbRRLDA_vKTMGg8GIP`,
-E549 `1woDYD2ZCPgDf0nhEjRbe4viQF3ERQQMe`,5F26C70 `1pZtL3jqQ9pb99DFJSzSUu1ElOW9U5hbc`, 49EE2E5 `19o_O6UnlyiEAsksj-sW5xaCdjCkOLkmr`) and versioned web releases remain preserved.
+The APK history before `a848861` is in the dated pair sections above and in
+[the historical handoff](HANDOFF_HISTORY_THROUGH_2026-10-29.md).
 
 ## Açık observation / blokajlar
 
-The splash/Özet and Expo patch batches have no remaining release step; the
-Expo Doctor exception is resolved in 6A416A1. TASK-0222 is DONE in E549.
-NXT-OBS-242/243/244 remain delivered inE3, NXT-OBS-241 inba88590 and
-NXT-OBS-235/238/239/240 inc8188ca. Existing deferred observations retain their gates:
+[OBSERVATION_LOG.md](OBSERVATION_LOG.md) is the register, and the BTB agent
+reads its last column (OBSERVED / READY / DEFERRED).
 
-| Observation | Remaining scope |
-| --- | --- |
-| NXT-OBS-032 | Genuine SAP freshness timestamp; request time must not masquerade as upstream freshness |
-| NXT-OBS-068 | Future corporate login; not a prerequisite for this owner-only pilot |
-| NXT-OBS-073 | Trusted participant identity/logo chain and separately approved backend contract |
-| NXT-OBS-074 | Notification producer continuity; unresolved source-side cause |
-| NXT-OBS-086 | Toto producer event identity/idempotency; Toto ownership retained |
-| NXT-OBS-089 | Owner design decision about intentional result/decision presentation |
-| NXT-OBS-236 | Per-match decision notification; blocked byNXT-OBS-074 |
-| NXT-OBS-237 | No single RB1 threshold; frozen model; BTB - Aktif first |
+| Observation | Status | Remaining scope |
+| --- | --- | --- |
+| NXT-OBS-264 | READY | Post-`a848861` UX candidates; freeze as one batch before a coordinated release |
+| NXT-OBS-073 | OBSERVED | Participant ids now reach the BFF from PostgreSQL; confirm live values, then wire the logo resolver (logo source is an owner decision) |
+| NXT-OBS-086 | OBSERVED | The Toto port sends a stable event id; confirm one PG-era Toto notice, then close |
+| TASK-0124-PHONE-02 | OBSERVED | Same-frame header/event score mismatch; needs a same-frame capture |
+| NXT-OBS-216 | OBSERVED | Activity reading unconfirmed; triage in the next batch |
+| NXT-OBS-032 | DEFERRED | Per-match source update time in the PostgreSQL intake (BTB) |
+| NXT-OBS-074 | DEFERRED | PG-era delivery review of the scheduler's RB1 outbox (BTB) |
+| NXT-OBS-236 | DEFERRED | Per-match decision notification after 074 |
+| NXT-OBS-237 | DEFERRED | Threshold readout needs a new RB1 producer/seal (owner MODEL_LOGIC) |
+| NXT-OBS-247 | DEFERRED | Selection Lab alternatives wait on TASK-0229 |
+| NXT-OBS-068 | DEFERRED | Future corporate login; not a pilot prerequisite |
+| NXT-OBS-089 | DEFERRED | Owner design decision on the result/decision presentation |
 
-Historical TASK-0177/0169/0168/0171 closures and archived dispositions remain
-unchanged. Actual A5 learning and prospective promotion gates stay separate.
 Probability work TASK-0150/0153/0190 remains retired without success credit.
-No unrelated deferred item was implemented or closed.
 
 ## Exact next steps
 
-The paired UX review release (821DD74) is complete; every UX review row
-NXT-OBS-248..257 is delivered or dispositioned in the dated archive. Actual
-challenger delivery remains
-dependent on BTB-owned TASK-0229 source/latency acceptance and real C1
-registration/execution; TASK-0230 retains that dependency. C2/C3 require their
-separate scientific/identity gates. Do not recreate owner smoke-wait tasks or
-infer model success from this UI release.
-
-Continue normal owner observation. Record concrete client findings in
-OBSERVATION_LOG.md; reopen the original task on evidence of recurrence.
-No extra daily/weekly signature-wait task is needed for these batches or TASK-0222.
-When Expo publishes further SDK 57 patches, Doctor will flag them again; the
-2026-11-07 update (`npx expo install --check` / `--fix` in the preview-only
-environment, full gate, coordinated pair) is the procedure to repeat.
-
-Future releases still require one clean pushed source, verified pair, private
-APK installation before matching web publication, and both owner smokes under
-explicit release approval. Deferred work retains its evidence/approval conditions.
+- Next `btb next cutover start`: freeze NXT-OBS-264 and the OBSERVED rows above
+  into one batch.
+- Client error reporting (both branches `claude/client-error-telemetry`)
+  ships with that batch or its own pair. It needs a merge (reconcile
+  `app/_layout.tsx` with any launch-screen change), a BFF restart and a
+  coordinated Android and web release, each under its own approval. After the
+  release, `/health` `clientErrors` shows the counts.
+- After any RB1 seal, check BFF `/health` `rb1Producer`. The watchdog alerts
+  hourly while it reads `BFF_RB1_PRODUCER_MISMATCH`.
+- Future releases still require one clean pushed source, a verified pair,
+  private APK installation before the matching web publication, both owner
+  smokes and the durable receipt set, under explicit release approval.
 
 ## Documents
 
