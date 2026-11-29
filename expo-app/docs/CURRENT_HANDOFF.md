@@ -58,6 +58,27 @@ and the dated release reports/receipts.
   zbet-mobile and zbet-cap. `master` (zbet-mobile) and `main` (zbet-cap) are
   not yet fast-forwarded.
 
+## Decision log report follow-up (2026-11-29, local candidate)
+
+The report now opens from a collapsed card between the summary and the records
+in Araştırma, Şampiyon and Günlük kupon. Net etki draws signed bars around zero.
+Sonuç sayısı draws blue bars proportional to settled results. Open records are
+shown separately. Market order follows the selected measure and the natural order
+of stars and coupon tiers is preserved. The compact controls wrap within their
+container and the report sections stack on narrow screens.
+
+The full check passed (893 app tests and 33 tooling tests). Chromium verified
+the two distinct charts, keyboard activation and report placement at 1440 and
+320 px. It also verified that a refresh with 120 decisions retained the open
+report and selected measure, and checked report placement in Günlük kupon and
+Şampiyon. In the Android development client at 320 dp and normal text size,
+the C1 report appeared ahead of the first card and tapping Sonuç sayısı changed
+the legend and bars. The example-data web and Android preview exports passed.
+
+This follow-up builds on `1ccd8f9`. The example-data web preview uses port
+4213. The accepted web and Android release is `a848861`. Candidate delivery
+requires approval for the paired Android and web release.
+
 ## Final UX review (2026-11-29, local candidate)
 
 The latest candidate scores 9.1/10 using the six weighted dimensions in

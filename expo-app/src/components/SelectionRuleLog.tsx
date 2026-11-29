@@ -168,7 +168,7 @@ export function SelectionRuleLog({ rule, ruleControl }: { rule: SelectionRule; r
   );
   // Rapor ayrıntısı over every decision of the period, like Şampiyon.
   const details = records.length ? (
-    <ReportDetailsCard key={`${value.ruleLabel}:${records.length}`} caption="Yıldıza ve pazara göre sonuçlar"
+    <ReportDetailsCard key={`${rule}:${period.days}:${period.through}`} caption="Yıldıza ve pazara göre sonuçlar"
       notes={<Text style={styles.note}>Her karar karar anındaki oranla 1 varsayımsal birimdir; gerçek bahis işlemi içermez.</Text>}
       scope={`RAPOR · ${value.ruleLabel.toLocaleUpperCase("tr-TR")} · ${records.length} KARAR`} wide={wide}>
       {(sort) => (
@@ -194,6 +194,7 @@ export function SelectionRuleLog({ rule, ruleControl }: { rule: SelectionRule; r
         <ScrollView contentContainerStyle={styles.wideContent} onScroll={periodOpen ? closePeriod : undefined}
           refreshControl={refreshControl} style={styles.fill}>
           {header}
+          {details}
           {visible.length ? (
             <View style={styles.grid}>
               {visible.map((record) => (
@@ -201,14 +202,12 @@ export function SelectionRuleLog({ rule, ruleControl }: { rule: SelectionRule; r
               ))}
             </View>
           ) : empty}
-          {details}
         </ScrollView>
       ) : (
         <FlatList
           ItemSeparatorComponent={() => <View style={styles.cardGap} />}
           ListEmptyComponent={empty}
-          ListFooterComponent={details ? <View style={styles.footer}>{details}</View> : null}
-          ListHeaderComponent={header}
+          ListHeaderComponent={<>{header}{details ? <View style={styles.reportSpacing}>{details}</View> : null}</>}
           contentContainerStyle={styles.pageList}
           data={visible}
           keyExtractor={(record) => record.decisionId}
@@ -237,7 +236,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   gridItem: { flexBasis: "31.5%", minWidth: 0 },
   cardGap: { height: 12 },
-  footer: { marginTop: spacing.lg },
+  reportSpacing: { marginBottom: spacing.md },
   flexCopy: { flex: 1, minWidth: 0 },
   card: { gap: spacing.sm, padding: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.borderSoft, ...shadows.card },
   rowBetween: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },

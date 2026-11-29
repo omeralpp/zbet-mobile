@@ -172,6 +172,7 @@ export function DailyCouponLog({ active }: { active: boolean }) {
         <ScrollView contentContainerStyle={styles.wideContent} onScroll={periodOpen ? closePeriod : undefined}
           refreshControl={refreshControl} style={styles.fill}>
           {header}
+          {details}
           {sections.length ? sections.map(({ key, data }) => (
             <View key={key} style={styles.dayGroup}>
               {heading(key, data.length)}
@@ -180,14 +181,12 @@ export function DailyCouponLog({ active }: { active: boolean }) {
               </View>
             </View>
           )) : empty}
-          {details}
         </ScrollView>
       ) : (
         <SectionList
           ItemSeparatorComponent={() => <View style={styles.cardGap} />}
           ListEmptyComponent={empty}
-          ListFooterComponent={details ? <View style={styles.footer}>{details}</View> : null}
-          ListHeaderComponent={header}
+          ListHeaderComponent={<>{header}{details ? <View style={styles.reportSpacing}>{details}</View> : null}</>}
           contentContainerStyle={styles.pageList}
           keyExtractor={(entry) => `${entry.day}:${entry.tier.tier}`}
           onScrollBeginDrag={closePeriod}
@@ -219,5 +218,5 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", gap: spacing.md },
   gridItem: { flexBasis: "31.5%", minWidth: 0 },
   cardGap: { height: 12 },
-  footer: { marginTop: spacing.lg }
+  reportSpacing: { marginBottom: spacing.md }
 });

@@ -643,6 +643,7 @@ export function RebuildDecisionLog() {
         </View>
         <Text style={styles.tableNote}>{note}</Text>
         {searchField}
+        {details}
         {visible.length ? (
           <TutorialTarget id="super-first-card">
             <DecisionTable
@@ -657,7 +658,6 @@ export function RebuildDecisionLog() {
           </TutorialTarget>
         ) : empty}
         <Text style={styles.tableNote}>Sütun başlığı sıralar (varsayılan en yeni karar) · satır karar sayfasını açar · seçim oranı karar anında donmuştur · MS: normal sürede kesinleşen skor</Text>
-        {details}
       </ScrollView>
     );
   }
@@ -691,12 +691,12 @@ export function RebuildDecisionLog() {
             <FlatList
               ItemSeparatorComponent={CardGap}
               ListEmptyComponent={empty}
-              ListFooterComponent={<View style={styles.footer}>{details}</View>}
               ListHeaderComponent={
                 <View style={styles.summaryHeader}>
                   {scrollToolbar && page === tab ? phoneToolbar : null}
                   <SummaryCard scope={page === "STAR" ? starMetricLabel(starFilter) : null} summary={pageSummary} />
                   <Text style={styles.tableNote}>{note}</Text>
+                  {details}
                 </View>
               }
               contentContainerStyle={styles.pageList}
@@ -754,7 +754,6 @@ const styles = StyleSheet.create({
   phoneHead: { gap: spacing.md, paddingBottom: spacing.md, zIndex: 20 },
   pageList: { paddingBottom: 112 },
   cardGap: { height: 12 },
-  footer: { marginTop: 12 },
   wideScroll: { flex: 1 },
   wideContent: { gap: spacing.md, paddingBottom: spacing.xxl },
   flexCopy: { flex: 1, minWidth: 0 },

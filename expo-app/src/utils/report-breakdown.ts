@@ -27,7 +27,7 @@ export interface BreakdownView {
   /** Every group is below the threshold: they are shown, with a caution. */
   allFew: boolean;
   few: { groups: BreakdownGroup[]; results: number; value: number | null };
-  /** Largest |impact| among shown rows, so bars share one scale (never 0). */
+  /** Largest absolute value for the selected measure, including folded rows. */
   scale: number;
 }
 
@@ -40,7 +40,7 @@ const byCount = (a: BreakdownGroup, b: BreakdownGroup) =>
   b.results - a.results || Math.abs(b.impact) - Math.abs(a.impact) || a.label.localeCompare(b.label, "tr");
 
 /**
- * Shown rows (enough results), the folded "Az örnek" group and the bar scale.
+ * Shown rows (enough results), the folded "Az örnek" group and the selected scale.
  * `keepOrder` keeps a natural order (stars, coupon tiers) instead of sorting.
  */
 export function breakdownView(groups: readonly BreakdownGroup[], sort: BreakdownSort, keepOrder = false): BreakdownView {
@@ -50,12 +50,24 @@ export function breakdownView(groups: readonly BreakdownGroup[], sort: Breakdown
   // Folding everything would leave an empty table: show the groups instead.
   const allFew = !rows.length && fewGroups.length > 0;
   if (allFew) { rows = fewGroups; fewGroups = []; }
-  if (!keepOrder) rows.sort(sort === "IMPACT" ? byImpact : byCount);
-  fewGroups.sort(byImpact);
+  const compare = sort === "IMPACT" ? byImpact : byCount;
+  if (!keepOrder) rows.sort(compare);
+  fewGroups.sort(compare);
   const settledFew = fewGroups.filter((group) => group.value !== null);
-  const scale = Math.max(1e-9, ...rows.map((row) => Math.abs(row.impact)), ...fewGroups.map((row) => Math.abs(row.impact)));
+  const scale = Math.max(1e-9, ...[...rows, ...fewGroups].map((row) => Math.abs(measure(row, sort))));
   return { rows, allFew, scale, few: { groups: fewGroups, results: fewGroups.reduce((sum, group) => sum + group.results, 0),
     value: settledFew.length ? round2(settledFew.reduce((sum, group) => sum + (group.value ?? 0), 0)) : null } };
+}
+
+function measure(group: BreakdownGroup, sort: BreakdownSort): number {
+  return sort === "COUNT" ? group.results : group.impact;
+}
+
+export function breakdownBar(group: BreakdownGroup, sort: BreakdownSort, scale: number) {
+  const value = measure(group, sort);
+  if (sort === "COUNT") return { start: 0, width: Math.min(1, value / scale) * 100 };
+  const width = Math.min(1, Math.abs(value) / scale) * 50;
+  return { start: value < 0 ? 50 - width : 50, width };
 }
 
 const round2 = (value: number) => Math.round(value * 100) / 100;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { CouponEntry } from "@/src/components/daily-coupon-view";
 import type { SelectionDecisionRecord } from "@/src/api/selection-decisions-schema";
-import { breakdownView, couponLegGroups, couponTierGroups, recordGroups, reportGroup, type BreakdownGroup } from "./report-breakdown";
+import { breakdownBar, breakdownView, couponLegGroups, couponTierGroups, recordGroups, reportGroup, type BreakdownGroup } from "./report-breakdown";
 
 const group = (key: string, results: number, impact: number, open = 0): BreakdownGroup =>
   ({ key, label: key, results, open, hitRate: results ? 0.5 : null, value: results ? impact : null, impact });
@@ -23,6 +23,22 @@ test("count sort and natural order are both available", () => {
   assert.equal(breakdownView([], "IMPACT").scale > 0, true);
   const thin = breakdownView([group("x", 1, 1.37), group("y", 2, -0.94)], "IMPACT");
   assert.deepEqual([thin.allFew, thin.rows.map((r) => r.key), thin.few.groups.length], [true, ["x", "y"], 0]);
+});
+
+test("equal result counts change the plotted measure even when the order stays the same", () => {
+  const loss = group("loss", 1, -1);
+  const win = group("win", 1, 0.3);
+  const pending = group("pending", 0, 0, 12);
+  const groups = [loss, win, pending];
+  const net = breakdownView(groups, "IMPACT");
+  const count = breakdownView(groups, "COUNT");
+  assert.deepEqual(net.rows, count.rows);
+  assert.deepEqual(groups.map((row) => breakdownBar(row, "IMPACT", net.scale)), [
+    { start: 0, width: 50 }, { start: 50, width: 15 }, { start: 50, width: 0 }
+  ]);
+  assert.deepEqual(groups.map((row) => breakdownBar(row, "COUNT", count.scale)), [
+    { start: 0, width: 100 }, { start: 0, width: 100 }, { start: 0, width: 0 }
+  ]);
 });
 
 test("Şampiyon aggregates keep open results apart and show no value before any result", () => {

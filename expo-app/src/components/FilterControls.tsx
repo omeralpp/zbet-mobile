@@ -192,7 +192,7 @@ export function SegmentedControl<T extends Key>({ label, options, value, onChang
             key={String(option.id)}
             {...optionProps(option.id)}
             onPress={() => onChange(option.id)}
-            style={({ pressed, hovered }) => [styles.segment, fill && styles.segmentFill, roomy && styles.segmentRoomy,
+            style={({ pressed, hovered }) => [styles.segment, fill && !wraps && styles.segmentFill, roomy && styles.segmentRoomy,
               wraps && styles.segmentWrap, wraps && (effectiveWidth < 220 ? styles.optionFull : styles.optionHalf),
               hovered && !selected && styles.segmentHover, selected && styles.segmentSelected,
               focusedOption === option.id && styles.segmentFocused, pressed && styles.pressed]}
@@ -326,11 +326,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background
   },
   trackFill: { alignSelf: "stretch" },
-  trackRoomy: { height: undefined, minHeight: interaction.minTouchTarget, borderRadius: radii.round },
-  trackWrap: { height: undefined, flexWrap: "wrap" },
+  trackRoomy: { height: "auto", minHeight: interaction.minTouchTarget, borderRadius: radii.round },
+  trackWrap: { height: "auto", flexWrap: "wrap" },
   segment: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingHorizontal: 11, borderRadius: controlRadius - 3 },
   segmentRoomy: { borderRadius: radii.round },
-  segmentWrap: { minHeight: interaction.minTouchTarget },
+  segmentWrap: { minHeight: interaction.minTouchTarget, minWidth: 0, flexGrow: 1, paddingHorizontal: spacing.sm },
   segmentFocused: { outlineColor: semantic.intelligence, outlineOffset: 1, outlineStyle: "solid", outlineWidth: 2 },
   segmentFill: { flex: 1, minWidth: 0, paddingHorizontal: 4 },
   segmentHover: { backgroundColor: colors.surfaceStrong },
