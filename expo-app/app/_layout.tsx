@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import * as SplashScreen from "expo-splash-screen";
-import { Stack, usePathname } from "expo-router";
+import { ErrorBoundary as RouterErrorBoundary, Stack, usePathname, type ErrorBoundaryProps } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -25,8 +25,27 @@ import { TutorialProvider } from "@/src/tutorial/TutorialProvider";
 import { AppShell } from "@/src/web/AppShell";
 import { runtimeConfig } from "@/src/config/runtime";
 import { designLabAvailable } from "@/src/design-lab/jinx-motion";
+import {
+  installClientErrorReporting,
+  reportClientError,
+  setClientErrorRoute
+} from "@/src/telemetry/install-client-error-reporting";
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+// Client error reports (learning-loop audit 2026-11-29): both surfaces send
+// redacted unhandled errors and rejections to the BFF; mock builds send none.
+installClientErrorReporting();
+
+/**
+ * A render error anywhere under the root is reported once, then shown with
+ * expo-router's own error screen and its retry action, unchanged.
+ */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  useEffect(() => {
+    reportClientError("render", props.error);
+  }, [props.error]);
+  return <RouterErrorBoundary {...props} />;
+}
 
 function RootNavigator() {
   const auth = useAuth();
@@ -54,6 +73,10 @@ function RootNavigator() {
   useEffect(() => {
     applySystemTheme(themeMode, colors.background);
   }, []);
+
+  useEffect(() => {
+    setClientErrorRoute(pathname);
+  }, [pathname]);
 
   // Always the last child, so the launch keeps its animation state while the
   // app mounts underneath it.
