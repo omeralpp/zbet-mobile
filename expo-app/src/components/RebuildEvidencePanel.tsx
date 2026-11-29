@@ -5,7 +5,8 @@ import { memo, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { JinxAvatar } from "@/src/mascot/JinxAvatar";
 import { rebuildMatchQuery, rebuildCohortsReportQuery } from "@/src/api/queries";
 import type { RebuildMatch, RebuildRecommendation, RebuildReport } from "@/src/api/rebuild-schemas";
 import { currentRebuild, rebuildReason } from "@/src/utils/rebuild-current";
@@ -36,7 +37,6 @@ export function useRebuildClock(enabled = true) {
   return now;
 }
 const capLabel: Record<string, string> = { sample: "Havuz", direction: "Yön", timing: "Ölçüm zamanı", xg: "xG kapsamı", time_goals: "Dakika / gereken gol" };
-const jinxFace = require("../../assets/mascot/candidates/jinx-a-open.png");
 
 /** Card frame shared by every rebuild surface: the Intelligence Noir material. */
 export function Card({ children, padded = true, accent }: { children: ReactNode; padded?: boolean; accent?: string | undefined }) {
@@ -324,7 +324,7 @@ export function RebuildJinxCard({ matchKey, matchStatus = "LIVE", possession, ma
   if (outlook.kind === "NONE" && !record && !requested) return (
     <View style={[styles.jinxCard, styles.jinxCompact]}>
       <SurfaceMaterial radius={20} />
-      <Image accessible={false} resizeMode="contain" source={jinxFace} style={styles.jinxAvatarCompact} />
+      <JinxAvatar size={36} style={styles.jinxAvatarCompact} />
       <View style={styles.jinxCompactBody}>
         <View style={styles.jinxCompactHead}>
           <Text accessibilityRole="header" aria-level={2} style={styles.jinxTitleCompact}>Jinx</Text>
@@ -349,7 +349,7 @@ export function RebuildJinxCard({ matchKey, matchStatus = "LIVE", possession, ma
     <View style={styles.jinxCard}>
       <SurfaceMaterial accent={hero?.playable || hero?.active ? semantic.intelligence : undefined} radius={20} />
       <View style={styles.jinxHead}>
-        <Image accessible={false} resizeMode="contain" source={jinxFace} style={styles.jinxAvatar} />
+        <JinxAvatar size={50} />
         <View style={styles.jinxIdentity}>
           <Text accessibilityRole="header" aria-level={2} style={styles.jinxTitle}>Jinx</Text>
           <TonePill label={outlook.label} tone={outlook.tone} />
@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
   // collapses to one compact row so the match path moves up on phones.
   jinxCard: { gap: 12, marginTop: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.borderSoft, ...shadows.card },
   jinxCompact: { flexDirection: "row", alignItems: "flex-start", paddingTop: 12, paddingBottom: 6 },
-  jinxAvatarCompact: { width: 36, height: 36, marginTop: 2 },
+  jinxAvatarCompact: { marginTop: 2 },
   jinxCompactBody: { flex: 1, minWidth: 0, gap: 4 },
   jinxCompactHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   jinxTitleCompact: { color: colors.text, ...typeScale.identity, fontWeight: "700" },
@@ -644,7 +644,6 @@ const styles = StyleSheet.create({
   jinxCompactMeta: { flexShrink: 1, color: colors.textMuted, ...typeScale.label, letterSpacing: 0 },
   jinxLink: { minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.sm, marginRight: -spacing.sm, borderRadius: radii.md },
   jinxHead: { flexDirection: "row", alignItems: "center", gap: 10 },
-  jinxAvatar: { width: 50, height: 50 },
   jinxIdentity: { flex: 1, minWidth: 0, gap: 2, alignItems: "flex-start" },
   jinxTitle: { color: colors.text, ...typeScale.decision },
   jinxLead: { color: colors.textMuted, ...typeScale.label, letterSpacing: 0, fontWeight: "700", marginBottom: 4 },

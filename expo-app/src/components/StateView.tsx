@@ -3,9 +3,9 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 import { usePathname } from "expo-router";
 import { useJinxPreferences } from "@/src/mascot/JinxPreferencesProvider";
+import { JinxAvatar } from "@/src/mascot/JinxAvatar";
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -130,12 +130,7 @@ export function SystemState({
           <View style={[styles.bone, styles.boneBlock]} />
         </View>
       ) : showMascot ? (
-        <Image
-          resizeMode="contain"
-          source={require("../../assets/mascot/candidates/jinx-a-half.png")}
-          accessible={false}
-          style={styles.mascot}
-        />
+        <JinxAvatar frame={1} size={54} />
       ) : (
         <View style={styles.iconTile}>
           <MaterialCommunityIcons
@@ -249,10 +244,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.borderSoft
-  },
-  mascot: {
-    width: 54,
-    height: 54
   },
   iconTile: {
     alignItems: "center",

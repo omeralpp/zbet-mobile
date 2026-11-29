@@ -16,6 +16,9 @@ function contrast(first: string, second: string): number {
 test("enabled action text clears 4.5:1 in both themes without rounding up", () => {
   for (const pair of Object.values(accessibleColors)) assert.ok(contrast(pair.actionFill, pair.onAction) >= 4.5);
 });
+test("blue section actions and Jinx's answer icon stay readable on their tint", () => {
+  for (const palette of Object.values(experiencePalettes)) assert.ok(contrast(palette.blue, palette.blueSoft) >= 4.5);
+});
 test("body, secondary and action text clear 4.5:1 on approved reading surfaces", () => {
   for (const mode of ["dark", "light"] as const) {
     const palette = experiencePalettes[mode];

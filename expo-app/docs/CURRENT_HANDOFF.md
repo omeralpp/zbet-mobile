@@ -58,6 +58,127 @@ and the dated release reports/receipts.
   zbet-mobile and zbet-cap. `master` (zbet-mobile) and `main` (zbet-cap) are
   not yet fast-forwarded.
 
+## Final UX review (2026-11-29, local candidate)
+
+The latest candidate scores 9.1/10 using the six weighted dimensions in
+[the principal UX review](PRINCIPAL_UX_REVIEW_2026-10-28.md). The component
+scores are 9.5 for hierarchy, 9.2 for navigation, 8.9 for data context,
+8.8 for recovery, 8.9 for accessibility and 9.0 for personalisation.
+These are expert scores based on the reviewed scenarios. First-use task
+completion with new users remains to be measured.
+
+The short opening Jinx bubble covered Super, Toto and Settings headings on
+compact web. The greeting is now confined to Overview on compact screens
+with enough effective width, and remains available across wide screens.
+The mascot and its quick menu retain their original routes. Chromium found
+no heading overlap across five tabs at 320, 390, 768 and 1440 px. At 320 px
+Space opened the Jinx menu and the Toto coverage disclosure opened. The
+120-decision fixture still narrowed with Super search, preserved the query
+after returning from detail and retained the chosen sort. Android 15 at
+320 dp and 200% text showed the Super heading and the Jinx control without
+the greeting. The full check passed with 892 app and 33 tooling tests.
+Mock web, verified edge web and Android preview exports all passed.
+
+The checked journeys have no known issue that blocks a paired pilot release.
+The candidate is local. Its committed pair requires the Git gate, a clean
+pushed SHA, Android installation and both owner smoke checks. The accepted
+pair is `a848861`.
+
+## Palette across client screens (2026-11-29, local candidate)
+
+Chromium checked Canlı, match detail, Super with a populated fixture, Toto
+programs and Toto program detail at 390 and 1440 px in both themes. The 20
+first viewports had no horizontal overflow and no text contrast flags among
+the sampled visible labels with a solid computed background. This is a
+sample-data screen review. The local edge-mode web export passed build and
+readback checks alongside the existing verified mock and Android bundles.
+Android 15 at 320 dp rendered all five routes in the light theme. After
+changing the theme through Görünüm, match detail and Toto program detail
+rendered against the exact navy background. The currently installed pair is
+`a848861`.
+
+## Shield palette and Jinx (2026-11-29, local candidate)
+
+The compact shield supplies the navy, sky blue, mint and ice tones used by
+the shared web and Android palette. Dark mode uses navy surfaces and light
+mode uses cool white cards over a pale blue page. Primary actions use mint
+or its deeper light-mode shade. Blue identifies analytical controls and Jinx
+comments. Warning, loss and live retain their semantic colour and label.
+Android widget colours follow the app palette and were compiled with AAPT2.
+
+The football, headphones and smile are drawn by the same Jinx avatar in the
+floating guide, match comments, Overview, settings and empty states. Its
+open, half and closed eyes share a silhouette. Motion preferences, sleep
+and reduced-motion policy stay with the existing animator. The motion choices
+stack at very large text sizes so their labels can stay whole. Chromium
+checked both app themes at 390 and 1440 px, unique gradients when static and
+moving portraits appear together, and all three frames in the running blink.
+The Android 15 emulator rendered the shared portrait and changed from navy
+to the exact light-blue background using the Görünüm switch. The lowest
+tested body and secondary text ratios were 11.12:1 and 7.13:1 in dark mode,
+and 14.14:1 and 6.39:1 in light mode. All 924 tests, the verified mock web
+export and the Android preview bundle passed. The new widget colours await
+verification in the installed client pair. The accepted pair remains `a848861`.
+
+## Section and filter icons (2026-11-29, local candidate)
+
+The navigation linework now also identifies match detail shortcuts, the
+main Özet sections, and Canlı filter and reset controls. Super uses the
+same star and sorting icons in the filter menu headings. The shortcut icons
+appear both in the section list and in the pinned row. The text labels and
+44 px shortcut targets still carry the action. In Özet the heading and its
+action stack when large system text leaves too little room side by side.
+
+Chromium checked the 320 px dark and 1440 px light layouts, seven visible
+match shortcuts, a jump to Saha, the Overview section icons, and Canlı
+reset returning focus to Filtreler. Super's sort selection remained checked
+when its menu reopened. The Android 15 emulator at 320 dp and 200% text
+showed the stacked Özet heading and history action. It also expanded the
+match shortcuts and opened Maçın yolu. At standard text size it opened Canlı
+filters, applied Tahminsizler dahil and cleared it with Sıfırla. All 921 tests,
+the verified mock web export and the Android preview bundle passed. The
+paired release remains `a848861`.
+
+## Compact brand and navigation icons (2026-11-29, local candidate)
+
+The compact shield in `assets/brand/btb-compact.svg` keeps the rise line and
+football. Web and Android use its raster export in the header and sign-in.
+Web uses it for the favicon, and Android has padded colour and monochrome
+launcher layers. The illustrated crest remains on the launch screen. The
+Android notification vector uses the compact shield outline and rise line.
+
+Özet, Canlı, Super, Toto and Daha Fazla use the same 24 px or dp linework.
+The live icon uses a broadcast signal. The controls retain their accessible
+names, selected states and hit areas. Chromium checked navigation in both
+themes at 320 and 1440 px. The Android 15 emulator verified the five labels
+and selected states at 320 dp and 200% text. The logo comparison used 16,
+24, 32 and 40 px in both themes, plus circular and rounded launcher masks.
+The web export includes 16, 32 and 48 px favicon entries. Android prebuild
+generated both adaptive layers at all five densities, and AAPT2 compiled the
+notification vector. The launcher resources await installation in a paired
+candidate APK. The accepted pair is still `a848861`.
+
+## Super decision search (2026-11-29, local candidate)
+
+Şampiyon now searches the loaded decisions in the selected period by team
+or league on web and Android. Turkish letter variants and punctuation between
+team names match the same record. Team names marked unverified are excluded
+from the index. Search combines with the star and pending filters and keeps
+the chosen sort. Clearing it preserves those filters and returns focus to
+the search field. The report totals still describe the selected period and
+star scope. A partial report identifies days it could not load.
+
+Chromium at 320 and 1440 px used a local fixture with 120 decisions. It checked
+two team results, one with Bekliyor, the empty result, clear by button and
+Escape, and retaining a league query on return from a decision detail.
+On the Android 15 emulator at 320 dp and 200% text, the fixed toolbar originally
+pushed search out of reach. At large font scales the controls now scroll with
+the list. The same fixture confirmed two team results, one after tapping
+Bekliyor, and one for a league query after clearing the input. `npm run check` passed
+with 888 app and 33 tooling tests, along with a verified mock web export and
+an Android preview bundle. The installed Android and published web pair is
+`a848861`.
+
 ## Özet UX review (2026-11-28, local candidate)
 
 The owner-supplied desktop screen scored 7.2/10 in a visual review. The shared

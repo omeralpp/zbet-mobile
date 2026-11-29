@@ -8,8 +8,8 @@ import { experiencePalettes } from "./experience-palette";
  * for a graphic that carries meaning (NXT-OBS-257).
  */
 export const accessibleColors = {
-  dark: { actionFill: experiencePalettes.dark.accent, onAction: experiencePalettes.dark.onAccent, textSubtle: experiencePalettes.dark.muted, starOff: "#50849A" },
-  light: { actionFill: experiencePalettes.light.accent, onAction: experiencePalettes.light.onAccent, textSubtle: experiencePalettes.light.muted, starOff: "#718A81" }
+  dark: { actionFill: experiencePalettes.dark.accent, onAction: experiencePalettes.dark.onAccent, textSubtle: experiencePalettes.dark.muted, starOff: "#638FA9" },
+  light: { actionFill: experiencePalettes.light.accent, onAction: experiencePalettes.light.onAccent, textSubtle: experiencePalettes.light.muted, starOff: "#647D93" }
 } as const;
 
 /**

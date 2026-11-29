@@ -22,7 +22,9 @@ import { readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import {
   btbAdaptiveIconForegroundPath,
-  btbBrandMarkPath
+  btbAdaptiveIconMonochromePath,
+  btbBrandMarkPath,
+  btbCompactMarkPath
 } from "../src/theme/brand.ts";
 
 const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -175,14 +177,26 @@ function measure(image) {
  */
 const roles = [
   {
-    name: "marka işareti",
+    name: "açılış arması",
     path: btbBrandMarkPath,
+    minimumCanvas: 1024,
+    fill: { min: 0.8, max: 1 }
+  },
+  {
+    name: "küçük marka işareti",
+    path: btbCompactMarkPath,
     minimumCanvas: 1024,
     fill: { min: 0.8, max: 1 }
   },
   {
     name: "adaptive launcher foreground",
     path: btbAdaptiveIconForegroundPath,
+    minimumCanvas: 1024,
+    fill: { min: 0.5, max: 0.66 }
+  },
+  {
+    name: "adaptive launcher tint mask",
+    path: btbAdaptiveIconMonochromePath,
     minimumCanvas: 1024,
     fill: { min: 0.5, max: 0.66 }
   }

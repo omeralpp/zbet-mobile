@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { jinxGreeting } from "./jinx-greeting";
+import { fitsJinxGreeting, jinxGreeting } from "./jinx-greeting";
+
+test("Jinx leaves compact page headings and large text clear", () => {
+  for (const pathname of ["/live", "/super", "/toto", "/more"]) {
+    assert.equal(fitsJinxGreeting(pathname, 390, 1), false);
+    assert.equal(fitsJinxGreeting(pathname, 1440, 1), true);
+  }
+  assert.equal(fitsJinxGreeting("/", 320, 1), true);
+  assert.equal(fitsJinxGreeting("/", 390, 2), false);
+});
 
 test("Jinx greets with what is on, never with results or money", () => {
   assert.equal(jinxGreeting(4), "4 maç canlı, takipteyim!");

@@ -6,7 +6,10 @@ import resolveAppConfig from "../../app.config";
 import {
   btbAdaptiveIconBackground,
   btbAdaptiveIconForegroundPath,
+  btbAdaptiveIconMonochromePath,
+  btbBrandColors,
   btbBrandMarkPath,
+  btbCompactMarkPath,
   btbNotificationIconResource
 } from "./brand";
 
@@ -45,14 +48,22 @@ const config = withCleanEnvironment(() =>
 const projectPath = (configPath: string) =>
   new URL(`../../${configPath.replace("./", "")}`, import.meta.url);
 
-test("the app icon and the launcher foreground come from the brand contract", () => {
-  // The point of the contract is that the day these two stop being the same
-  // file, no screen and no build script has to be found and edited.
-  assert.equal(config.icon, btbBrandMarkPath);
+test("the palette anchors are present in the compact shield artwork", () => {
+  const shield = readFileSync(projectPath("./assets/brand/btb-compact.svg"), "utf8");
+  const { ink, sky, mint, mintLight, ice } = btbBrandColors;
+  for (const color of [ink, sky, mint, mintLight, ice]) assert.ok(shield.includes(color), color);
+});
+
+test("the app icon and favicon use the compact mark and Android has its padded foreground", () => {
+  assert.equal(config.icon, btbCompactMarkPath);
+  assert.equal(config.web?.favicon, btbCompactMarkPath);
+  assert.notEqual(btbBrandMarkPath, btbCompactMarkPath);
+  assert.notEqual(btbAdaptiveIconForegroundPath, btbCompactMarkPath);
   assert.equal(
     config.android?.adaptiveIcon?.foregroundImage,
     btbAdaptiveIconForegroundPath
   );
+  assert.equal(config.android?.adaptiveIcon?.monochromeImage, btbAdaptiveIconMonochromePath);
   assert.equal(
     config.android?.adaptiveIcon?.backgroundColor,
     btbAdaptiveIconBackground
@@ -60,7 +71,7 @@ test("the app icon and the launcher foreground come from the brand contract", ()
 });
 
 test("every brand path the config declares is a file that exists", () => {
-  for (const declared of [btbBrandMarkPath, btbAdaptiveIconForegroundPath]) {
+  for (const declared of [btbBrandMarkPath, btbCompactMarkPath, btbAdaptiveIconForegroundPath, btbAdaptiveIconMonochromePath]) {
     assert.ok(
       existsSync(projectPath(declared)),
       `${declared} yok — marka sözleşmesi var olmayan bir dosyayı bildiriyor`

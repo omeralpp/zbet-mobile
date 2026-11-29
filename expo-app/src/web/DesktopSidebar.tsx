@@ -4,8 +4,8 @@ import { Link, usePathname } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLiveMatchCount } from "@/src/api/use-live-match-count";
 import { runtimeConfig } from "@/src/config/runtime";
-import { tabPresentation } from "@/src/navigation/BottomTabBar";
-import { btbBrandMark } from "@/src/theme/brand-mark";
+import { TabGlyph } from "@/src/navigation/TabGlyph";
+import { btbCompactMark } from "@/src/theme/brand-mark";
 import {
   applyThemeMode,
   colors,
@@ -57,7 +57,7 @@ export function DesktopSidebar({ expanded, onOpenPalette, onOpenHelp, onToggleEx
       style={[styles.sidebar, expanded ? styles.expanded : styles.rail]}
     >
       <View style={[styles.brand, !expanded && styles.brandRail]}>
-        <Image accessibilityIgnoresInvertColors source={btbBrandMark} style={styles.mark} />
+        <Image accessibilityIgnoresInvertColors accessible={!expanded} accessibilityLabel={expanded ? undefined : "BTB"} aria-hidden={expanded} source={btbCompactMark} style={styles.mark} />
         {expanded ? (
           <View>
             <Text style={styles.brandTitle}>BTB</Text>
@@ -107,7 +107,6 @@ export function DesktopSidebar({ expanded, onOpenPalette, onOpenHelp, onToggleEx
       <View style={styles.items}>
         {desktopDestinations.map((destination) => {
           const selected = active === destination.route;
-          const presentation = tabPresentation[destination.route];
           const color = selected ? semantic.positive : colors.textMuted;
           const focused = focusedRoute === destination.route;
           const hovered = hoveredRoute === destination.route;
@@ -135,12 +134,7 @@ export function DesktopSidebar({ expanded, onOpenPalette, onOpenHelp, onToggleEx
                 {({ hovered }) => (
                   <>
                     {selected ? <View style={styles.selectedBar} /> : null}
-                    <MaterialCommunityIcons
-                      color={color}
-                      accessible={false}
-                      name={selected ? presentation!.activeIcon : presentation!.icon}
-                      size={iconSizes.navigation}
-                    />
+                    <TabGlyph color={color} route={destination.route} selected={selected} size={iconSizes.navigation} />
                     {expanded ? (
                       <>
                         <Text style={[styles.itemLabel, selected && styles.itemLabelSelected]}>

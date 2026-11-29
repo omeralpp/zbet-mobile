@@ -59,6 +59,7 @@ export function DailyCouponsOverview({ active, now }: { active: boolean; now: nu
       <SectionHeader
         actionLabel="Kupon geçmişi"
         caption={caption}
+        icon="ticket"
         onAction={() => router.push({ pathname: "/super", params: { view: "COUPONS" } } as never)}
         title="Günlük kuponlar"
       />

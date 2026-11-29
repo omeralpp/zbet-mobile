@@ -87,7 +87,7 @@ test("a light card stays lighter than the page it sits on", () => {
   );
 });
 
-test("the light material keeps both edges readable on the warm ground", () => {
+test("the light material keeps both edges readable on the page background", () => {
   assert.ok(
     keepsCardEdgeReadable(
       resolveSurfaceGradient("light"),

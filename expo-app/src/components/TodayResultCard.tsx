@@ -1,7 +1,8 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { JinxAvatar } from "@/src/mascot/JinxAvatar";
 import { rebuildCohortsReportQuery } from "@/src/api/queries";
 import { useJinxPreferences } from "@/src/mascot/JinxPreferencesProvider";
 import { jinxWeekQuip } from "@/src/mascot/jinx-week";
@@ -11,7 +12,6 @@ import { ChangeEmphasis } from "./ChangeEmphasis";
 import { toneColor } from "./DecisionTicket";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 
-const orb = require("../../assets/mascot/candidates/jinx-a-open.png");
 const accountingNote = "Öneri başına ilk oranla 1 birim üzerinden hesaplanır.";
 
 /**
@@ -73,7 +73,7 @@ export function TodayResultCard({ variant = "row" }: { variant?: "row" | "tile" 
         onPress={() => router.push("/super" as never)}
         style={({ pressed, hovered }) => [styles.card, hovered && styles.hover, pressed && styles.pressed]}
       >
-        {jinx ? <Image accessible={false} resizeMode="contain" source={orb} style={roomy ? styles.orb : styles.orbNarrow} /> : null}
+        {jinx ? <JinxAvatar size={roomy ? 46 : 38} style={styles.orb} /> : null}
         <View style={styles.copy}>
           {/* The figure sits beside the heading, so the outcome line below
               gets the card's full width and reads on one line. */}
@@ -150,8 +150,7 @@ const styles = StyleSheet.create({
   },
   hover: { backgroundColor: colors.surfaceStrong },
   pressed: { opacity: 0.9, transform: [{ scale: 0.985 }] },
-  orb: { width: 46, height: 46, alignSelf: "flex-start" },
-  orbNarrow: { width: 38, height: 38, alignSelf: "flex-start" },
+  orb: { alignSelf: "flex-start" },
   copy: { flex: 1, minWidth: 0, gap: 6 },
   head: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   headText: { flex: 1, minWidth: 0, gap: 4 },
@@ -159,7 +158,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
   legend: { ...typeScale.label, color: colors.textMuted, letterSpacing: 0 },
-  eyebrow: { ...typeScale.eyebrow, color: colors.gold },
+  eyebrow: { ...typeScale.eyebrow, color: semantic.intelligence },
   title: { ...typeScale.body, color: colors.text, fontWeight: "700" },
   message: { ...typeScale.bodyCompact, color: colors.textMuted },
   bar: {

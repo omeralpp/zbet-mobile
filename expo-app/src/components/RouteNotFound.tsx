@@ -1,9 +1,8 @@
 import { useRouter } from "expo-router";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { JinxAvatar } from "@/src/mascot/JinxAvatar";
 import { colors, interaction, radii, spacing, typeScale } from "@/src/theme/theme";
 import { SurfaceMaterial } from "./SurfaceMaterial";
-
-const jinx = require("../../assets/mascot/candidates/jinx-a-open.png");
 
 /**
  * The v40 board's "Ekran bulunamadı" state: an unknown route, or a notification
@@ -14,7 +13,7 @@ export function RouteNotFound() {
   return (
     <View accessibilityRole="alert" style={styles.card}>
       <SurfaceMaterial radius={20} />
-      <Image accessible={false} resizeMode="contain" source={jinx} style={styles.jinx} />
+      <JinxAvatar size={72} style={styles.jinx} />
       <Text style={styles.eyebrow}>BTB MOBILE</Text>
       <Text accessibilityRole="header" style={styles.title}>Ekran bulunamadı</Text>
       <Text style={styles.message}>Bu ekran mevcut değil veya bildirim bağlantısı artık geçerli değil.</Text>
@@ -41,7 +40,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSoft
   },
-  jinx: { width: 72, height: 72, transform: [{ rotate: "12deg" }] },
+  jinx: { transform: [{ rotate: "12deg" }] },
   eyebrow: { color: colors.textMuted, ...typeScale.eyebrow },
   title: { color: colors.text, ...typeScale.moduleTitle, fontSize: 22, lineHeight: 28, textAlign: "center" },
   message: { color: colors.textMuted, ...typeScale.body, textAlign: "center", maxWidth: 360 },

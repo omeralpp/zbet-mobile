@@ -27,7 +27,7 @@ final class BtbWidgetTheme {
     }
 
     /**
-     * The app's v40 tokens (src/theme/experience-palette.ts) so a widget reads
+     * The app palette (src/theme/experience-palette.ts) so a widget reads
      * as part of BTB in both themes: ink, muted ink, gold, the soft track,
      * the accent and loss colours, the analytical blue and the ink on accent.
      */
@@ -77,15 +77,15 @@ final class BtbWidgetTheme {
                     R.drawable.btb_widget_background,
                     R.drawable.btb_widget_secondary_button,
                     R.drawable.btb_widget_primary_button,
-                    Color.rgb(247, 245, 236),
-                    Color.rgb(182, 202, 212),
-                    Color.rgb(182, 202, 212),
+                    Color.rgb(237, 247, 255),
+                    Color.rgb(180, 202, 218),
+                    Color.rgb(180, 202, 218),
                     Color.rgb(255, 200, 69),
-                    Color.rgb(23, 53, 72),
-                    Color.rgb(61, 220, 151),
+                    Color.rgb(25, 57, 79),
+                    Color.rgb(74, 222, 128),
                     Color.rgb(255, 92, 112),
-                    Color.rgb(98, 176, 255),
-                    Color.rgb(4, 40, 26));
+                    Color.rgb(98, 184, 255),
+                    Color.rgb(9, 43, 36));
         }
 
         static Palette light() {
@@ -93,14 +93,14 @@ final class BtbWidgetTheme {
                     R.drawable.btb_widget_background_light,
                     R.drawable.btb_widget_secondary_button_light,
                     R.drawable.btb_widget_primary_button_light,
-                    Color.rgb(18, 42, 51),
-                    Color.rgb(69, 92, 99),
-                    Color.rgb(69, 92, 99),
+                    Color.rgb(11, 32, 52),
+                    Color.rgb(62, 88, 107),
+                    Color.rgb(62, 88, 107),
                     Color.rgb(122, 84, 10),
-                    Color.rgb(229, 239, 234),
-                    Color.rgb(11, 106, 75),
+                    Color.rgb(227, 239, 248),
+                    Color.rgb(13, 119, 67),
                     Color.rgb(190, 40, 67),
-                    Color.rgb(28, 93, 166),
+                    Color.rgb(24, 90, 148),
                     Color.rgb(255, 255, 255));
         }
     }

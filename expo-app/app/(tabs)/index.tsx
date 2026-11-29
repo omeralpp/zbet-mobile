@@ -121,12 +121,12 @@ export default function DashboardScreen() {
   const next = nextKickoff(snapshots.data ?? (dashboard?.featuredMatchMode === "UPCOMING" ? dashboard.featuredMatches : []), now);
   const greeting = timeOfDayGreeting(clock);
   const story = overviewStoryLine({ liveCount, next, now });
-  const featuredTitle = showLiveSelections ? "Canlı BTB seçimleri" : {
-    SELECTED_LIVE: "Öne çıkan canlı maçlar",
-    PRESSURE_LIVE: "Takipteki canlı maçlar",
-    UPCOMING: "Sıradaki maçlar",
-    EMPTY: "Maç görünümü"
-  }[featuredMode];
+  const featuredSection = ({
+    SELECTED_LIVE: { title: "Öne çıkan canlı maçlar", icon: "live" },
+    PRESSURE_LIVE: { title: "Takipteki canlı maçlar", icon: "live" },
+    UPCOMING: { title: "Sıradaki maçlar", icon: "clock" },
+    EMPTY: { title: "Maç görünümü", icon: "sections" }
+  } as const)[featuredMode];
   const starThreshold = starMetricLabel(liveStarFilter);
   const featuredCaption = showLiveSelections ? `${starThreshold} · güncel oranı bulunan son seçimler` :
     dashboard?.featuredMatchMode === "UPCOMING"
@@ -214,6 +214,7 @@ export default function DashboardScreen() {
         <SectionHeader
           actionLabel="Tüm kararlar"
           caption="En yeni kararlar"
+          icon="star"
           onAction={() => router.push("/super" as never)}
           title="Son Super kararları"
         />
@@ -228,9 +229,10 @@ export default function DashboardScreen() {
         <SectionHeader
           actionLabel={showLiveSelections ? "Seçimleri gör" : featuredMode === "UPCOMING" ? "Fikstürü gör" : "Maçları gör"}
           caption={featuredCaption}
+          icon={showLiveSelections ? "live" : featuredSection.icon}
           onAction={() => router.push(showLiveSelections ? {pathname:"/live",params:{scope:"STAR",decision:liveStarFilter}} as never :
             {pathname:"/live",params:{scope:featuredMode === "UPCOMING" ? "FIXTURE" : "LIVE"}} as never)}
-          title={featuredTitle}
+          title={showLiveSelections ? "Canlı BTB seçimleri" : featuredSection.title}
         />
         {!featuredMatches.length ? (
           <View accessibilityLiveRegion="polite" style={[styles.selectionState, wideWeb && styles.selectionStateRow]}>
@@ -280,6 +282,7 @@ export default function DashboardScreen() {
         <SectionHeader
           actionLabel="Programlar"
           caption="Güncel Spor Toto programı"
+          icon="calendar"
           onAction={() => router.push("/toto" as never)}
           title="Spor Toto"
         />

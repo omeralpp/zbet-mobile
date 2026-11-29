@@ -27,7 +27,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { isAtLeast, resolveBreakpoint, wideContentMaxWidth } from "@/src/layout/breakpoints";
-import { btbBrandMark } from "@/src/theme/brand-mark";
+import { btbCompactMark } from "@/src/theme/brand-mark";
 import { RefreshDataButton } from "@/src/web/RefreshDataButton";
 import {
   edgeSwipe,
@@ -89,7 +89,7 @@ type ScreenProps = PropsWithChildren<{
 function BrandBar() {
   return (
     <View style={styles.brandBar}>
-      <Image accessibilityIgnoresInvertColors source={btbBrandMark} style={styles.brandMark} />
+      <Image accessibilityIgnoresInvertColors accessible={false} aria-hidden source={btbCompactMark} style={styles.brandMark} />
       <Text accessibilityRole="header" style={styles.brandName}>BTB</Text>
       <View style={styles.flex} />
       <RefreshDataButton variant="icon" />

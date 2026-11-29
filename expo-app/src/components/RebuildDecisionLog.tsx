@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { rebuildCohortsReportQuery, rebuildReportWindowQuery } from "@/src/api/queries";
 import { useLastVerifiedReport } from "@/src/api/use-last-verified-report";
 import { useReportDays } from "@/src/api/use-report-days";
@@ -28,7 +28,9 @@ import {
   filterLog,
   finalScoreText,
   fixtureLine,
+  indexLogSearch,
   istanbulDay,
+  logSearchWords,
   logSummary,
   namesUnverified,
   needsWindow,
@@ -36,6 +38,7 @@ import {
   periodRecords,
   publishedParts,
   resolvePeriod,
+  searchLog,
   sharedCohort,
   shiftDay,
   sortLog,
@@ -313,6 +316,8 @@ function Tile({ value, label, color, children }: { value?: string; label: string
 export function RebuildDecisionLog() {
   const breakpoint = useBreakpoint();
   const wide = Platform.OS === "web" && isAtLeast(breakpoint, "wide");
+  const { fontScale } = useWindowDimensions();
+  const scrollToolbar = fontScale >= 1.5;
   const openDecision = useOpenDecision();
   const { filter: starFilter, setFilter: setStarFilter } = useSuperStarFilter();
   const { density } = useListDensity();
@@ -323,6 +328,9 @@ export function RebuildDecisionLog() {
   const [periodOpen, setPeriodOpen] = useState(false);
   const [tableSort, setTableSort] = useState<LogSort>(defaultLogSort);
   const [refreshing, setRefreshing] = useState(false);
+  const [search, setSearch] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const searchInput = useRef<TextInput>(null);
   const [openedAt] = useState(() => Date.now());
   const daily = useQuery(rebuildCohortsReportQuery);
   // The backend's clock decides the Istanbul day (its periods use it); the
@@ -367,15 +375,27 @@ export function RebuildDecisionLog() {
   const labels = useMemo(() => cohortLabels(full), [full]);
   const minStars = starFilterMinRating(starFilter);
   const records = useMemo<RebuildLogRecord[]>(() => (full && available ? periodRecords(full, available) : []), [available, full]);
+  const searchIndex = useMemo(() => indexLogSearch(records), [records]);
+  const scopedRecords = useMemo(() => {
+    const words = logSearchWords(search);
+    return words.length ? searchLog(searchIndex, words) : records;
+  }, [records, search, searchIndex]);
+  const searching = scopedRecords !== records;
+  const starRecords = useMemo(() => filterLog(scopedRecords, { minStars, pendingOnly: false }), [minStars, scopedRecords]);
+  const pendingRecords = useMemo(() => ({
+    ALL: filterLog(scopedRecords, { minStars: null, pendingOnly: true }),
+    STAR: filterLog(starRecords, { minStars: null, pendingOnly: true })
+  }), [scopedRecords, starRecords]);
   const counts = {
-    all: records.length,
-    star: filterLog(records, { minStars, pendingOnly: false }).length,
-    pending: filterLog(records, { minStars: tab === "STAR" ? minStars : null, pendingOnly: true }).length
+    all: scopedRecords.length,
+    star: starRecords.length,
+    pending: pendingRecords[tab].length
   };
-  const visible = sortLog(
-    filterLog(records, { minStars: tab === "STAR" ? minStars : null, pendingOnly }),
-    tableSort
-  );
+  const lists = useMemo(() => ({
+    ALL: sortLog(pendingOnly ? pendingRecords.ALL : scopedRecords, tableSort),
+    STAR: sortLog(pendingOnly ? pendingRecords.STAR : starRecords, tableSort)
+  }), [pendingOnly, pendingRecords, scopedRecords, starRecords, tableSort]);
+  const visible = lists[tab];
   // One cohort for every listed record is named once in the scope line.
   const cohort = sharedCohort(records, labels);
   const updated = full ? publishedParts(full.asOf).time : null;
@@ -386,6 +406,10 @@ export function RebuildDecisionLog() {
   };
   const changePeriod = (next: LogPeriodChoice) => {
     setChoice(next);
+  };
+  const clearSearch = () => {
+    setSearch("");
+    searchInput.current?.focus();
   };
 
   const filters = (
@@ -443,7 +467,7 @@ export function RebuildDecisionLog() {
   );
 
   const scopeText = available
-    ? [formatReportRange(available.from, available.through), `${visible.length} / ${records.length} karar`, tab === "STAR" ? starMetricLabel(starFilter) : null,
+    ? [formatReportRange(available.from, available.through), searching ? null : `${visible.length} / ${records.length} karar`, tab === "STAR" ? starMetricLabel(starFilter) : null,
       pendingOnly ? "bekliyor" : null, cohort ? `Sürüm ${cohort}` : null].filter(Boolean).join(" · ")
     : isLoading ? "Rapor yükleniyor" : isError || full?.availability === "UNAVAILABLE" ? "Rapor doğrulanamadı · kayıt sayısı bilinmiyor" : "Rapor bekleniyor";
   const periodControl = (
@@ -469,6 +493,42 @@ export function RebuildDecisionLog() {
     <View style={styles.scopeRow}>
       {periodControl}
       <Text style={styles.scopeText}>{scopeText}</Text>
+    </View>
+  );
+  const searchField = (
+    <View style={styles.searchGroup}>
+      <View style={[styles.searchField, searchFocused && styles.searchFieldFocused, searchFocused && Platform.OS === "web" && styles.searchFieldFocusedWeb]}>
+        <MaterialCommunityIcons accessible={false} color={colors.textMuted} name="magnify" size={iconSizes.inline} />
+        <TextInput
+          ref={searchInput}
+          accessibilityLabel="Karar günlüğünde takım veya lig ara"
+          accessibilityHint="Arama seçili dönemi ve filtreleri kullanır."
+          autoCapitalize="none"
+          autoCorrect={false}
+          onBlur={() => setSearchFocused(false)}
+          onChangeText={setSearch}
+          onFocus={() => { closeMenus(); setSearchFocused(true); }}
+          onKeyPress={(event) => {
+            if (event.nativeEvent.key === "Escape" && search) {
+              event.stopPropagation();
+              clearSearch();
+            }
+          }}
+          placeholder="Takım veya lig ara"
+          placeholderTextColor={colors.textMuted}
+          returnKeyType="search"
+          style={[styles.searchInput, Platform.OS === "web" && styles.searchInputWeb]}
+          value={search}
+        />
+        {search ? (
+          <Pressable accessibilityLabel="Karar aramasını temizle" accessibilityRole="button" onPress={clearSearch} style={styles.clearSearch}>
+            <MaterialCommunityIcons accessible={false} color={colors.blue} name="close" size={iconSizes.inline} />
+          </Pressable>
+        ) : null}
+      </View>
+      <Text accessibilityLiveRegion="polite" aria-live="polite" style={styles.scopeText}>
+        {searching ? `${visible.length} arama sonucu` : ""}
+      </Text>
     </View>
   );
   // A 7/30-day view says how many of its days it holds, and which failed.
@@ -517,17 +577,21 @@ export function RebuildDecisionLog() {
     <View style={styles.empty}>
       <EmptyState
         kind="NO_DECISION"
-        message={records.length === 0 ? "Başka bir dönem seçerek geçmiş kararları inceleyebilirsin." : "Filtreleri temizleyerek bu dönemin tüm kararlarını görebilirsin."}
-        title={records.length === 0 ? "Bu dönemde karar yok" : pendingOnly ? "Bu filtrede bekleyen karar yok" : "Bu yıldız aralığında karar yok"}
+        message={partial ? "Henüz alınmamış günlerde başka kararlar olabilir." : searching
+          ? "Takım veya lig adını değiştirerek ya da filtreleri genişleterek tekrar ara."
+          : records.length === 0 ? "Başka bir dönem seçerek geçmiş kararları inceleyebilirsin." : "Filtreleri temizleyerek bu dönemin tüm kararlarını görebilirsin."}
+        title={searching ? "Aramaya uyan karar yok" : records.length === 0 ? (partial ? "Yüklenen günlerde karar yok" : "Bu dönemde karar yok") : pendingOnly ? "Bu filtrede bekleyen karar yok" : "Bu yıldız aralığında karar yok"}
       />
-      {records.length > 0 ? (
+      {searching ? (
+        <Action onPress={clearSearch} title="Aramayı temizle" />
+      ) : records.length > 0 ? (
         <Action icon="chevron-right" onPress={() => { closeMenus(); setTab("ALL"); setPendingOnly(false); }} title="Tüm kararları göster" />
       ) : stepBack ? (
         <Action icon="chevron-right" onPress={() => { closeMenus(); changePeriod(choiceForDay(shiftDay(period.through, -1), today)); }} title={period.through === today ? "Dünün kararlarını göster" : "Önceki günü göster"} />
       ) : null}
     </View>
   );
-  const note = `${stale ? "Yenilenemedi, son doğrulanmış veri gösteriliyor. " : ""}${partial ? `Kısmi toplam: ${days.loaded} / ${days.total} gün. ` : ""}Karar başına 1 varsayımsal birim${updated ? ` · güncellendi ${updated}` : ""}.${pendingOnly ? " Özet tüm sonuçları, liste yalnızca bekleyenleri içerir." : ""}`;
+  const note = `${stale ? "Yenilenemedi, son doğrulanmış veri gösteriliyor. " : ""}${partial ? `Kısmi toplam: ${days.loaded} / ${days.total} gün. ` : ""}Karar başına 1 varsayımsal birim${updated ? ` · güncellendi ${updated}` : ""}.${searching || pendingOnly ? " Özet, seçili dönem ve yıldız kapsamındaki tüm sonuçları içerir." : ""}`;
   // The tiles above already hold the totals; the details card adds only the
   // star and market groups, their impact and the report notes.
   const details = (
@@ -554,6 +618,7 @@ export function RebuildDecisionLog() {
     return (
       <ScrollView
         contentContainerStyle={styles.wideContent}
+        keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl colors={[colors.gold]} onRefresh={() => { void refresh(); }} refreshing={refreshing} tintColor={colors.gold} />}
         style={styles.wideScroll}
       >
@@ -577,6 +642,7 @@ export function RebuildDecisionLog() {
           </Tile>
         </View>
         <Text style={styles.tableNote}>{note}</Text>
+        {searchField}
         {visible.length ? (
           <TutorialTarget id="super-first-card">
             <DecisionTable
@@ -598,13 +664,18 @@ export function RebuildDecisionLog() {
 
   // Phone: Tümü and the star page stay real sibling pages under one native
   // pager (the earlier owner decision), each its own list with its summary.
+  const phoneToolbar = (
+    <View style={styles.phoneHead}>
+      {scrollToolbar ? searchField : null}
+      {filters}
+      {scope}
+      {progress}
+      {scrollToolbar ? null : searchField}
+    </View>
+  );
   return (
     <View style={styles.phone}>
-      <View style={styles.phoneHead}>
-        {filters}
-        {scope}
-        {progress}
-      </View>
+      {scrollToolbar ? null : phoneToolbar}
       <LocalTabPager
         activeKey={tab}
         onSelect={(next) => {
@@ -613,7 +684,6 @@ export function RebuildDecisionLog() {
         }}
         renderPage={(page) => {
           const pageSummary = logSummary(available, page === "STAR" ? minStars : null);
-          const pageRecords = sortLog(filterLog(records, { minStars: page === "STAR" ? minStars : null, pendingOnly }), tableSort);
           const card = (item: RebuildLogRecord) => (
             <RebuildDecisionCard cohortLabel={cohort ? undefined : labels.get(item.decisionId)} day={multiDay} dense={usesCompactCards(density, false)} onPress={() => openDecision(item)} record={item} />
           );
@@ -624,13 +694,15 @@ export function RebuildDecisionLog() {
               ListFooterComponent={<View style={styles.footer}>{details}</View>}
               ListHeaderComponent={
                 <View style={styles.summaryHeader}>
+                  {scrollToolbar && page === tab ? phoneToolbar : null}
                   <SummaryCard scope={page === "STAR" ? starMetricLabel(starFilter) : null} summary={pageSummary} />
                   <Text style={styles.tableNote}>{note}</Text>
                 </View>
               }
               contentContainerStyle={styles.pageList}
-              data={pageRecords}
+              data={lists[page]}
               keyExtractor={(record) => record.decisionId}
+              keyboardShouldPersistTaps="handled"
               onScrollBeginDrag={closeMenus}
               refreshControl={<RefreshControl colors={[colors.gold]} onRefresh={() => { void refresh(); }} refreshing={refreshing} tintColor={colors.gold} />}
               renderItem={({ item, index }) =>
@@ -696,6 +768,14 @@ const styles = StyleSheet.create({
   scopeRow: { gap: spacing.sm, zIndex: 20 },
   scopeWide: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.md, flexShrink: 1, zIndex: 20 },
   scopeText: { flexShrink: 1, color: colors.textMuted, ...typeScale.meta },
+  searchGroup: { gap: spacing.xs },
+  searchField: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: interaction.minTouchTarget, paddingHorizontal: spacing.sm,
+    borderRadius: radii.md, borderWidth: 1, borderColor: colors.borderSoft, backgroundColor: colors.backgroundElevated },
+  searchFieldFocused: { borderColor: semantic.intelligence },
+  searchFieldFocusedWeb: { outlineColor: semantic.intelligence, outlineOffset: 1, outlineStyle: "solid", outlineWidth: 2 },
+  searchInput: { flex: 1, minWidth: 0, paddingVertical: spacing.sm, color: colors.text, ...typeScale.body },
+  searchInputWeb: { outlineWidth: 0 },
+  clearSearch: { alignItems: "center", justifyContent: "center", minWidth: interaction.minTouchTarget, minHeight: interaction.minTouchTarget },
   wideToolbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.lg, zIndex: 20 },
   summary: {
     flexDirection: "row",

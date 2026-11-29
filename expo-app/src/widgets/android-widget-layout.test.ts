@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { experiencePalettes } from "../theme/experience-palette";
 
 test("Performans widgetı yalnız RemoteViews uyumlu layout bileşenleri kullanır", async () => {
   const layoutPath = new URL(
@@ -30,4 +31,17 @@ test("iki Android widgetı ortak light dark tema resolverını kullanır", async
   assert.match(module, /AsyncFunction\("setTheme"\)/);
   assert.match(notification, /BtbWidgetTheme\.resolve/);
   assert.match(performance, /BtbWidgetTheme\.resolve/);
+});
+
+test("Android widget surfaces follow the current app palette", async () => {
+  const root = "../../modules/btb-widget/android/src/main/res/drawable/";
+  for (const mode of ["dark", "light"] as const) {
+    const palette = experiencePalettes[mode];
+    const suffix = mode === "light" ? "_light" : "";
+    const roles = { background: palette.surface, primary_button: palette.accent, secondary_button: palette.soft };
+    for (const [role, hex] of Object.entries(roles)) {
+      const xml = await readFile(new URL(`${root}btb_widget_${role}${suffix}.xml`, import.meta.url), "utf8");
+      assert.ok(xml.includes(`android:color="#FF${hex.slice(1)}"`), `${mode} ${role} ${hex}`);
+    }
+  }
 });

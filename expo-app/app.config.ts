@@ -2,7 +2,8 @@ import type { ExpoConfig, ConfigContext } from "expo/config";
 import {
   btbAdaptiveIconBackground,
   btbAdaptiveIconForegroundPath,
-  btbBrandMarkPath
+  btbAdaptiveIconMonochromePath,
+  btbCompactMarkPath
 } from "./src/theme/brand.ts";
 import {
   productionOAuthRedirectUri,
@@ -83,7 +84,7 @@ export default function resolveAppConfig({
   orientation: "portrait",
   userInterfaceStyle: "automatic",
   scheme: "btbmobile",
-  icon: btbBrandMarkPath,
+  icon: btbCompactMarkPath,
   plugins: [
     "expo-router",
     "expo-secure-store",
@@ -142,6 +143,7 @@ export default function resolveAppConfig({
     package: previewPackage,
     adaptiveIcon: {
       foregroundImage: btbAdaptiveIconForegroundPath,
+      monochromeImage: btbAdaptiveIconMonochromePath,
       backgroundColor: btbAdaptiveIconBackground
     },
     ...(googleServicesFile ? { googleServicesFile } : {}),
@@ -181,7 +183,7 @@ export default function resolveAppConfig({
   web: {
     bundler: "metro",
     output: "single",
-    favicon: btbBrandMarkPath,
+    favicon: btbCompactMarkPath,
     name: "BTB",
     shortName: "BTB",
     lang: "tr",

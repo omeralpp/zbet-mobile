@@ -28,6 +28,8 @@
  * roughly half as saturated, so it reads as metal rather than as a signal.
  */
 
+import { experiencePalettes } from "./experience-palette";
+
 export type ThemeName = "dark" | "light";
 
 /**
@@ -42,14 +44,14 @@ export type ThemeName = "dark" | "light";
  * flat fill was, and lift the top well past it.
  */
 export const surfaceGradients = {
-  dark: ["#173447", "#0F2331"],
-  light: ["#FFFEF9", "#FAFCF5"]
+  dark: [experiencePalettes.dark.cardLight, experiencePalettes.dark.cardShade],
+  light: [experiencePalettes.light.cardLight, experiencePalettes.light.cardShade]
 } as const satisfies Record<ThemeName, readonly [string, string]>;
 
 /** Page ground each material sits on, used to check edge readability. */
 export const pageBackgrounds = {
-  dark: "#050F18",
-  light: "#F3F0E7"
+  dark: experiencePalettes.dark.background,
+  light: experiencePalettes.light.background
 } as const satisfies Record<ThemeName, string>;
 
 /**

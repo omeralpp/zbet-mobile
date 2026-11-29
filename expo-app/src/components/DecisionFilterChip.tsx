@@ -28,6 +28,7 @@ import {
   type StarDecisionFilter,
   type SuperStarSort
 } from "@/src/utils/decision-filters";
+import { BtbIcon } from "./BtbIcon";
 import { decisionFilterMenuLayout } from "./decision-filter-menu";
 import { controlHeight, controlHitSlop, controlRadius, useFilterMenuKeyboard } from "./FilterControls";
 
@@ -176,7 +177,10 @@ export function DecisionFilterChip({
             contentContainerStyle={styles.menuContent}
             onContentSizeChange={(_, height) => setContentHeight(height + 2)}>
           {sortValue !== undefined && onSortChange ? (
-            <Text style={styles.sectionLabel}>Yıldız filtresi</Text>
+            <View style={styles.sectionHeading}>
+              <BtbIcon color={colors.textMuted} name="star" size={iconSizes.inline} />
+              <Text style={styles.sectionLabel}>Yıldız filtresi</Text>
+            </View>
           ) : null}
           <View accessibilityLabel="Yıldız filtresi" accessibilityRole="radiogroup">
             {starFilterOptions.map((option) => (
@@ -214,7 +218,10 @@ export function DecisionFilterChip({
           {sortValue !== undefined && onSortChange ? (
             <>
               <View style={styles.divider} />
-              <Text style={styles.sectionLabel}>Sıralama</Text>
+              <View style={styles.sectionHeading}>
+                <BtbIcon color={colors.textMuted} name="sort" size={iconSizes.inline} />
+                <Text style={styles.sectionLabel}>Sıralama</Text>
+              </View>
               <View accessibilityLabel="Sıralama" accessibilityRole="radiogroup">
                 {superStarSortOptions.map((option) => (
                   <Pressable
@@ -321,6 +328,12 @@ const styles = StyleSheet.create({
   sectionLabel: {
     color: colors.textSubtle,
     ...typeScale.eyebrow,
+    flexShrink: 1
+  },
+  sectionHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm
   },

@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { allMatchesQuery, matchInsightsQuery, matchesQuery } from "@/src/api/queries";
 import { usePublishedSelections } from "@/src/api/use-published-selections";
+import { BtbIcon } from "@/src/components/BtbIcon";
 import { DecisionFilterChip } from "@/src/components/DecisionFilterChip";
 import { FilterChip } from "@/src/components/FilterChip";
 import { SegmentedControl } from "@/src/components/FilterControls";
@@ -319,7 +320,7 @@ export default function LiveScreen() {
         router.setParams({ fixtures: undefined, ...(tab === "STAR" ? { decision: defaultLiveStarFilter } : {}) });
         if (Platform.OS === "web") requestAnimationFrame(() => document.getElementById(compactFilters ? "canli-filtre-dugmesi" : "canli-filtre-kapsam")?.focus());
       }} style={({ pressed }) => [styles.resetFilters, pressed && styles.segmentPressed]}>
-      <MaterialCommunityIcons accessible={false} color={colors.blue} name="filter-remove-outline" size={iconSizes.small} />
+      <BtbIcon color={colors.blue} name="reset" size={iconSizes.small} />
       <Text style={styles.resetFiltersText}>Sıfırla</Text>
     </Pressable>
   ) : null;
@@ -423,7 +424,7 @@ export default function LiveScreen() {
             ]}
           >
             {!hasSearch && width >= 270 * Math.max(1, fontScale) ? (
-              <MaterialCommunityIcons accessible={false} name="tune-variant" color={colors.blue} size={iconSizes.inline} />
+              <BtbIcon color={colors.blue} name="filters" size={iconSizes.inline} />
             ) : null}
             <Text style={styles.filtersToggleText}>Filtreler</Text>
             {extraFilterCount ? <Text aria-hidden style={styles.filtersCount}>{extraFilterCount}</Text> : null}

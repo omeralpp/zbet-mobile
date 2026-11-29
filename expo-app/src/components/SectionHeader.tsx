@@ -1,10 +1,12 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
+import { BtbIcon, type BtbIconName } from "./BtbIcon";
 
 type SectionHeaderProps = {
   title: string;
+  icon?: BtbIconName;
   caption?: string;
   actionLabel?: string;
   onAction?: () => void;
@@ -12,15 +14,21 @@ type SectionHeaderProps = {
 
 export function SectionHeader({
   title,
+  icon,
   caption,
   actionLabel,
   onAction
 }: SectionHeaderProps) {
   const [focused, setFocused] = useState(false);
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / Math.max(1, fontScale) < 225;
   return (
-    <View style={styles.container}>
-      <View style={styles.copy}>
-        <Text accessibilityRole="header" aria-level={2} style={styles.title}>{title}</Text>
+    <View style={[styles.container, stacked && styles.stacked]}>
+      <View style={stacked ? undefined : styles.copy}>
+        <View style={styles.titleRow}>
+          {icon ? <BtbIcon color={icon === "live" ? semantic.live : semantic.intelligence} name={icon} size={iconSizes.control} /> : null}
+          <Text accessibilityRole="header" aria-level={2} style={styles.title}>{title}</Text>
+        </View>
         {caption ? <Text style={styles.caption}>{caption}</Text> : null}
       </View>
       {actionLabel && onAction ? (
@@ -55,10 +63,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md
   },
   copy: {
-    flex: 1
+    flex: 1,
+    minWidth: 0
   },
+  stacked: { flexDirection: "column", alignItems: "flex-start", gap: spacing.sm },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   title: {
     color: colors.text,
+    flexShrink: 1,
     ...typeScale.moduleTitle
   },
   caption: {
@@ -68,6 +80,7 @@ const styles = StyleSheet.create({
   },
   action: {
     color: colors.blue,
+    flexShrink: 1,
     ...typeScale.bodyCompact,
     fontWeight: "700"
   },
@@ -79,6 +92,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.round,
     justifyContent: "center",
     minHeight: interaction.minTouchTarget,
+    maxWidth: "100%",
     flexDirection: "row",
     gap: 2,
     paddingHorizontal: spacing.md

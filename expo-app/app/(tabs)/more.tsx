@@ -4,7 +4,6 @@ import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import {
   Alert,
-  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -19,6 +18,7 @@ import { runtimeConfig } from "@/src/config/runtime";
 import { designLabAvailable } from "@/src/design-lab/jinx-motion";
 import { useListDensity } from "@/src/preferences/ListDensityProvider";
 import { useJinxPreferences } from "@/src/mascot/JinxPreferencesProvider";
+import { JinxAvatar } from "@/src/mascot/JinxAvatar";
 import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 import { getCollapsedModules, hydrateModuleCollapse, resetModuleCollapse, restoreModuleCollapse } from "@/src/layout/module-collapse-store";
 import { getModuleOrder, hydrateModuleLayouts, isModuleOrderCustomized, resetModuleOrder, restoreModuleOrder } from "@/src/layout/module-layout-store";
@@ -65,7 +65,6 @@ type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
 // The browser build (app.surklase.com) has no push or OS settings.
 const isWeb = Platform.OS === "web";
-const jinxFace = require("../../assets/mascot/candidates/jinx-a-open.png");
 const jinxModes = [
   { id: "LIVE", label: "Canlı" },
   { id: "CALM", label: "Sakin" },
@@ -485,13 +484,13 @@ export default function MoreScreen() {
             />
             <View style={styles.jinxPreference}>
               <View style={styles.jinxHead}>
-                <Image accessible={false} resizeMode="contain" source={jinxFace} style={styles.jinxAvatar} />
+                <JinxAvatar size={40} />
                 <View style={styles.rowCopy}>
                   <Text accessibilityRole="header" aria-level={3} style={styles.rowTitle}>Jinx hareketi</Text>
                   <Text style={styles.rowDetail}>Canlı mod futbol sahneleri oynatır. Sakin mod hareketi azaltır.</Text>
                 </View>
               </View>
-              <SegmentedControl fill roomy label="Jinx hareketi" onChange={jinx.setMode} options={jinxModes} value={jinx.mode} />
+              <SegmentedControl fill roomy wrap label="Jinx hareketi" onChange={jinx.setMode} options={jinxModes} value={jinx.mode} />
               {systemReducedMotion ? <Text style={styles.rowDetail}>Sistemde hareket azaltma açık. Dekoratif hareketler kapalı.</Text> : null}
               {jinx.saveFailed ? <Text accessibilityLiveRegion="polite" style={styles.rowDetail}>Tercih bu oturumda uygulanıyor, cihazda kaydedilemedi.</Text> : null}
             </View>
@@ -640,7 +639,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border
   },
   jinxHead: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  jinxAvatar: { width: 40, height: 40 },
   sectionTitle: {
     color: colors.text,
     ...typeScale.identity,

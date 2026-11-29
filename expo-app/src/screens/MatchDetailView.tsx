@@ -28,6 +28,7 @@ import { pressureSide } from "@/src/components/MatchCard";
 import { PitchMarkings } from "@/src/components/PitchMarkings";
 import { RebuildDecisionModule, RebuildJinxCard, useRebuildClock } from "@/src/components/RebuildEvidencePanel";
 import { BilyonerButton } from "@/src/components/BilyonerButton";
+import { BtbIcon, type BtbIconName } from "@/src/components/BtbIcon";
 import { ResultPill, toneColor } from "@/src/components/DecisionTicket";
 import { currentRebuild } from "@/src/utils/rebuild-current";
 import { rebuildHero } from "@/src/utils/rebuild-hero";
@@ -105,14 +106,16 @@ import { latestIntervalReading, observedHalfTimeScore } from "@/src/utils/rebuil
  * Evidence shortcuts use the module order. Maçın yolu is always the first
  * shortcut because its card sits above the reorderable evidence list.
  */
-const evidenceChips: { id: LiveDetailModuleId; label: string }[] = [
-  { id: "pressure", label: "Baskı" },
-  { id: "decision", label: "Karar" },
-  { id: "teamForm", label: "Form" },
-  { id: "odds", label: "Piyasa" },
-  { id: "statistics", label: "Saha" },
-  { id: "scoreDistribution", label: "Benzer maçlar" },
-  { id: "standings", label: "Lig" }
+type EvidenceShortcut = { id: LiveDetailModuleId; label: string; icon: BtbIconName };
+
+const evidenceChips: EvidenceShortcut[] = [
+  { id: "pressure", label: "Baskı", icon: "pressure" },
+  { id: "decision", label: "Karar", icon: "star" },
+  { id: "teamForm", label: "Form", icon: "form" },
+  { id: "odds", label: "Piyasa", icon: "trend" },
+  { id: "statistics", label: "Saha", icon: "statistics" },
+  { id: "scoreDistribution", label: "Benzer maçlar", icon: "similar" },
+  { id: "standings", label: "Lig", icon: "standings" }
 ];
 
 /** Stable empty market list, so the memoized market chart skips clock ticks. */
@@ -666,8 +669,14 @@ export function MatchDetailView({
   });
   // The same shortcuts stay within reach in the pinned bar once the hero has
   // scrolled away, with Maçın yolu first as the way back up (NXT-OBS-250).
-  const pinnedChips: { id: LiveDetailModuleId; label: string }[] = [{ id: "matchPath", label: "Maçın yolu" }, ...visibleChips];
-  const chipButton = (chip: { id: LiveDetailModuleId; label: string }, pinned: boolean) => pinned ? (
+  const pinnedChips: EvidenceShortcut[] = [{ id: "matchPath", label: "Maçın yolu", icon: "timeline" }, ...visibleChips];
+  const chipContent = (chip: EvidenceShortcut) => (
+    <>
+      <BtbIcon color={semantic.intelligence} name={chip.icon} size={iconSizes.inline} />
+      <Text style={styles.chipText}>{chip.label}</Text>
+    </>
+  );
+  const chipButton = (chip: EvidenceShortcut, pinned: boolean) => pinned ? (
     // The pinned chip is drawn 32 pt tall inside a 44 pt target on every surface.
     <Pressable
       accessibilityLabel={`${chip.label} bölümüne git`}
@@ -679,7 +688,7 @@ export function MatchDetailView({
     >
       {({ pressed, hovered }) => (
         <View style={[styles.chip, styles.chipPinned, hovered && styles.chipHover, pressed && styles.chipPressed]}>
-          <Text style={styles.chipText}>{chip.label}</Text>
+          {chipContent(chip)}
         </View>
       )}
     </Pressable>
@@ -695,8 +704,7 @@ export function MatchDetailView({
       }}
       style={({ pressed, hovered }) => [styles.chip, hovered && styles.chipHover, pressed && styles.chipPressed]}
     >
-      <Text style={styles.chipText}>{chip.label}</Text>
-      <MaterialCommunityIcons accessible={false} color={colors.textMuted} name="arrow-down" size={iconSizes.micro} />
+      {chipContent(chip)}
     </Pressable>
   );
   const sameSet = (left: readonly string[], right: readonly string[]) =>
@@ -918,11 +926,14 @@ export function MatchDetailView({
       </View>
 
       <View style={styles.sectionShortcuts} role={Platform.OS === "web" ? "navigation" : undefined} aria-label="Maç bölümleri">
-        {showAllShortcuts ? <Text accessibilityRole="header" aria-level={2} style={styles.evidenceTitle}>Bölümlere git</Text> : (
+        {showAllShortcuts ? <View style={styles.sectionsHeading}>
+          <BtbIcon color={semantic.intelligence} name="sections" size={iconSizes.control} />
+          <Text accessibilityRole="header" aria-level={2} style={styles.evidenceTitle}>Bölümlere git</Text>
+        </View> : (
           <Pressable accessibilityRole="button" accessibilityLabel="Bölümlere git" aria-expanded={sectionsOpen}
             aria-controls={sectionsOpen ? sectionId : undefined} accessibilityState={{ expanded: sectionsOpen }}
             onPress={() => setSectionsOpen(!sectionsOpen)} style={({ pressed, hovered }) => [styles.sectionsToggle, hovered && styles.chipHover, pressed && styles.chipPressed]}>
-            <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="format-list-bulleted" size={iconSizes.control} />
+            <BtbIcon color={semantic.intelligence} name="sections" size={iconSizes.control} />
             <Text style={styles.sectionsLabel}>Bölümlere git</Text>
             <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name={sectionsOpen ? "chevron-up" : "chevron-down"} size={iconSizes.control} />
           </Pressable>
@@ -1164,6 +1175,7 @@ const styles = StyleSheet.create({
   evidenceTitle: { color: colors.text, ...typeScale.identity, fontWeight: "700", fontSize: 17, lineHeight: 22 },
   resetText: { color: semantic.intelligence, ...typeScale.bodyCompact, fontWeight: "700" },
   sectionShortcuts: { gap: spacing.sm, marginVertical: spacing.md },
+  sectionsHeading: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   sectionsToggle: { minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.sm,
     paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.surface },
   sectionsLabel: { ...typeScale.bodyCompact, color: colors.text, fontWeight: "700", flex: 1, minWidth: 0 },
@@ -1181,7 +1193,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface
   },
   // Pinned under the header: one short row that scrolls sideways.
-  chipPinned: { minHeight: 32, paddingHorizontal: 12, gap: 0 },
+  chipPinned: { minHeight: 32, paddingHorizontal: 12, gap: spacing.xs },
   pinnedChipTarget: { minHeight: interaction.minTouchTarget, justifyContent: "center" },
   pinnedChipScroll: { marginHorizontal: -spacing.lg },
   pinnedChipRow: { gap: spacing.sm, paddingHorizontal: spacing.lg },

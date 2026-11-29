@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Image, Platform, StyleSheet, Text, View } from "react-native";
-import { btbBrandMark } from "@/src/theme/brand-mark";
+import { btbCompactMark } from "@/src/theme/brand-mark";
 import { colors, radii, textFont } from "@/src/theme/theme";
 import { teamInitials } from "@/src/utils/rebuild-log";
 import {
@@ -84,7 +84,7 @@ function TeamLogoImage({ size, name, url }: TeamLogoProps & { url: string | null
       <View accessibilityElementsHidden style={frame}>
         <Image
           resizeMode="contain"
-          source={btbBrandMark}
+          source={btbCompactMark}
           style={styles.fallback}
         />
       </View>

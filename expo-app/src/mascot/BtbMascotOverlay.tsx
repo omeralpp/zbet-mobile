@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "expo-router";
 import { AppState, Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLiveMatchCount } from "@/src/api/use-live-match-count";
-import { breakpointMinWidths } from "@/src/layout/breakpoints";
 import { colors, iconSizes, numericFont, radii, semantic, shadows, themeMode, typeScale, textFont } from "@/src/theme/theme";
 import { useTutorial } from "@/src/tutorial/TutorialProvider";
 import { jinxSleepDelayMs } from "./idle-behavior";
@@ -17,7 +16,7 @@ import { discoveryHintBody } from "./feature-discovery";
 import { useDiscovery } from "./DiscoveryProvider";
 import { useJinxMotion } from "./use-jinx-motion";
 import { useJinxDailyQuip } from "./use-jinx-daily-quip";
-import { jinxGreeting } from "./jinx-greeting";
+import { fitsJinxGreeting, jinxGreeting } from "./jinx-greeting";
 import { JinxAnimator } from "./JinxAnimator";
 import { useReducedMotionPreference } from "@/src/theme/use-reduced-motion";
 
@@ -34,8 +33,6 @@ type MenuItem = {
   /** The tab this item opens; marks the item when that tab is showing. */
   path?: string;
   badge?: number;
-  /** The daily comment wears the gold of its bubble. */
-  gold?: boolean;
 };
 
 const storageKey = "btb-mobile-next-bibi-position-v3";
@@ -156,8 +153,7 @@ export function BtbMascotOverlay() {
   const presence = bibiPresence(pathname);
   const { state: character, dispatch, finish, preferences, reduceMotion } = useJinxMotion({ matchKey: "navigation:" + pathname, revision: "navigation" }, true);
   const ambient = allowsAmbientBibi(presence) && !preferences.hidden && !preferences.denseSurface;
-  // The live count already has a place in the narrow match toolbar.
-  const greetingFits = pathname !== "/live" || width >= breakpointMinWidths.medium * Math.max(1, fontScale);
+  const greetingFits = fitsJinxGreeting(pathname, width, fontScale);
   const considerDiscovery = discovery.consider;
   const dismissDiscovery = discovery.dismissActiveHint;
   useEffect(() => dismissDiscovery(), [dismissDiscovery, pathname]);
@@ -291,8 +287,8 @@ export function BtbMascotOverlay() {
     return () => clearTimeout(timer);
   }, [moodBubble]);
   useEffect(() => {
-    if (showGreeting && ambient && appActive && preferences.ready) dispatch({ type: "scene", scene: "greeting" });
-  }, [ambient, appActive, dispatch, preferences.ready, showGreeting]);
+    if (showGreeting && greetingFits && ambient && appActive && preferences.ready) dispatch({ type: "scene", scene: "greeting" });
+  }, [ambient, appActive, dispatch, greetingFits, preferences.ready, showGreeting]);
 
   useEffect(() => {
     AsyncStorage.getItem(storageKey)
@@ -423,7 +419,7 @@ export function BtbMascotOverlay() {
       { key: "super", icon: "star-outline", label: "Super", path: "/super", onPress: () => router.replace("/super") },
       { key: "toto", icon: "ticket-outline", label: "Toto", path: "/toto", onPress: () => router.replace("/toto") },
       // Replays the daily comment on demand; the presentation effect does the rest.
-      { key: "daily", icon: "message-text-outline", label: "Günlük yorum", gold: true, onPress: () => setMoodBubble(true) }
+      { key: "daily", icon: "message-text-outline", label: "Günlük yorum", onPress: () => setMoodBubble(true) }
     ],
     [liveCount, router]
   );
@@ -656,7 +652,8 @@ export function BtbMascotOverlay() {
           >
             {menuItems.map((item) => {
               const current = item.path !== undefined && pathname === item.path;
-              const ink = item.gold ? colors.gold : current ? colors.actionFill : colors.text;
+              const daily = item.key === "daily";
+              const ink = daily ? semantic.intelligence : current ? colors.actionFill : colors.text;
               return (
                 <Pressable
                   accessibilityRole="button"
@@ -671,7 +668,7 @@ export function BtbMascotOverlay() {
                     styles.menuItem,
                     menuRight && styles.menuItemRight,
                     current && styles.menuItemCurrent,
-                    item.gold && styles.menuItemGold,
+                    daily && styles.menuItemDaily,
                     pressed && styles.menuItemPressed
                   ]}
                 >
@@ -744,7 +741,7 @@ const styles = StyleSheet.create({
   },
   moodBubble: { minHeight: 92 },
   moodHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
-  moodEyebrow: { ...typeScale.eyebrow, color: colors.gold },
+  moodEyebrow: { ...typeScale.eyebrow, color: semantic.intelligence },
   moodBody: { ...textFont("400"), color: colors.textMuted, fontSize: 14, lineHeight: 20, marginTop: 4 },
   greetingLane: { position: "absolute", top: 10, width: 220 },
   greetingLaneLeft: { left: mascotSize + 8, alignItems: "flex-start" },
@@ -848,7 +845,7 @@ const styles = StyleSheet.create({
   },
   menuItemRight: { flexDirection: "row" },
   menuItemCurrent: { backgroundColor: colors.greenSoft, borderColor: colors.actionFill },
-  menuItemGold: { backgroundColor: colors.goldSoft, borderColor: colors.gold },
+  menuItemDaily: { backgroundColor: semantic.intelligenceSoft, borderColor: semantic.intelligence },
   menuItemPressed: { backgroundColor: colors.surfaceStrong },
   // One line, never squeezed by the menu's width: "Günlük yorum" wrapped to two lines.
   menuLabel: { ...textFont("700"), color: colors.text, fontSize: 15, flexShrink: 0 },

@@ -101,7 +101,7 @@
       android:layout_height="match_parent"
       android:layout_marginHorizontal="12dp"
       android:layout_marginVertical="2dp"
-      android:background="#FF2E5A6E" />
+      android:background="#FF19394F" />
 
     <LinearLayout
       android:id="@+id/btb_kpi_super"

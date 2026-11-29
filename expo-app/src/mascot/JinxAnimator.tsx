@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AppState, Animated, Easing, Image, Platform, StyleSheet, View } from "react-native";
+import { btbBrandColors } from "@/src/theme/brand";
+import { experiencePalettes } from "@/src/theme/experience-palette";
 import { textFont } from "@/src/theme/typography";
 import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 import { resolveJinxRendererMotion, sceneCopy, type JinxCandidate, type JinxMotionMode, type JinxMotionState } from "./jinx-motion";
+import { JinxAvatar } from "./JinxAvatar";
 
-const frames = {
-  orb: [require("../../assets/mascot/candidates/jinx-a-open.png"), require("../../assets/mascot/candidates/jinx-a-half.png"), require("../../assets/mascot/candidates/jinx-a-closed.png")],
-  fox: [require("../../assets/mascot/candidates/jinx-b-open.png"), require("../../assets/mascot/candidates/jinx-b-half.png"), require("../../assets/mascot/candidates/jinx-b-closed.png")]
-} as const;
+const foxFrames = [require("../../assets/mascot/candidates/jinx-b-open.png"), require("../../assets/mascot/candidates/jinx-b-half.png"), require("../../assets/mascot/candidates/jinx-b-closed.png")] as const;
 const driver = Platform.OS !== "web";
 const phasePoints = [0, 0.18, 0.4, 0.66, 0.84, 1];
 type IdleMove = "hop" | "glance" | "tilt";
@@ -154,26 +154,30 @@ export function JinxAnimator({ candidate, state, mode, size = 160, dark = true, 
   const ballVisible = ["idle", "touch", "goal", "cheer", "drag", "greeting"].includes(scene);
   const boardVisible = ["thinking", "halfTime", "guide"].includes(scene);
   const expression = asleep ? 2 : policy.enabled ? scene === "waiting" || scene === "doubt" ? 1 : blink.token === blinkToken ? blink.frame : 0 : 0;
+  const palette = experiencePalettes[dark ? "dark" : "light"];
+  const accentTile = { backgroundColor: palette.blueSoft };
 
   return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ width: size * (compact ? 1 : 1.6), height: size * (compact ? 1 : 1.45), alignItems: "center", justifyContent: "center" }}>
-    {!compact ? <View style={[styles.pitch, { width: size * 1.4, height: size * .6, borderColor: dark ? "#2A5A4C" : "#A7C9BE", backgroundColor: dark ? "#0F3329" : "#E6F2EB", bottom: size * .08 }]}>
-      <View style={[styles.pitchLine, { borderColor: dark ? "#3B6E5E" : "#A7C9BE" }]} />
+    {!compact ? <View style={[styles.pitch, { width: size * 1.4, height: size * .6, borderColor: palette.border, backgroundColor: palette.accentSoft, bottom: size * .08 }]}>
+      <View style={[styles.pitchLine, { borderColor: palette.border }]} />
     </View> : null}
     {!compact ? <Animated.View style={[styles.shadow, { width: size * .66, height: size * .08, bottom: size * .14, opacity: dark ? .38 : .12, transform: [{ scaleX: moving ? phase.interpolate({ inputRange: phasePoints, outputRange: [1, .85, .65, 1, .88, 1] }) : 1 }] }]} /> : null}
     <Animated.View testID="jinx-animated-character" style={{ width: size, height: size, transform: [{ translateX: policy.ambient ? idleX : 0 }, { translateY }, { rotate: rotation }, { scaleY: moving ? squash : 1 }, { scale: breathScale }] }}>
-      <Image source={frames[candidate][expression]} resizeMode="contain" style={styles.image} fadeDuration={0} />
+      {candidate === "orb" ? <JinxAvatar frame={expression} size={size} /> : (
+        <Image source={foxFrames[expression]} resizeMode="contain" style={styles.image} fadeDuration={0} />
+      )}
     </Animated.View>
-    {policy.spark ? <Animated.Text testID="jinx-spark" style={[styles.spark, { fontSize: Math.max(11, size * .2), right: compact ? -2 : size * .2, top: compact ? -4 : size * .12, opacity: sparkOpacity, transform: [{ scale: sparkScale }] }]}>✦</Animated.Text> : null}
+    {policy.spark ? <Animated.Text testID="jinx-spark" style={[styles.spark, { color: palette.blue, fontSize: Math.max(11, size * .2), right: compact ? -2 : size * .2, top: compact ? -4 : size * .12, opacity: sparkOpacity, transform: [{ scale: sparkScale }] }]}>✦</Animated.Text> : null}
     {ballVisible && (!compact || scene !== "idle") ? <Animated.View style={{ position: "absolute", bottom: size * .12, left: size * (compact ? .72 : 1.05), transform: [{ translateX: moving ? curve([0, -14, 8, -18, -3, 0]) : 0 }, { translateY: moving ? curve([0, -8, -38, -5, -16, 0]) : 0 }, { rotate: moving ? phase.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "210deg"] }) : "0deg" }] }}>
-      <MaterialCommunityIcons name="soccer" size={size * .22} color={dark ? "#F1EFE5" : "#27372F"} />
+      <MaterialCommunityIcons name="soccer" size={size * .22} color={palette.text} />
     </Animated.View> : null}
-    {boardVisible ? <Animated.View style={[styles.board, { right: size * .04, bottom: size * .27, transform: [{ translateY: moving ? curve([8, 0, -3, 0, -2, 8]) : 0 }] }]}>
-      <MaterialCommunityIcons name={scene === "guide" ? "arrow-left" : "soccer-field"} size={size * .27} color="#C8EDDA" />
+    {boardVisible ? <Animated.View style={[styles.board, { backgroundColor: palette.accentSoft, borderColor: palette.border, right: size * .04, bottom: size * .27, transform: [{ translateY: moving ? curve([8, 0, -3, 0, -2, 8]) : 0 }] }]}>
+      <MaterialCommunityIcons name={scene === "guide" ? "arrow-left" : "soccer-field"} size={size * .27} color={dark ? btbBrandColors.mintLight : palette.accent} />
     </Animated.View> : null}
-    {scene === "cheer" ? <View style={[styles.badge, { right: size * .02, top: size * .02 }]}><MaterialCommunityIcons name="star-four-points" size={size * .22} color="#FFC845" /></View> : null}
-    {scene === "doubt" ? <View style={[styles.badge, { right: size * .02, top: size * .04 }]}><MaterialCommunityIcons name="help-circle-outline" size={size * .22} color="#FF9F4A" /></View> : null}
-    {scene === "waiting" ? <View style={[styles.waiting, { right: size * .12, top: size * .16 }]}><MaterialCommunityIcons name="timer-sand" size={size * .18} color="#EBC478" /></View> : null}
-    {scene === "answer" ? <View style={[styles.waiting, { right: size * .08, top: size * .13 }]}><MaterialCommunityIcons name="text-box-outline" size={size * .2} color="#93C9FF" /></View> : null}
+    {scene === "cheer" ? <View style={[styles.badge, { right: size * .02, top: size * .02 }]}><MaterialCommunityIcons name="star-four-points" size={size * .22} color={dark ? btbBrandColors.mint : palette.accent} /></View> : null}
+    {scene === "doubt" ? <View style={[styles.badge, { right: size * .02, top: size * .04 }]}><MaterialCommunityIcons name="help-circle-outline" size={size * .22} color={palette.warning} /></View> : null}
+    {scene === "waiting" ? <View style={[styles.waiting, { backgroundColor: palette.warningSoft, right: size * .12, top: size * .16 }]}><MaterialCommunityIcons name="timer-sand" size={size * .18} color={palette.warning} /></View> : null}
+    {scene === "answer" ? <View style={[styles.waiting, accentTile, { right: size * .08, top: size * .13 }]}><MaterialCommunityIcons name="text-box-outline" size={size * .2} color={palette.blue} /></View> : null}
   </View>;
 }
 
@@ -182,8 +186,8 @@ const styles = StyleSheet.create({
   pitch: { position: "absolute", borderWidth: 1, borderRadius: 100, transform: [{ scaleY: .48 }], alignItems: "center", justifyContent: "center" },
   pitchLine: { height: "90%", width: "32%", borderRadius: 100, borderWidth: 1 },
   shadow: { backgroundColor: "#000000", position: "absolute", borderRadius: 100 },
-  spark: { ...textFont("800"), position: "absolute", color: "#56C8FF" },
-  board: { position: "absolute", padding: 7, borderRadius: 8, backgroundColor: "#173E32", borderWidth: 1, borderColor: "#567D66", transform: [{ rotate: "-8deg" }] },
+  spark: { ...textFont("800"), position: "absolute" },
+  board: { position: "absolute", padding: 7, borderRadius: 8, borderWidth: 1, transform: [{ rotate: "-8deg" }] },
   badge: { position: "absolute" },
-  waiting: { position: "absolute", padding: 6, borderRadius: 30, backgroundColor: "#122B3B" }
+  waiting: { position: "absolute", padding: 6, borderRadius: 30 }
 });

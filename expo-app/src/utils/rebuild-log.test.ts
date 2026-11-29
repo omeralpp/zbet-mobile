@@ -8,9 +8,12 @@ import {
   displayedReport,
   evidenceLine,
   filterLog,
+  indexLogSearch,
+  logSearchWords,
   logSummary,
   nextLogSort,
   periodRecords,
+  searchLog,
   sortLog,
   teamInitials,
   type RebuildPeriod
@@ -52,6 +55,19 @@ function record(overrides: Partial<RebuildRecommendation> & { id: string }): Reb
     ...rest
   };
 }
+
+test("decision search handles team pairs and Turkish leagues without exposing unverified names", () => {
+  const fixture = { names: "DECISION_EVIDENCE", league: "Türkiye 1. Ligi", kickoff: null, finalScore: null } as const;
+  const first = { ...record({ id: "A", homeTeam: "Iğdır FK", awayTeam: "Şanlıurfaspor" }), match: fixture };
+  const unavailable = { ...first, decisionId: "B", match: { ...fixture, names: "UNAVAILABLE" as const } };
+  const olderRecord = record({ id: "C", homeTeam: "Şanlıurfaspor", awayTeam: "Iğdır FK" });
+  const index = indexLogSearch([first, unavailable, olderRecord]);
+
+  assert.deepEqual(searchLog(index, logSearchWords("sanliurfa – İGDiR")), [first, olderRecord]);
+  assert.deepEqual(searchLog(index, logSearchWords("turkiye 1 ligi")), [first, unavailable]);
+  assert.deepEqual(searchLog(index, logSearchWords("lig gnistan")), []);
+  assert.deepEqual(logSearchWords("  —  "), []);
+});
 
 const aggregate = {
   matches: 1,

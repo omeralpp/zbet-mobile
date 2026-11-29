@@ -7,9 +7,10 @@
  * point); it never re-derives a result, a unit or a match count, because
  * records of one match can sit in different star rows.
  */
-import type { RebuildCohortsReport, RebuildMatchFacts, RebuildRecommendation, RebuildReport, ReportWindowDays } from "@/src/api/rebuild-schemas";
+import type { RebuildCohortsReport, RebuildLogRecord, RebuildMatchFacts, RebuildRecommendation, RebuildReport, ReportWindowDays } from "@/src/api/rebuild-schemas";
 import { rebuildCalendarDay } from "./rebuild-current";
 import { formatReportDay, formatSupport } from "./rebuild-display";
+import { normalizeSearchText } from "./search";
 
 export type RebuildPeriod = RebuildReport["periods"][number];
 
@@ -36,6 +37,24 @@ export function filterLog<T extends RebuildRecommendation>(records: readonly T[]
       (filter.minStars === null || record.stars >= filter.minStars) &&
       (!filter.pendingOnly || record.result.state === "PENDING")
   );
+}
+
+export function indexLogSearch<T extends RebuildLogRecord>(records: readonly T[]) {
+  return records.map((record) => ({
+    record,
+    text: logSearchWords([
+      ...(namesUnverified(record.match) ? [] : [record.homeTeam, record.awayTeam]),
+      record.match?.league ?? ""
+    ].join(" ")).join(" ")
+  }));
+}
+
+export function logSearchWords(value: string): string[] {
+  return normalizeSearchText(value).match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+
+export function searchLog<T>(index: readonly { record: T; text: string }[], words: readonly string[]): T[] {
+  return index.filter(({ text }) => words.every((word) => text.includes(word))).map(({ record }) => record);
 }
 
 export type LogColumn = "publishedAt" | "minute" | "stars" | "quote" | "net";

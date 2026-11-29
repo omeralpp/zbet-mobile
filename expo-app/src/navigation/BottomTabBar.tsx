@@ -1,12 +1,9 @@
-import type { ComponentProps } from "react";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLiveMatchCount } from "@/src/api/use-live-match-count";
 import { colors, iconSizes, interaction, numericFont, semantic, typeScale } from "@/src/theme/theme";
-
-type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
+import { TabGlyph, tabLabels } from "./TabGlyph";
 
 export type TopTabBarProps = {
   navigation: {
@@ -21,15 +18,6 @@ export type TopTabBarProps = {
     index: number;
     routes: { key: string; name: string; params?: object }[];
   };
-};
-
-// The v40 board's tab icons: a grid for Özet and a live target for Canlı.
-export const tabPresentation: Record<string, { icon: IconName; activeIcon: IconName; label: string }> = {
-  index: { icon: "view-grid-outline", activeIcon: "view-grid", label: "Özet" },
-  live: { icon: "record-circle-outline", activeIcon: "record-circle", label: "Canlı" },
-  super: { icon: "star-outline", activeIcon: "star", label: "Super" },
-  toto: { icon: "ticket-outline", activeIcon: "ticket", label: "Toto" },
-  more: { icon: "dots-horizontal-circle-outline", activeIcon: "dots-horizontal-circle", label: "Daha Fazla" }
 };
 
 export function BottomTabBar({ navigation, state }: TopTabBarProps) {
@@ -49,17 +37,13 @@ export function BottomTabBar({ navigation, state }: TopTabBarProps) {
     >
       {state.routes.map((route, index) => {
         const focused = state.index === index;
-        const presentation = tabPresentation[route.name] ?? {
-          icon: "circle-outline" as const,
-          activeIcon: "circle" as const,
-          label: route.name
-        };
-        const color = focused ? semantic.positive : colors.textSubtle;
+        const label = tabLabels[route.name] ?? route.name;
+        const color = focused ? semantic.positive : colors.textMuted;
         const badge = route.name === "live" && liveCount !== null && liveCount > 0 ? liveCount : null;
 
         return (
           <Pressable
-            accessibilityLabel={badge ? `${presentation.label}, ${badge} canlı maç` : presentation.label}
+            accessibilityLabel={badge ? `${label}, ${badge} canlı maç` : label}
             accessibilityRole="tab"
             aria-selected={focused}
             accessibilityState={{ selected: focused }}
@@ -93,12 +77,7 @@ export function BottomTabBar({ navigation, state }: TopTabBarProps) {
                 reads by shape as well as colour. */}
             <View>
               <View style={[styles.iconPill, focused && styles.iconPillActive]}>
-                <MaterialCommunityIcons
-                  color={color}
-                  accessible={false}
-                  name={focused ? presentation.activeIcon : presentation.icon}
-                  size={iconSizes.control}
-                />
+                <TabGlyph color={color} route={route.name} selected={focused} size={iconSizes.navigation} />
               </View>
               {/* Outside the clipped pill, so the count can sit on its edge. */}
               {badge ? (
@@ -107,7 +86,7 @@ export function BottomTabBar({ navigation, state }: TopTabBarProps) {
                 </View>
               ) : null}
             </View>
-            <Text style={[styles.tabLabel, focused && styles.tabLabelActive, { color }]}>{presentation.label}</Text>
+            <Text style={[styles.tabLabel, focused && styles.tabLabelActive, { color }]}>{label}</Text>
           </Pressable>
         );
       })}
