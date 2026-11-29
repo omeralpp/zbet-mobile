@@ -1,7 +1,7 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-11-29
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 4D6D757`
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / A848861`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
@@ -13,24 +13,22 @@ and the dated release reports/receipts.
   (`BTB_MOBILE_DATA_SOURCE=postgres`, schema `prod`); SAP is frozen with its
   writer jobs held and stays a rollback until 2026-12-04
   (`btb-codex/docs/PG_CUTOVER_RUNBOOK.md`).
-- Serving BFF: zbet-cap `3dc553e` (branch `claude/daily-coupons-flow`,
-  Windows task `BTB Mobile BFF`, port 4004, PID 68088 since the 2026-11-27
-  19:53Z web publication; first started on `3dc553e` at 19:32Z with owner
-  approval; both from a User-scope `BTB_*` environment) with
-  `BTB_JINX_NEWS_ENABLED=true` and `BTB_JINX_NOTES_ENABLED=true`
-  (`BTB_JINX_NOTES_PATH` in the User environment). News briefs persist in
-  `jinx-news-briefs.json` beside the notes file.
-- Current accepted pair: `4d6d757` (Maçın yolu gaps, goal pool effect,
-  recorded provider statistics in stoppage time), COMPLETE after both owner
-  smokes ("Both work", 2026-11-27).
-  - APK: `btb-mobile-next-4d6d757-match-path-arm64.apk` (SHA-256
-    `57EC805B…D541`, 50,771,813 bytes), the only local APK; Drive file
-    `1bRRVmK7ZwvxFaJnT4IA5aczKOAuYizYg` (owner-only, readback verified).
-  - Web release: `20261127T195220Z-4d6d757` (served tree `A6246245…`,
-    57 files read back).
-  - Batch: `client-4d6d757…-57EC805B8A19-8FF11772B20E`.
-  - Receipts: btb-codex `docs/evidence/match-path-client-*-2026-11-27.json`
-    (Android delivery, web publish, acceptance, release complete).
+- Serving BFF is zbet-cap `066275c` on `claude/daily-coupons-flow`, PID 74708
+  on port 4004 since the 2026-11-29 web publication. The existing `BTB Mobile
+  BFF` task restarted it with the User-scope PostgreSQL configuration.
+- The current accepted pair is `a848861`, the Android and web UX release.
+  The owner confirmed both surfaces on 2026-11-29 and the verifier recorded
+  `COMPLETE`.
+  - `btb-mobile-next-a848861-ux-arm64.apk` is the sole local APK. It is
+    50,793,069 bytes with SHA-256 `E31F6A0C…568E`. The owner-only Drive file
+    `1deWVlRcurxJVtkhY7erMqu6OghpGliVV` passed SHA-256 readback.
+  - Web release `20261129T103916Z-a848861` served 57 verified files with zero
+    mismatches. Cloudflare Access redirected unauthenticated requests.
+  - Batch `client-a848861…-E31F6A0C316C-50F7FE3B1B09` has installation,
+    owner acceptance and final completion receipts in `.codex-artifacts`.
+  - Previous pair `4d6d757` completed on 2026-11-27. Its web release,
+    receipts and private Drive copy are retained. Its local APK was removed
+    after `a848861` passed acceptance.
   - Previous: `02859c1` (Toto settled from live finals), COMPLETE, receipts
     btb-codex `47cf86d`; its local APK was deleted under the retention rule,
     its web release folder remains.
@@ -342,14 +340,12 @@ fully visible on two lines. Both mock exports, typecheck, lint, 887 app tests,
 passed the local session-loss and return-to-page checks. The temporary local
 web preview was served on loopback port 4189 with sample data.
 
-ADB listed only the emulator. Physical Android, TalkBack and the authenticated
-web candidate remain pending. The web build receipt records a dirty local
-checkout. The paired release requires web review and an approved, clean pushed
-client commit before final APK work.
-
-The owner approved committing and pushing the Mobile Next UX source package to
-`claude/daily-coupons-flow` on 2026-11-29. Physical-device acceptance remains
-open for the paired client candidate.
+Only the emulator was available during the local precheck. The owner reviewed
+the web preview, then approved committing, building and delivering the paired
+candidate. The clean source was pushed as `a848861` to
+`claude/daily-coupons-flow`. The owner later confirmed installation and launch
+on the phone, followed by working web and Android flows. The final verification
+read back the active web files and closed the pair as `COMPLETE` on 2026-11-29.
 
 ## Maçın yolu gaps batch (2026-11-27, pair 4d6d757, COMPLETE)
 
