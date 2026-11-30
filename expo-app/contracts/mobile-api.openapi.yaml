@@ -780,6 +780,53 @@ paths:
           description: Device installation unregistered for the authenticated user.
         default:
           $ref: "#/components/responses/Error"
+  /v1/client-errors:
+    post:
+      operationId: reportClientError
+      description: >-
+        One redacted client error report from the Android app or the web client
+        (learning-loop audit, 2026-11-29). The BFF strips tokens, query strings and
+        line breaks again, keeps at most 60 reports a minute in a local JSONL file,
+        and shows counters only on /health.
+      security:
+        - bearerAuth: []
+        - pilotKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [surface, kind, message]
+              properties:
+                surface:
+                  type: string
+                  enum: [android, web]
+                kind:
+                  type: string
+                  enum: [unhandled, promise, render]
+                name:
+                  type: string
+                  maxLength: 80
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+                route:
+                  type: string
+                  maxLength: 120
+                sourceSha:
+                  type: string
+                  pattern: "^[0-9a-fA-F]{7,40}$"
+                at:
+                  type: string
+                  format: date-time
+      responses:
+        "204":
+          description: Report accepted (or counted as dropped past the rate limit).
+        default:
+          $ref: "#/components/responses/Error"
 components:
   securitySchemes:
     bearerAuth:
