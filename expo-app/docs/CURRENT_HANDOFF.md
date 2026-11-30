@@ -1,7 +1,7 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-11-30
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / A848861`
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 6E30FF0`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
@@ -13,19 +13,22 @@ and the dated release reports/receipts.
   (`BTB_MOBILE_DATA_SOURCE=postgres`, schema `prod`); SAP is frozen with its
   writer jobs held and stays a rollback until 2026-12-04
   (`btb-codex/docs/PG_CUTOVER_RUNBOOK.md`).
-- Serving BFF is zbet-cap `066275c` on `claude/daily-coupons-flow`, PID 74708
-  on port 4004 since the 2026-11-29 web publication. The existing `BTB Mobile
-  BFF` task restarted it with the User-scope PostgreSQL configuration.
-- The current accepted pair is `a848861`, the Android and web UX release.
-  The owner confirmed both surfaces on 2026-11-29 and the verifier recorded
-  `COMPLETE`.
-  - `btb-mobile-next-a848861-ux-arm64.apk` is the sole local APK. It is
-    50,793,069 bytes with SHA-256 `E31F6A0C…568E`. The owner-only Drive file
-    `1deWVlRcurxJVtkhY7erMqu6OghpGliVV` passed SHA-256 readback.
-  - Web release `20261129T103916Z-a848861` served 57 verified files with zero
+- The 2026-11-30 publication restarted the Mobile BFF under its existing task.
+  Post-publication checks returned HTTP 200 on ports 4004 and 4011, with both
+  RB1 guards healthy. The BFF was PID 27212 at completion.
+- The current accepted pair is `6e30ff0`. It includes the decision log,
+  splash and Android widget updates. Both owner checks passed on 2026-11-30
+  and the release verifier recorded `COMPLETE`.
+  - `btb-mobile-next-6e30ff0-widget-arm64.apk` is the sole local APK. It is
+    49,557,345 bytes with SHA-256 `B2EC7F6C6CD7…01A83`. The owner-only Drive
+    file `19mqKz1DmftqmGz6Wcni-6_bH8pZ5DApj` passed SHA-256 readback.
+  - Web release `20261130T084742Z-6e30ff0` served 54 verified files with zero
     mismatches. Cloudflare Access redirected unauthenticated requests.
-  - Batch `client-a848861…-E31F6A0C316C-50F7FE3B1B09` has installation,
-    owner acceptance and final completion receipts in `.codex-artifacts`.
+  - The durable receipts for batch `client-6e30ff0…-B2EC7F6C6CD7-B7E1EEB38BC0`
+    are in `btb-codex/docs/evidence/client-6e30ff0-*-2026-11-30.json`.
+    The owner reported both surfaces working and did not name individual flows.
+  - `a848861` is the previous accepted pair. Its web release and private Drive
+    copy are retained. Its local APK was removed after `6e30ff0` passed.
   - Previous pair `4d6d757` completed on 2026-11-27. Its web release,
     receipts and private Drive copy are retained. Its local APK was removed
     after `a848861` passed acceptance.
@@ -56,9 +59,9 @@ and the dated release reports/receipts.
   first-night gate.
 - Branches: the release commits are on `claude/daily-coupons-flow` in
   zbet-mobile and zbet-cap. zbet-cap `main` matches that branch (2026-11-29);
-  zbet-mobile `master` stays at `d701bce` until a candidate is released.
+  zbet-mobile `master` was at `d701bce` when the owner confirmed `6e30ff0`.
 
-## Android home-screen widgets (2026-11-30, release candidate)
+## Android home-screen widgets (2026-11-30, released in `6e30ff0`)
 
 Owner screenshots showed the launcher icon's navy rectangle in both widgets.
 Both now draw the transparent compact shield directly in the RemoteViews
@@ -72,9 +75,8 @@ highlights the destination of the displayed notification. The links retain
 Android 15 RemoteViews rendering covered 220 and 300 dp in both palettes,
 including negative and positive net outcomes, pending, empty data, a Toto
 notification and a rated Super notification. This is an Android home-screen
-surface. The web companion remains part of the same future release batch.
-The candidate includes the splash changes from `30bd144` and awaits paired
-release approval.
+surface. The changes shipped in the same batch as their web companion and
+the splash changes from `30bd144`.
 
 ## Launch branding follow-up (2026-11-30, `30bd144`)
 
@@ -96,9 +98,10 @@ across four desktop and compact cases. An Android 15 emulator at 320 dp ran
 the local x86_64 preview APK through cold starts in both motion modes. The
 normal-motion recording shows the Android shield, the falling ball and the
 settled wordmark in order. The reduced-motion recording shows the still
-shield and wordmark. The example-data preview uses port 4214. The `63bd2b1`
-delivery is on hold for this correction and its web export is unpublished.
-The accepted pair remains `a848861`.
+shield and wordmark. The example-data preview used port 4214. The `63bd2b1`
+delivery was superseded by `6e30ff0`, which includes this correction. The
+earlier web export remained unpublished; its private delivery receipt and
+Drive copy are retained.
 
 ## Decision log report follow-up (2026-11-29, local candidate)
 
@@ -117,11 +120,10 @@ report and selected measure, and checked report placement in Günlük kupon and
 the C1 report appeared ahead of the first card and tapping Sonuç sayısı changed
 the legend and bars. The example-data web and Android preview exports passed.
 
-This follow-up builds on `1ccd8f9`. The example-data web preview uses port
-4213. The accepted web and Android release is `a848861`. Candidate delivery
-requires approval for the paired Android and web release.
+This follow-up builds on `1ccd8f9`. The example-data web preview used port
+4213. These changes shipped in the accepted `6e30ff0` pair.
 
-## Final UX review (2026-11-29, local candidate)
+## Final UX review (2026-11-29, released in `6e30ff0`)
 
 The latest candidate scores 9.1/10 using the six weighted dimensions in
 [the principal UX review](PRINCIPAL_UX_REVIEW_2026-10-28.md). The component
@@ -142,12 +144,9 @@ after returning from detail and retained the chosen sort. Android 15 at
 the greeting. The full check passed with 892 app and 33 tooling tests.
 Mock web, verified edge web and Android preview exports all passed.
 
-The checked journeys have no known issue that blocks a paired pilot release.
-The candidate is local. Its committed pair requires the Git gate, a clean
-pushed SHA, Android installation and both owner smoke checks. The accepted
-pair is `a848861`.
+The reviewed candidate was included in the accepted `6e30ff0` pair.
 
-## Palette across client screens (2026-11-29, local candidate)
+## Palette across client screens (2026-11-29, released in `6e30ff0`)
 
 Chromium checked Canlı, match detail, Super with a populated fixture, Toto
 programs and Toto program detail at 390 and 1440 px in both themes. The 20
@@ -157,10 +156,9 @@ sample-data screen review. The local edge-mode web export passed build and
 readback checks alongside the existing verified mock and Android bundles.
 Android 15 at 320 dp rendered all five routes in the light theme. After
 changing the theme through Görünüm, match detail and Toto program detail
-rendered against the exact navy background. The currently installed pair is
-`a848861`.
+rendered against the exact navy background.
 
-## Shield palette and Jinx (2026-11-29, local candidate)
+## Shield palette and Jinx (2026-11-29, released in `6e30ff0`)
 
 The compact shield supplies the navy, sky blue, mint and ice tones used by
 the shared web and Android palette. Dark mode uses navy surfaces and light
@@ -180,10 +178,9 @@ The Android 15 emulator rendered the shared portrait and changed from navy
 to the exact light-blue background using the Görünüm switch. The lowest
 tested body and secondary text ratios were 11.12:1 and 7.13:1 in dark mode,
 and 14.14:1 and 6.39:1 in light mode. All 924 tests, the verified mock web
-export and the Android preview bundle passed. The new widget colours await
-verification in the installed client pair. The accepted pair remains `a848861`.
+export and the Android preview bundle passed.
 
-## Section and filter icons (2026-11-29, local candidate)
+## Section and filter icons (2026-11-29, released in `6e30ff0`)
 
 The navigation linework now also identifies match detail shortcuts, the
 main Özet sections, and Canlı filter and reset controls. Super uses the
@@ -199,10 +196,9 @@ when its menu reopened. The Android 15 emulator at 320 dp and 200% text
 showed the stacked Özet heading and history action. It also expanded the
 match shortcuts and opened Maçın yolu. At standard text size it opened Canlı
 filters, applied Tahminsizler dahil and cleared it with Sıfırla. All 921 tests,
-the verified mock web export and the Android preview bundle passed. The
-paired release remains `a848861`.
+the verified mock web export and the Android preview bundle passed.
 
-## Compact brand and navigation icons (2026-11-29, local candidate)
+## Compact brand and navigation icons (2026-11-29, released in `6e30ff0`)
 
 The compact shield in `assets/brand/btb-compact.svg` keeps the rise line and
 football. Web and Android use its raster export in the header and sign-in.
@@ -218,10 +214,9 @@ and selected states at 320 dp and 200% text. The logo comparison used 16,
 24, 32 and 40 px in both themes, plus circular and rounded launcher masks.
 The web export includes 16, 32 and 48 px favicon entries. Android prebuild
 generated both adaptive layers at all five densities, and AAPT2 compiled the
-notification vector. The launcher resources await installation in a paired
-candidate APK. The accepted pair is still `a848861`.
+notification vector. The launcher resources shipped in `6e30ff0`.
 
-## Super decision search (2026-11-29, local candidate)
+## Super decision search (2026-11-29, released in `6e30ff0`)
 
 Şampiyon now searches the loaded decisions in the selected period by team
 or league on web and Android. Turkish letter variants and punctuation between
@@ -239,8 +234,7 @@ pushed search out of reach. At large font scales the controls now scroll with
 the list. The same fixture confirmed two team results, one after tapping
 Bekliyor, and one for a league query after clearing the input. `npm run check` passed
 with 888 app and 33 tooling tests, along with a verified mock web export and
-an Android preview bundle. The installed Android and published web pair is
-`a848861`.
+an Android preview bundle.
 
 ## Özet UX review (2026-11-28, local candidate)
 
@@ -1054,14 +1048,14 @@ retrospective release credit. Their reports and receipts are preserved.
 
 ## Repo durumu
 
-Updated 2026-11-29 by the learning-loop follow-up. The release sections above
+Updated 2026-11-30 after paired acceptance. The release sections above
 own the pair details.
 
 | Repository | Branch and head | Meaning |
 | --- | --- | --- |
-| zbet-mobile | `claude/daily-coupons-flow` (accepted pair `a848861`, later commits are local candidates: NXT-OBS-264); `master` `d701bce` | `master` is not moved past an unreleased candidate. `claude/client-error-telemetry` `a1f1515` holds the client error reporter, unreleased. |
+| zbet-mobile | `claude/daily-coupons-flow` (accepted pair `6e30ff0`); `master` `d701bce` | `claude/client-error-telemetry` `a1f1515` holds the client error reporter, unreleased. |
 | zbet-cap | `claude/daily-coupons-flow` = `main` (same tree, 2026-11-29) | Serving BFF and scheduler run from the branch checkout. It now holds the watchdog start hand-off, owner alerts and the `/health` `rb1Producer` check (`b7fb075`). `claude/client-error-telemetry` `b04eac5` adds `POST /v1/client-errors`, unreleased. |
-| btb-codex | `main` | Agent status vocabulary for the observation log, KB-TOOL-007..010, TASK-0244, durable receipts for `a848861` and `1c42954`. |
+| btb-codex | `main` | Agent status vocabulary for the observation log, KB-TOOL-007..010, TASK-0244 and the durable `6e30ff0` release receipts. |
 | zbet-abap | `main` | SAP source kept for rollback and history only (SAP retired 2026-11-27). |
 
 Android and desktop use `api.surklase.com` and `app.surklase.com` through the
@@ -1083,14 +1077,12 @@ complete live-feed availability or universal defect absence.
 ## Final yerel pilot APK
 
 The accepted APK and its hashes are in "Current state" at the top
-(`a848861`, `E31F6A0C…568E`). Under the 2026-10-29 rule (`AGENTS.md`) it is
+(`6e30ff0`, `B2EC7F6C6CD7…01A83`). Under the 2026-10-29 rule (`AGENTS.md`) it is
 the only permanent local APK. An unfinished candidate APK may sit beside it
 until its pair is accepted. Removed APKs keep their receipts and Drive copies.
 
-Delivery uses `scripts/deliver-apk-drive.ps1` (rclone remote `btbdrive`,
-private `BTB APK` folder): a signature and ABI check, owner-only permission,
-an authenticated download and an exact size and SHA-256 readback. It creates no
-sharing link and changes no policy or authentication setting.
+This delivery used the Google Drive connector and the owner-only `BTB APK`
+folder. The signature, ABI, permission, file size and SHA-256 were verified.
 
 The APK history before `a848861` is in the dated pair sections above and in
 [the historical handoff](HANDOFF_HISTORY_THROUGH_2026-10-29.md).
@@ -1102,7 +1094,6 @@ reads its last column (OBSERVED / READY / DEFERRED).
 
 | Observation | Status | Remaining scope |
 | --- | --- | --- |
-| NXT-OBS-264 | READY | Post-`a848861` UX candidates; freeze as one batch before a coordinated release |
 | NXT-OBS-073 | OBSERVED | Participant ids now reach the BFF from PostgreSQL; confirm live values, then wire the logo resolver (logo source is an owner decision) |
 | NXT-OBS-086 | OBSERVED | The Toto port sends a stable event id; confirm one PG-era Toto notice, then close |
 | TASK-0124-PHONE-02 | OBSERVED | Same-frame header/event score mismatch; needs a same-frame capture |
