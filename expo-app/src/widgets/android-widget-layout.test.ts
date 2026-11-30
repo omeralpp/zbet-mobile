@@ -45,3 +45,27 @@ test("Android widget surfaces follow the current app palette", async () => {
     }
   }
 });
+
+test("both widget previews and live views use the transparent brand shield", async () => {
+  const root = "../../modules/btb-widget/android/src/main/";
+  const [mark, vector] = await Promise.all([
+    readFile(new URL("../../assets/brand/btb-compact.svg", import.meta.url), "utf8"),
+    readFile(new URL(`${root}res/drawable/btb_widget_shield.xml`, import.meta.url), "utf8")
+  ]);
+
+  for (const path of mark.matchAll(/\bd="([^"]+)"/g)) {
+    assert.ok(vector.includes(`android:pathData="${path[1]}"`), path[1]);
+  }
+  assert.doesNotMatch(vector, /<path[^>]+pathData="M0\b/);
+  for (const [layoutName, providerName] of [
+    ["notification", "Notification"],
+    ["performance", "Performance"]
+  ]) {
+    const [layout, provider] = await Promise.all([
+      readFile(new URL(`${root}res/layout/btb_${layoutName}_widget.xml`, import.meta.url), "utf8"),
+      readFile(new URL(`${root}java/expo/modules/btbwidget/Btb${providerName}WidgetProvider.java`, import.meta.url), "utf8")
+    ]);
+    assert.match(layout, /android:src="@drawable\/btb_widget_shield"/);
+    assert.doesNotMatch(provider, /getApplicationInfo\(\)\.icon/);
+  }
+});

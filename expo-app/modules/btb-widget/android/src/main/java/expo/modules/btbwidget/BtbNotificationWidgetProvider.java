@@ -117,31 +117,17 @@ public class BtbNotificationWidgetProvider extends AppWidgetProvider {
                 R.id.btb_widget_root,
                 "setBackgroundResource",
                 palette.backgroundDrawable);
-        views.setImageViewResource(
-                R.id.btb_widget_icon,
-                context.getApplicationInfo().icon);
         views.setTextViewText(R.id.btb_widget_title, title);
-        views.setTextViewText(R.id.btb_widget_body, body);
+        views.setTextViewText(R.id.btb_widget_body, body.replaceFirst("^✅\\s*", "✓ "));
         views.setTextViewText(R.id.btb_widget_rating, getStars(rating));
         views.setTextColor(R.id.btb_widget_title, palette.text);
         views.setTextColor(R.id.btb_widget_body, palette.text);
         views.setTextColor(R.id.btb_widget_updated, palette.subtle);
         views.setTextColor(R.id.btb_widget_rating, palette.gold);
-        views.setTextColor(R.id.btb_widget_super, palette.text);
-        views.setTextColor(R.id.btb_widget_open, palette.onAccent);
-        views.setTextColor(R.id.btb_widget_toto, palette.text);
-        views.setInt(
-                R.id.btb_widget_super,
-                "setBackgroundResource",
-                palette.secondaryButtonDrawable);
-        views.setInt(
-                R.id.btb_widget_open,
-                "setBackgroundResource",
-                palette.primaryButtonDrawable);
-        views.setInt(
-                R.id.btb_widget_toto,
-                "setBackgroundResource",
-                palette.secondaryButtonDrawable);
+        styleShortcut(views, R.id.btb_widget_super, "super".equals(route), palette);
+        styleShortcut(views, R.id.btb_widget_toto, "toto".equals(route), palette);
+        styleShortcut(views, R.id.btb_widget_open,
+                !"super".equals(route) && !"toto".equals(route), palette);
         views.setViewVisibility(
                 R.id.btb_widget_rating,
                 rating >= 1 && rating <= 5 ? View.VISIBLE : View.GONE);
@@ -174,6 +160,13 @@ public class BtbNotificationWidgetProvider extends AppWidgetProvider {
                 R.id.btb_widget_toto,
                 createOpenIntent(context, routeUri("toto"), 5103));
         return views;
+    }
+
+    private static void styleShortcut(
+            RemoteViews views, int id, boolean primary, BtbWidgetTheme.Palette palette) {
+        views.setTextColor(id, primary ? palette.onAccent : palette.text);
+        views.setInt(id, "setBackgroundResource",
+                primary ? palette.primaryButtonDrawable : palette.secondaryButtonDrawable);
     }
 
     static PendingIntent createOpenIntent(

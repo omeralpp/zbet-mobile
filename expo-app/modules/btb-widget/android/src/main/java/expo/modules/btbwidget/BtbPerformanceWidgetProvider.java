@@ -9,13 +9,17 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.os.Bundle;
+import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 
 import org.json.JSONObject;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 public class BtbPerformanceWidgetProvider extends AppWidgetProvider {
@@ -39,8 +43,15 @@ public class BtbPerformanceWidgetProvider extends AppWidgetProvider {
             AppWidgetManager appWidgetManager,
             int[] appWidgetIds) {
         for (int appWidgetId : appWidgetIds) {
-            appWidgetManager.updateAppWidget(appWidgetId, createViews(context));
+            appWidgetManager.updateAppWidget(appWidgetId,
+                    createViews(context, appWidgetManager.getAppWidgetOptions(appWidgetId)));
         }
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager,
+            int appWidgetId, Bundle options) {
+        manager.updateAppWidget(appWidgetId, createViews(context, options));
     }
 
     @Override
@@ -141,11 +152,11 @@ public class BtbPerformanceWidgetProvider extends AppWidgetProvider {
         ComponentName provider =
                 new ComponentName(context, BtbPerformanceWidgetProvider.class);
         for (int widgetId : manager.getAppWidgetIds(provider)) {
-            manager.updateAppWidget(widgetId, createViews(context));
+            manager.updateAppWidget(widgetId, createViews(context, manager.getAppWidgetOptions(widgetId)));
         }
     }
 
-    private static RemoteViews createViews(Context context) {
+    private static RemoteViews createViews(Context context, Bundle options) {
         SharedPreferences preferences =
                 context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
         boolean hasToto = preferences.getBoolean(KEY_HAS_TOTO, false);
@@ -170,30 +181,24 @@ public class BtbPerformanceWidgetProvider extends AppWidgetProvider {
                 R.id.btb_kpi_widget_root,
                 "setBackgroundResource",
                 palette.backgroundDrawable);
-        views.setImageViewResource(
-                R.id.btb_kpi_app_icon,
-                context.getApplicationInfo().icon);
-
-        // v40 board: each column is one large figure over a bar. Toto shows
-        // the covered results of the last resulted program; the right column
-        // is the RB1 report's seven days (the A3 daily profit is retired).
         boolean totoReady = hasToto && totoTotal > 0;
-        String coverageValue = totoReady ? String.valueOf(totoHits) : "—";
+        String coverageValue = totoReady ? totoHits + "/" + totoTotal : "—";
         String coverageDetail = totoReady
-                ? (totoGcNo > 0 ? "Program " + totoGcNo + " · " : "")
-                        + totoHits + " / " + totoTotal + " sonuç kapsandı"
+                ? (totoGcNo > 0 ? "Program " + totoGcNo : "Kapsanan sonuç")
                 : context.getString(R.string.btb_kpi_waiting);
 
         BigDecimal safeProfit =
                 superProfit == null ? BigDecimal.ZERO : superProfit;
         String profitValue = hasSuper ? formatProfit(safeProfit) : "—";
         int superDays = preferences.getInt("super_days", 7);
-        String superLabel = "BTB · " + (superDays == 1 ? "BUGÜN" : superDays + " GÜN")
-                + (hasSuper && minRating > 0 ? " · " + minRating + "+ YILDIZ" : "");
-        String superDetail = (hasSuper
-                ? superWins + " kazandı · " + superLosses + " kaybetti"
-                : "Sonuç bekleniyor")
-                + " · " + preferences.getInt("super_pending", 0) + " bekleyen";
+        int pending = Math.max(0, preferences.getInt("super_pending", 0));
+        String superPeriod = (superDays == 1 ? "Bugün" : superDays + " gün")
+                + (hasSuper && minRating > 0 ? " · " + minRating + "+ yıldız" : "");
+        int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+        boolean showOutcomes = height <= 0 || height >= 144;
+        String superDetail = hasSuper
+                ? superPeriod + (showOutcomes ? "\n" + formatOutcomes(superWins, superLosses, pending) : "")
+                : context.getString(R.string.btb_kpi_waiting);
         int profitColor = safeProfit.signum() > 0
                 ? palette.success
                 : safeProfit.signum() < 0 ? palette.error : palette.text;
@@ -214,6 +219,8 @@ public class BtbPerformanceWidgetProvider extends AppWidgetProvider {
                 R.id.btb_kpi_toto_label,
                 context.getString(R.string.btb_kpi_toto_title));
         views.setTextViewText(R.id.btb_kpi_toto_detail, coverageDetail);
+        views.setContentDescription(R.id.btb_kpi_toto_value,
+                totoReady ? totoTotal + " sonucun " + totoHits + " tanesi kapsandı" : coverageDetail);
 
         views.setTextViewText(R.id.btb_kpi_super_value, profitValue);
         views.setTextColor(R.id.btb_kpi_super_value, hasSuper ? profitColor : palette.muted);
@@ -223,23 +230,22 @@ public class BtbPerformanceWidgetProvider extends AppWidgetProvider {
                         context,
                         hasSuper ? superWins : 0,
                         hasSuper ? superLosses : 0,
-                        hasSuper ? 0 : 1,
+                        hasSuper ? pending : 1,
                         palette.success,
                         palette.error,
                         palette.track));
-        views.setTextViewText(R.id.btb_kpi_super_label, superLabel);
         views.setTextViewText(R.id.btb_kpi_super_detail, superDetail);
-        views.setTextViewText(
-                R.id.btb_kpi_updated,
-                (superUpdatedAt > 0 ? superUpdatedAt : updatedAt) > 0
-                        ? context.getString(
-                                R.string.btb_widget_updated,
-                                DateFormat.getTimeFormat(context).format(
-                                        new Date(
-                                                superUpdatedAt > 0
-                                                        ? superUpdatedAt
-                                                        : updatedAt)))
-                        : context.getString(R.string.btb_widget_ready));
+        views.setContentDescription(R.id.btb_kpi_super_value,
+                hasSuper ? profitValue + " varsayımsal birim. " + superPeriod + ". "
+                        + superWins + " kazandı, " + superLosses + " kaybetti, " + pending + " bekliyor"
+                        : context.getString(R.string.btb_kpi_waiting));
+        long displayedUpdate = Math.max(superUpdatedAt, updatedAt);
+        String updateTime = displayedUpdate > 0
+                ? DateFormat.getTimeFormat(context).format(new Date(displayedUpdate))
+                : context.getString(R.string.btb_widget_ready);
+        views.setTextViewText(R.id.btb_kpi_updated, updateTime);
+        views.setContentDescription(R.id.btb_kpi_updated, displayedUpdate > 0
+                ? context.getString(R.string.btb_widget_updated, updateTime) : updateTime);
         views.setTextColor(R.id.btb_kpi_title, palette.text);
         views.setTextColor(R.id.btb_kpi_updated, palette.subtle);
         views.setTextColor(R.id.btb_kpi_toto_label, palette.muted);
@@ -273,6 +279,17 @@ public class BtbPerformanceWidgetProvider extends AppWidgetProvider {
                         BtbNotificationWidgetProvider.routeUri("super"),
                         5202));
         return views;
+    }
+
+    private static String formatOutcomes(int wins, int losses, int pending) {
+        List<String> counts = new ArrayList<>(3);
+        if (wins > 0) counts.add(wins + " ✓");
+        if (losses > 0) counts.add(losses + " ×");
+        if (pending > 0) counts.add(pending + " …");
+        if (counts.isEmpty()) return "Karar yok";
+        if (counts.size() > 1) return TextUtils.join(" · ", counts);
+        if (wins > 0) return wins + " kazandı";
+        return losses > 0 ? losses + " kaybetti" : pending + " bekliyor";
     }
 
     /**

@@ -58,7 +58,25 @@ and the dated release reports/receipts.
   zbet-mobile and zbet-cap. zbet-cap `main` matches that branch (2026-11-29);
   zbet-mobile `master` stays at `d701bce` until a candidate is released.
 
-## Launch branding follow-up (2026-11-30, local candidate)
+## Android home-screen widgets (2026-11-30, release candidate)
+
+Owner screenshots showed the launcher icon's navy rectangle in both widgets.
+Both now draw the transparent compact shield directly in the RemoteViews
+layout, including launcher previews. BTB Performans aligns both metrics,
+shows Toto coverage as a fraction and keeps the period readable at shorter
+sizes. The outcome bar includes pending decisions in the neutral track.
+BTB Bildirimleri labels the three destinations Canlı, Super and Toto and
+highlights the destination of the displayed notification. The links retain
+48 dp targets. The widget theme still follows the app palette.
+
+Android 15 RemoteViews rendering covered 220 and 300 dp in both palettes,
+including negative and positive net outcomes, pending, empty data, a Toto
+notification and a rated Super notification. This is an Android home-screen
+surface. The web companion remains part of the same future release batch.
+The candidate includes the splash changes from `30bd144` and awaits paired
+release approval.
+
+## Launch branding follow-up (2026-11-30, `30bd144`)
 
 Owner review found that the opening still showed the illustrated crest and its
 original football landing. The Android system splash and the shared in-app

@@ -8,21 +8,20 @@
   <color name="btb_widget_green">#FF4ADE80</color>
   <color name="btb_widget_gold">#FFFFC845</color>
 
-  <string name="btb_widget_name">BTB Next – Son Super</string>
-  <string name="btb_widget_description">Son BTB ve Super bildirimini ana ekranda gösterir.</string>
-  <string name="btb_widget_app_icon">BTB Mobile Next ikonu</string>
-  <string name="btb_widget_default_title">BTB Mobile Next</string>
-  <string name="btb_widget_default_body">Son Super bildirimi burada görünecek.</string>
-  <string name="btb_widget_open">BTB</string>
+  <string name="btb_widget_name">BTB Bildirimleri</string>
+  <string name="btb_widget_description">Son BTB, Super veya Toto bildirimini ana ekranda gösterir.</string>
+  <string name="btb_widget_default_title">BTB Bildirimleri</string>
+  <string name="btb_widget_default_body">Son bildirim burada görünecek.</string>
+  <string name="btb_widget_open">Canlı</string>
   <string name="btb_widget_super_log">Super</string>
   <string name="btb_widget_toto">Toto</string>
   <string name="btb_widget_ready">Hazır</string>
   <string name="btb_widget_updated">Güncellendi %1$s</string>
 
-  <string name="btb_kpi_widget_name">BTB Next – Performans</string>
+  <string name="btb_kpi_widget_name">BTB Performans</string>
   <string name="btb_kpi_widget_description">Toto kapsamını ve BTB bugünün sonucunu gösterir.</string>
   <string name="btb_kpi_widget_title">BTB Performans</string>
-  <string name="btb_kpi_toto_title">TOTO KAPSAMI</string>
-  <string name="btb_kpi_super_title">BTB · BUGÜN</string>
+  <string name="btb_kpi_toto_title">Toto kapsamı</string>
+  <string name="btb_kpi_super_title">Super neti</string>
   <string name="btb_kpi_waiting">Veri bekleniyor</string>
 </resources>
