@@ -1,7 +1,7 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-11-30
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 6E30FF0`
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 81D603E`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
@@ -13,21 +13,34 @@ and the dated release reports/receipts.
   (`BTB_MOBILE_DATA_SOURCE=postgres`, schema `prod`); SAP is frozen with its
   writer jobs held and stays a rollback until 2026-12-04
   (`btb-codex/docs/PG_CUTOVER_RUNBOOK.md`).
-- The 2026-11-30 publication restarted the Mobile BFF under its existing task.
-  Post-publication checks returned HTTP 200 on ports 4004 and 4011, with both
-  RB1 guards healthy. The BFF was PID 27212 at completion.
-- The current accepted pair is `6e30ff0`. It includes the decision log,
-  splash and Android widget updates. Both owner checks passed on 2026-11-30
-  and the release verifier recorded `COMPLETE`.
-  - `btb-mobile-next-6e30ff0-widget-arm64.apk` is the sole local APK. It is
-    49,557,345 bytes with SHA-256 `B2EC7F6C6CD7…01A83`. The owner-only Drive
-    file `19mqKz1DmftqmGz6Wcni-6_bH8pZ5DApj` passed SHA-256 readback.
-  - Web release `20261130T084742Z-6e30ff0` served 54 verified files with zero
+- The 2026-11-30 10:49Z publication replaced the Mobile BFF (PID 27212 to
+  37720) through its task. It serves zbet-cap `3046bae` (= `main` `bd34e07`), with
+  `/v1/client-errors`, the `/health` `clientErrors` counters and the
+  `rb1Producer` check (`BFF_RB1_PRODUCER_OK`, F94E060C). Ports 4004 and 4011
+  answered 200, and both RB1 guards were healthy.
+- The current accepted pair is `81d603e`: client error reporting on Android
+  and web (unhandled errors, promise rejections and render errors, all
+  redacted; a root error screen with retry), on top of `6e30ff0`. Both owner
+  checks passed ("Both work") and the verifier recorded `COMPLETE`. No
+  platform exception: each surface reports the same three kinds through its own
+  hooks.
+  - `btb-mobile-next-81d603e-telemetry-arm64.apk` is the sole local APK. It is
+    49,562,209 bytes with SHA-256 `5E8C6DB3E69C…A1C7`. The owner-only Drive
+    file `1tSPbJ-PAtq-y3P22YnYSDoA8ruD8JKA0` passed SHA-256 readback.
+  - Web release `20261130T104800Z-81d603e` served 54 verified files with zero
     mismatches. Cloudflare Access redirected unauthenticated requests.
-  - The durable receipts for batch `client-6e30ff0…-B2EC7F6C6CD7-B7E1EEB38BC0`
-    are in `btb-codex/docs/evidence/client-6e30ff0-*-2026-11-30.json`.
-    The owner reported both surfaces working and did not name individual flows.
-  - `a848861` is the previous accepted pair. Its web release and private Drive
+  - The durable receipts for batch `client-81d603e…-5E8C6DB3E69C-A8264CAE8E2C`
+    are in `btb-codex/docs/evidence/client-error-telemetry-*-2026-11-30.json`,
+    from APPROVAL to LOCAL-APK-RETENTION. The owner did not name individual
+    flows.
+  - Open: both BFF restarts on 2026-11-29/30 were followed by one push at
+    startup, with no RB1 outbox send at those times. The planned-restart alert
+    suppression in the task run is suspected and is being fixed.
+  - `6e30ff0` is the previous accepted pair (decision log, splash and Android
+    widgets). Its web release, receipts and Drive copy
+    `19mqKz1DmftqmGz6Wcni-6_bH8pZ5DApj` are retained. Its local APK
+    (`B2EC7F6C…01A83`) was removed after `81d603e` passed.
+  - `a848861` is the pair before that. Its web release and private Drive
     copy are retained. Its local APK was removed after `6e30ff0` passed.
   - Previous pair `4d6d757` completed on 2026-11-27. Its web release,
     receipts and private Drive copy are retained. Its local APK was removed
