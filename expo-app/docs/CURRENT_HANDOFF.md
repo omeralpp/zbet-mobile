@@ -33,9 +33,12 @@ and the dated release reports/receipts.
     are in `btb-codex/docs/evidence/client-error-telemetry-*-2026-11-30.json`,
     from APPROVAL to LOCAL-APK-RETENTION. The owner did not name individual
     flows.
-  - Open: both BFF restarts on 2026-11-29/30 were followed by one push at
-    startup, with no RB1 outbox send at those times. The planned-restart alert
-    suppression in the task run is suspected and is being fixed.
+  - Resolved 2026-11-30: three planned BFF restarts (2026-11-29 20:51Z,
+    2026-11-30 10:49Z and 11:49Z) each sent a false watchdog alert. The agent
+    shell wrote its planned-start marker under `BTB Backend\runtime`, where the
+    Windows task never saw it. Markers now live under `BTB Mobile Next\runtime`
+    (zbet-cap `26f3d46`; lesson KB-TOOL-011). The watchdog trace confirmed the
+    task sees them.
   - `6e30ff0` is the previous accepted pair (decision log, splash and Android
     widgets). Its web release, receipts and Drive copy
     `19mqKz1DmftqmGz6Wcni-6_bH8pZ5DApj` are retained. Its local APK
