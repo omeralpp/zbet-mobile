@@ -1092,12 +1092,15 @@ The APK history before `a848861` is in the dated pair sections above and in
 [OBSERVATION_LOG.md](OBSERVATION_LOG.md) is the register, and the BTB agent
 reads its last column (OBSERVED / READY / DEFERRED).
 
+The 2026-11-30 PostgreSQL Toto delivery check closed `NXT-OBS-086`. The exact
+program 371 version 2 event matched the BFF ledger with one delivery and zero
+failures. [Closure evidence](observation_archive/nxt-obs-086_toto_pg_delivery_2026-11-30.md).
+
 | Observation | Status | Remaining scope |
 | --- | --- | --- |
-| NXT-OBS-073 | OBSERVED | Participant ids now reach the BFF from PostgreSQL; confirm live values, then wire the logo resolver (logo source is an owner decision) |
-| NXT-OBS-086 | OBSERVED | The Toto port sends a stable event id; confirm one PG-era Toto notice, then close |
+| NXT-OBS-073 | OBSERVED | Both IDs returned on 25/25 BFF fixtures. Three detail reads matched and the existing resolver returned six PNGs. Repeat on an in-play fixture. First listed kickoff on 2026-11-30 was 17:00 Istanbul. |
 | TASK-0124-PHONE-02 | OBSERVED | Same-frame header/event score mismatch; needs a same-frame capture |
-| NXT-OBS-216 | OBSERVED | Activity reading unconfirmed; triage in the next batch |
+| NXT-OBS-216 | OBSERVED | The owner later saw five-minute activity. A recurrence needs the affected window, source timing and counter coverage. |
 | NXT-OBS-032 | DEFERRED | Per-match source update time in the PostgreSQL intake (BTB) |
 | NXT-OBS-074 | DEFERRED | PG-era delivery review of the scheduler's RB1 outbox (BTB) |
 | NXT-OBS-236 | DEFERRED | Per-match decision notification after 074 |
