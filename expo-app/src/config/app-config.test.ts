@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { ConfigContext } from "expo/config";
 import resolveAppConfig from "../../app.config";
+import { btbBrandColors, btbCompactMarkPath, btbLaunchMarkSize } from "../theme/brand";
 
 function withEnvironment(
   values: Record<string, string | undefined>,
@@ -72,7 +73,7 @@ test("web build refuses a pilot key in its environment", () => {
   );
 });
 
-test("native splash yalnız uygulama arka planını gösterir", () => {
+test("native splash uses the shared compact shield and launch background", () => {
   const environmentNames = [
     "EXPO_PUBLIC_USE_MOCKS",
     "EXPO_PUBLIC_MOBILE_AUTH_MODE",
@@ -99,12 +100,9 @@ test("native splash yalnız uygulama arka planını gösterir", () => {
     assert.deepEqual(splashPlugin, [
       "expo-splash-screen",
       {
-        backgroundColor: "#04101E",
-        android: {
-          drawable: {
-            icon: "./assets/splash-transparent.xml"
-          }
-        }
+        backgroundColor: btbBrandColors.night,
+        image: btbCompactMarkPath,
+        imageWidth: btbLaunchMarkSize
       }
     ]);
     // The Fiori/Work Zone web view was removed on 2026-10-16, so a build no

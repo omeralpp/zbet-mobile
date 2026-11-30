@@ -80,10 +80,12 @@ test("the reveal continues the native splash, then commits to one presentation",
   const base = { current: "PENDING" as const, layoutReady: true, preference: normal, elapsedMs: 16 };
   assert.equal(resolveLaunchReveal(base), "INTRO");
   assert.equal(resolveLaunchReveal({ ...base, preference: { ready: true, reduceMotion: true } }), "STATIC");
-  // No answer yet: background only, then the static brand after the fallback.
+  // No answer yet: shield first, then the static wordmark after the fallback.
   assert.equal(resolveLaunchReveal({ ...base, preference: { ready: false, reduceMotion: true } }), "PENDING");
   assert.equal(resolveLaunchReveal({ ...base, preference: { ready: false, reduceMotion: true }, elapsedMs: launchRevealFallbackMs }), "STATIC");
-  assert.equal(resolveLaunchReveal({ ...base, layoutReady: false, elapsedMs: launchRevealFallbackMs }), "STATIC");
+  assert.equal(resolveLaunchReveal({ ...base, layoutReady: false, elapsedMs: launchRevealFallbackMs }), "PENDING");
+  assert.equal(resolveLaunchReveal({ ...base, elapsedMs: launchRevealFallbackMs + 100 }), "INTRO");
+  assert.equal(resolveLaunchReveal({ ...base, layoutReady: false, elapsedMs: launchIntroWindowMs - launchMinimumIntroMs }), "STATIC");
   // Too little of the window left for a believable fall.
   assert.equal(resolveLaunchReveal({ ...base, elapsedMs: launchIntroWindowMs - launchMinimumIntroMs + 1 }), "STATIC");
   // A decided reveal never changes, so the brand cannot appear twice.
@@ -99,7 +101,7 @@ test("the landing keeps its shape and ends inside the intro duration", () => {
     const plan = launchChoreography(duration);
     assert.ok(plan);
     assert.equal(plan.dropAt + plan.dropMs, plan.impactAt, "the fall ends exactly at impact");
-    assert.ok(plan.entrance <= plan.impactAt, "the crest is in place before the ball meets it");
+    assert.ok(plan.entrance <= plan.impactAt, "the pitch is drawn before the ball lands");
     assert.ok(plan.impactAt + plan.rippleMs <= duration);
     assert.ok(plan.impactAt + plan.haloRiseMs + plan.haloSettleMs <= duration);
     assert.ok(plan.impactAt + plan.squashMs + plan.settleMs <= plan.mergeAt, "the ball is seated before it merges");
@@ -118,7 +120,7 @@ test("the hand-off fades only for a known normal-motion preference", () => {
 });
 
 test("the landing target sits on the crest's own ball", () => {
-  assert.ok(crestBall.centerY > 0.5 && crestBall.centerY < 0.9);
+  assert.ok(Math.abs(crestBall.centerY * 1024 - (544 + 809) / 2) < 1);
   assert.equal(crestBall.centerX, 0.5);
-  assert.ok(crestBall.diameter > 0.1 && crestBall.diameter < 0.25);
+  assert.ok(Math.abs(crestBall.diameter * 1024 - (644 - 378 + 1)) < 1);
 });

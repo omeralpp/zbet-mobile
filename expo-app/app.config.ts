@@ -3,7 +3,9 @@ import {
   btbAdaptiveIconBackground,
   btbAdaptiveIconForegroundPath,
   btbAdaptiveIconMonochromePath,
-  btbCompactMarkPath
+  btbBrandColors,
+  btbCompactMarkPath,
+  btbLaunchMarkSize
 } from "./src/theme/brand.ts";
 import {
   productionOAuthRedirectUri,
@@ -130,12 +132,9 @@ export default function resolveAppConfig({
     [
       "expo-splash-screen",
       {
-        backgroundColor: "#04101E",
-        android: {
-          drawable: {
-            icon: "./assets/splash-transparent.xml"
-          }
-        }
+        backgroundColor: btbBrandColors.night,
+        image: btbCompactMarkPath,
+        imageWidth: btbLaunchMarkSize
       }
     ]
   ],
@@ -187,7 +186,7 @@ export default function resolveAppConfig({
     name: "BTB",
     shortName: "BTB",
     lang: "tr",
-    backgroundColor: "#030B16",
+    backgroundColor: btbBrandColors.night,
     themeColor: "#030B16"
   },
   experiments: {

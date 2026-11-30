@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { LinearGradient } from "expo-linear-gradient";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
   Easing,
@@ -7,11 +6,11 @@ import {
   StyleSheet,
   Text,
   View,
-  type LayoutChangeEvent
+  useWindowDimensions
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
-import { btbBrandMark } from "@/src/theme/brand-mark";
+import { btbBrandColors, btbLaunchMarkSize } from "@/src/theme/brand";
+import { btbCompactMark } from "@/src/theme/brand-mark";
 import { experiencePalettes } from "@/src/theme/experience-palette";
 import { useReducedMotionPreference } from "@/src/theme/use-reduced-motion";
 import { spacing, textFont } from "@/src/theme/theme";
@@ -24,7 +23,7 @@ import {
   launchExitDuration,
   launchIntroDuration,
   launchPreparingDelayMs,
-  launchRevealFallbackMs,
+  launchRevealDeadlineMs,
   resolveLaunchReveal,
   type LaunchReveal
 } from "./launch-policy";
@@ -35,22 +34,18 @@ type AppLaunchScreenProps = {
   exiting: boolean;
   onComplete(): void;
   onExited(): void;
-  onLayout(event: LayoutChangeEvent): void;
+  onPresented(): void;
 };
 
-/**
- * The launch is always the brand's night pitch, whichever theme the app uses:
- * it continues the native splash (#04101E) and the web page background
- * without a flash, and hands off to either theme with one fade.
- */
 const brand = experiencePalettes.dark;
-const stage = 176;
-const ringSize = 264;
-const ballSize = 30;
-const rippleSize = 184;
-const haloSize = 320;
+const stage = btbLaunchMarkSize;
+const ringSize = 216;
+const compactRingSize = 168;
+const ballSize = stage * crestBall.diameter;
+const rippleSize = 146;
+const haloSize = 296;
 const ballCenter = { x: stage * crestBall.centerX, y: stage * crestBall.centerY };
-const ballStart = -(ballCenter.y + 280);
+const ballStart = -(ballCenter.y + 190);
 
 const ease = Easing.bezier(0.2, 0.7, 0.25, 1);
 const gravity = Easing.in(Easing.quad);
@@ -74,24 +69,41 @@ function CrestHalo() {
   );
 }
 
-export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onLayout }: AppLaunchScreenProps) {
-  const insets = useSafeAreaInsets();
+export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onPresented }: AppLaunchScreenProps) {
+  const { height, fontScale } = useWindowDimensions();
+  const compact = height < 400 + fontScale * 60;
   const preference = useReducedMotionPreference();
   const { ready: motionKnown, reduceMotion } = preference;
   const [startedAt] = useState(Date.now);
   const [completion] = useState(createLaunchCompletion);
   const [layoutReady, setLayoutReady] = useState(false);
-  const [brandHeld, setBrandHeld] = useState(false);
+  const [markReady, setMarkReady] = useState(false);
+  const [presentedAt, setPresentedAt] = useState<number | null>(null);
+  const [heldUntil, setHeldUntil] = useState<number | null>(null);
   const [reveal, setReveal] = useState<LaunchReveal>("PENDING");
   const [showPreparing, setShowPreparing] = useState(false);
+  const handleLayout = useCallback(() => setLayoutReady(true), []);
+  const handleMarkLoaded = useCallback(() => setMarkReady(true), []);
+  const canPresent = layoutReady && markReady;
+  const introStart = presentedAt ?? startedAt;
+  const holdUntil = introStart + launchBrandHoldMs(preference);
+  const brandHeld = heldUntil === holdUntil;
+
+  // Start the animation window when the app's shield can actually paint.
+  // Before that, Android is still displaying the same shield in its splash.
+  useEffect(() => {
+    if (!canPresent || presentedAt !== null || brandHeld) return;
+    const frame = requestAnimationFrame(() => {
+      onPresented();
+      setPresentedAt(Date.now());
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [brandHeld, canPresent, onPresented, presentedAt]);
 
   const [values] = useState(() => ({
-    crest: new Animated.Value(0),
-    bump: new Animated.Value(1),
     pitch: new Animated.Value(0),
     wordmark: new Animated.Value(0),
     tagline: new Animated.Value(0),
-    footer: new Animated.Value(0),
     halo: new Animated.Value(0),
     ballY: new Animated.Value(ballStart),
     ballTurn: new Animated.Value(0),
@@ -107,33 +119,32 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onLayout
   // decision available now lands on the next tick, otherwise the fallback
   // reveals the static brand.
   useEffect(() => {
-    if (reveal !== "PENDING") return;
-    const elapsed = Date.now() - startedAt;
-    const decided = resolveLaunchReveal({ current: "PENDING", layoutReady, preference, elapsedMs: elapsed }) !== "PENDING";
+    if (reveal !== "PENDING" || (presentedAt === null && !brandHeld)) return;
+    const presented = presentedAt !== null;
+    const elapsed = Date.now() - introStart;
+    const deadline = presented ? launchRevealDeadlineMs(preference) : 0;
+    const decided = !presented || resolveLaunchReveal({ current: "PENDING", layoutReady: true, preference, elapsedMs: elapsed }) !== "PENDING";
     const timer = setTimeout(() => {
-      const elapsedMs = Math.max(decided ? 0 : launchRevealFallbackMs, Date.now() - startedAt);
-      setReveal(current => resolveLaunchReveal({ current, layoutReady, preference, elapsedMs }));
-    }, decided ? 0 : Math.max(0, launchRevealFallbackMs - elapsed));
+      const elapsedMs = Math.max(decided ? 0 : deadline, Date.now() - introStart);
+      setReveal(current => presented ? resolveLaunchReveal({ current, layoutReady: true, preference, elapsedMs }) : "STATIC");
+    }, decided ? 0 : Math.max(0, deadline - elapsed));
     return () => clearTimeout(timer);
-  }, [layoutReady, preference, reveal, startedAt]);
+  }, [brandHeld, introStart, preference, presentedAt, reveal]);
 
   useEffect(() => {
     if (reveal === "PENDING") return;
     const v = values;
     // The finished composition: static brand, interrupted landing or no time left.
     const settle = () => {
-      v.crest.setValue(1);
       v.pitch.setValue(1);
       v.wordmark.setValue(1);
       v.tagline.setValue(1);
-      v.footer.setValue(1);
       v.halo.setValue(0.6);
-      v.bump.setValue(1);
       v.ballOpacity.setValue(0);
       v.ripple.setValue(0);
     };
     const plan = reveal === "INTRO"
-      ? launchChoreography(launchIntroDuration({ layoutReady: true, preference: { ready: true, reduceMotion: false }, alreadyStarted: false, elapsedMs: Date.now() - startedAt }))
+      ? launchChoreography(launchIntroDuration({ layoutReady: true, preference: { ready: true, reduceMotion: false }, alreadyStarted: false, elapsedMs: Date.now() - introStart }))
       : null;
     if (!plan) {
       settle();
@@ -141,13 +152,12 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onLayout
     }
     v.ballY.setValue(ballStart);
     v.ballTurn.setValue(0);
-    v.ballOpacity.setValue(1);
+    v.ballOpacity.setValue(0);
+    const ballFadeInMs = Math.round(plan.dropMs / 4);
     const landing = Animated.parallel([
-      timing(v.crest, 1, plan.entrance),
-      timing(v.pitch, 1, plan.entrance + plan.dropAt),
+      timing(v.pitch, 1, plan.entrance),
       Animated.sequence([Animated.delay(plan.wordmarkAt), timing(v.wordmark, 1, plan.wordmarkMs)]),
       Animated.sequence([Animated.delay(plan.taglineAt), timing(v.tagline, 1, plan.wordmarkMs)]),
-      Animated.sequence([Animated.delay(plan.footerAt), timing(v.footer, 1, plan.wordmarkMs)]),
       // The fall: accelerating, one and a half turns, ending upright so the
       // panels line up with the ball in the crest.
       Animated.sequence([
@@ -171,30 +181,38 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onLayout
         Animated.parallel([
           timing(v.ripple, 1, plan.rippleMs, Easing.out(Easing.cubic)),
           Animated.sequence([
-            timing(v.bump, 1.045, plan.squashMs, Easing.out(Easing.quad)),
-            timing(v.bump, 1, plan.settleMs)
-          ]),
-          Animated.sequence([
             timing(v.halo, 1, plan.haloRiseMs, Easing.out(Easing.quad)),
             timing(v.halo, 0.6, plan.haloSettleMs)
           ])
         ])
       ]),
-      Animated.sequence([Animated.delay(plan.mergeAt), timing(v.ballOpacity, 0, plan.mergeMs)])
+      Animated.sequence([
+        Animated.delay(plan.dropAt),
+        timing(v.ballOpacity, 1, ballFadeInMs),
+        Animated.delay(plan.mergeAt - plan.dropAt - ballFadeInMs),
+        timing(v.ballOpacity, 0, plan.mergeMs)
+      ])
     ]);
     landing.start();
     return () => {
       landing.stop();
       settle();
     };
-  }, [reveal, startedAt, values]);
+  }, [introStart, reveal, values]);
 
-  const holdMs = launchBrandHoldMs(preference);
   useEffect(() => {
-    const remaining = Math.max(0, holdMs - (Date.now() - startedAt));
-    const timer = setTimeout(() => setBrandHeld(true), remaining);
+    const timer = setTimeout(() => setHeldUntil(holdUntil), Math.max(0, holdUntil - Date.now()));
     return () => clearTimeout(timer);
-  }, [holdMs, startedAt]);
+  }, [holdUntil]);
+
+  // The native shield covers its app counterpart until it can paint. The
+  // bounded brand hold also lets the wordmark take over if the image stalls.
+  const canHideNative = layoutReady && brandHeld && presentedAt === null;
+  useEffect(() => {
+    if (!canHideNative) return;
+    const frame = requestAnimationFrame(onPresented);
+    return () => cancelAnimationFrame(frame);
+  }, [canHideNative, onPresented]);
 
   useEffect(() => {
     completion.complete(ready, layoutReady && brandHeld, onComplete);
@@ -273,15 +291,7 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onLayout
       style={[styles.overlay, { opacity: v.exit }]}
       testID="launch-root"
     >
-      <LinearGradient
-        colors={["#030B16", "#04101E", "#061D31"]}
-        locations={[0, 0.55, 1]}
-        onLayout={event => {
-          onLayout(event);
-          setLayoutReady(true);
-        }}
-        style={styles.container}
-      >
+      <View onLayout={handleLayout} style={styles.container}>
         <Animated.View
           style={[
             styles.content,
@@ -294,7 +304,7 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onLayout
             <Animated.View pointerEvents="none" style={[styles.halfway, { opacity: v.pitch, transform: [{ scaleX: v.pitch }] }]} />
             <Animated.View
               pointerEvents="none"
-              style={[styles.ring, {
+              style={[styles.ring, compact && styles.ringCompact, {
                 opacity: v.pitch,
                 transform: [{ scale: v.pitch.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }]
               }]}
@@ -302,21 +312,17 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onLayout
             <Animated.View pointerEvents="none" style={[styles.halo, { opacity: v.halo }]}>
               <CrestHalo />
             </Animated.View>
-            <Animated.View style={{
-              opacity: v.crest,
-              transform: [
-                { scale: v.crest.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
-                { scale: v.bump }
-              ]
-            }}>
-              <Image
-                accessibilityIgnoresInvertColors
-                accessibilityLabel="BTB"
-                resizeMode="contain"
-                source={btbBrandMark}
-                style={styles.logo}
-              />
-            </Animated.View>
+            <Image
+              accessible={false}
+              aria-hidden
+              accessibilityIgnoresInvertColors
+              fadeDuration={0}
+              onLoadEnd={handleMarkLoaded}
+              resizeMode="contain"
+              source={btbCompactMark}
+              style={styles.logo}
+              testID="launch-shield"
+            />
             <Animated.View
               pointerEvents="none"
               style={[styles.ripple, {
@@ -345,10 +351,10 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onLayout
               </Animated.View>
             ) : null}
           </View>
-          <Animated.Text accessibilityRole="header" style={[styles.brand, lift(v.wordmark, 10)]}>BTB MOBILE</Animated.Text>
-          <Animated.Text style={[styles.tagline, lift(v.tagline, 6)]}>BETTER THAN BET</Animated.Text>
+          <View style={[styles.wordmark, compact && styles.wordmarkCompact]}>
+            <Animated.Text accessibilityRole="header" style={[styles.brand, lift(v.wordmark, 8)]}>BTB</Animated.Text>
+            {compact ? null : <Animated.Text style={[styles.tagline, lift(v.tagline, 6)]}>BETTER THAN BET</Animated.Text>}
 
-          <View style={styles.statusArea}>
             {preparing ? (
               <View
                 accessibilityLabel="Uygulama hazırlanıyor"
@@ -368,15 +374,7 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onLayout
             ) : null}
           </View>
         </Animated.View>
-        <Animated.Text
-          style={[
-            styles.footer,
-            { bottom: Math.max(insets.bottom, spacing.lg) + spacing.md, opacity: Animated.multiply(v.footer, contentFade) }
-          ]}
-        >
-          Canlı analiz · Super · Toto
-        </Animated.Text>
-      </LinearGradient>
+      </View>
     </Animated.View>
   );
 }
@@ -390,18 +388,14 @@ const styles = StyleSheet.create({
     left: 0,
     zIndex: 2000,
     elevation: 40,
-    backgroundColor: "#04101E"
+    backgroundColor: btbBrandColors.night,
+    overflow: "hidden"
   },
-  container: {
+  container: { flex: 1 },
+  content: {
     flex: 1,
     alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.xxl
-  },
-  content: {
-    width: "100%",
-    maxWidth: 360,
-    alignItems: "center"
+    justifyContent: "center"
   },
   logoStage: {
     width: stage,
@@ -414,8 +408,7 @@ const styles = StyleSheet.create({
     right: -2000,
     top: stage / 2,
     height: 1,
-    backgroundColor: brand.border,
-    opacity: 0.5
+    backgroundColor: brand.blueSoft
   },
   ring: {
     position: "absolute",
@@ -425,7 +418,14 @@ const styles = StyleSheet.create({
     height: ringSize,
     borderRadius: ringSize / 2,
     borderWidth: 1,
-    borderColor: brand.border
+    borderColor: brand.blueSoft
+  },
+  ringCompact: {
+    left: (stage - compactRingSize) / 2,
+    top: (stage - compactRingSize) / 2,
+    width: compactRingSize,
+    height: compactRingSize,
+    borderRadius: compactRingSize / 2
   },
   halo: {
     position: "absolute",
@@ -453,23 +453,25 @@ const styles = StyleSheet.create({
     left: ballCenter.x - ballSize / 2,
     top: ballCenter.y - ballSize / 2,
     width: ballSize,
-    height: ballSize,
-    borderRadius: ballSize / 2,
-    backgroundColor: brand.text,
-    shadowColor: brand.blue,
-    shadowOpacity: 0.6,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 8
+    height: ballSize
   },
-  // Clear of the centre circle, so the circle never cuts through the letters.
+  wordmark: {
+    position: "absolute",
+    top: "50%",
+    marginTop: ringSize / 2 + spacing.md,
+    left: spacing.lg,
+    right: spacing.lg,
+    alignItems: "center"
+  },
+  wordmarkCompact: {
+    marginTop: compactRingSize / 2 + spacing.sm
+  },
   brand: {
     ...textFont("800"),
-    marginTop: (ringSize - stage) / 2 + 22,
     color: brand.text,
-    fontSize: 26,
-    lineHeight: 30,
-    letterSpacing: 6
+    fontSize: 32,
+    lineHeight: 36,
+    letterSpacing: 4
   },
   tagline: {
     ...textFont("800"),
@@ -477,15 +479,10 @@ const styles = StyleSheet.create({
     color: brand.accent,
     fontSize: 12,
     lineHeight: 16,
-    letterSpacing: 3.6
-  },
-  statusArea: {
-    minHeight: 24,
-    marginTop: 40,
-    alignItems: "center",
-    justifyContent: "center"
+    letterSpacing: 2.4
   },
   statusRow: {
+    marginTop: spacing.md,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm
@@ -505,11 +502,5 @@ const styles = StyleSheet.create({
     height: 5,
     borderRadius: 3,
     backgroundColor: brand.accent
-  },
-  footer: {
-    ...textFont("700"),
-    position: "absolute",
-    color: brand.muted,
-    fontSize: 13
   }
 });

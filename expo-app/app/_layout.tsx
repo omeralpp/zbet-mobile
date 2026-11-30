@@ -26,6 +26,9 @@ import { AppShell } from "@/src/web/AppShell";
 import { runtimeConfig } from "@/src/config/runtime";
 import { designLabAvailable } from "@/src/design-lab/jinx-motion";
 
+// The same shield is painted underneath the system splash. Let the shared
+// launch own the transition so the native fade cannot cover the falling ball.
+SplashScreen.setOptions({ duration: 0, fade: false });
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function RootNavigator() {
@@ -47,7 +50,7 @@ function RootNavigator() {
     setLaunchComplete(true);
   }, []);
   const handleLaunchExited = useCallback(() => setLaunchShown(false), []);
-  const handleLaunchLayout = useCallback(() => {
+  const handleLaunchPresented = useCallback(() => {
     SplashScreen.hideAsync().catch(() => undefined);
   }, []);
 
@@ -62,7 +65,7 @@ function RootNavigator() {
       exiting={launchComplete}
       onComplete={handleLaunchComplete}
       onExited={handleLaunchExited}
-      onLayout={handleLaunchLayout}
+      onPresented={handleLaunchPresented}
       ready={auth.status !== "loading" && fontsReady}
     />
   ) : null;

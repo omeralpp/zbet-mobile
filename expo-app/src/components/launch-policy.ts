@@ -20,7 +20,7 @@ export function launchIntroDuration({ layoutReady, preference, alreadyStarted, e
 
 /**
  * Owner decision 2026-10-29: a fast cold start still shows a brief, bounded
- * brand moment, measured from mount. Slower initialization adds nothing.
+ * brand moment. A native splash can hold the shield until the app can paint.
  */
 export function launchBrandHoldMs(preference: ReducedMotionPreference): number {
   if (!preference.ready) return launchBrandCapMs;
@@ -28,19 +28,22 @@ export function launchBrandHoldMs(preference: ReducedMotionPreference): number {
 }
 
 /**
- * Before the motion preference answers, the launch shows only the brand
- * background, which continues the native splash seamlessly. An answer slower
- * than this reveals the static brand rather than leave an empty screen.
+ * The shield is visible before the preference answers. A slow answer keeps
+ * the shield still and reveals the wordmark without motion.
  */
 export const launchRevealFallbackMs = 120;
 /** Below this the landing cannot read as a fall; the brand appears statically. */
 export const launchMinimumIntroMs = 420;
+/** A known motion preference can wait for the bundled image to paint. */
+export function launchRevealDeadlineMs(preference: ReducedMotionPreference): number {
+  return preference.ready ? launchIntroWindowMs - launchMinimumIntroMs : launchRevealFallbackMs;
+}
 /** A slow start (OAuth, fonts) earns a visible preparing line; a fast one never flashes it. */
 export const launchPreparingDelayMs = 600;
 /** The hand-off: the launch fades over the already mounted app. */
 export const launchExitMs = 240;
 
-/** What the first frames may show: nothing yet, the static brand, or the intro. */
+/** How the wordmark and pitch follow the already visible shield. */
 export type LaunchReveal = "PENDING" | "STATIC" | "INTRO";
 
 /**
@@ -61,18 +64,17 @@ export function resolveLaunchReveal({ current, layoutReady, preference, elapsedM
     const duration = launchIntroDuration({ layoutReady, preference, alreadyStarted: false, elapsedMs });
     return duration >= launchMinimumIntroMs ? "INTRO" : "STATIC";
   }
-  return elapsedMs >= launchRevealFallbackMs ? "STATIC" : "PENDING";
+  return elapsedMs >= launchRevealDeadlineMs(preference) ? "STATIC" : "PENDING";
 }
 
 /** Millisecond marks of one landing, all inside the intro duration. */
 export interface LaunchChoreography {
   duration: number;
-  /** Crest and pitch lines arrive. */
+  /** Pitch lines arrive. */
   entrance: number;
   wordmarkAt: number;
   wordmarkMs: number;
   taglineAt: number;
-  footerAt: number;
   dropAt: number;
   dropMs: number;
   /** The ball meets the crest's own ball. */
@@ -103,7 +105,6 @@ export function launchChoreography(duration: number): LaunchChoreography | null 
     wordmarkAt: at(0.15),
     wordmarkMs: at(0.4),
     taglineAt: at(0.25),
-    footerAt: at(0.35),
     dropAt: at(0.1),
     dropMs: impactAt - at(0.1),
     impactAt,
@@ -123,11 +124,10 @@ export function launchExitDuration(preference: ReducedMotionPreference): number 
 }
 
 /**
- * Where the football sits inside the BTB crest artwork, as fractions of the
- * square mark (measured from assets/brand/btb-mark.png). The launch ball lands
- * exactly there, so the fall ends in the brand instead of on top of it.
+ * The football's centre and diameter in the cropped compact shield PNG,
+ * measured from the ice-coloured circle at x 378–644, y 544–809 on 1024 px.
  */
-export const crestBall = { centerX: 0.5, centerY: 0.713, diameter: 0.174 } as const;
+export const crestBall = { centerX: 0.5, centerY: 0.661, diameter: 0.261 } as const;
 
 /** Completion belongs to readiness and the presented brand, never an animation callback. */
 export function createLaunchCompletion() {

@@ -1,6 +1,6 @@
 /**
- * The illustrated crest is used at launch. The compact shield is drawn for
- * small surfaces and exported from `assets/brand/btb-compact.svg` by
+ * The illustrated crest is retained as brand artwork. The compact shield is
+ * used at launch and on small surfaces, and exported by
  * `scripts/derive-brand-exports.py`. Android can tint the monochrome launcher
  * layer. Its separate notification icon is a vector for the system status bar.
  */
@@ -18,6 +18,7 @@ export const btbBrandColors = {
 /** Paths are Expo config paths: relative to the project root, not to this file. */
 export const btbBrandMarkPath = "./assets/brand/btb-mark.png";
 export const btbCompactMarkPath = "./assets/brand/btb-compact-mark.png";
+export const btbLaunchMarkSize = 144;
 
 /**
  * The compact shield centred with padding for Android launcher masks.

@@ -1,6 +1,6 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-11-29
+Son güncelleme: 2026-11-30
 Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / A848861`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
@@ -57,6 +57,30 @@ and the dated release reports/receipts.
 - Branches: the release commits are on `claude/daily-coupons-flow` in
   zbet-mobile and zbet-cap. zbet-cap `main` matches that branch (2026-11-29);
   zbet-mobile `master` stays at `d701bce` until a candidate is released.
+
+## Launch branding follow-up (2026-11-30, local candidate)
+
+Owner review found that the opening still showed the illustrated crest and its
+original football landing. The Android system splash and the shared in-app
+launch now centre the compact BTB shield in a 144 dp frame on the brand navy. The ball
+and its landing coordinates come from that shield, and the mint ripple follows
+the landing. The BTB wordmark sits underneath and the app fades in from the same
+background. The native splash hands off after the app shield can paint. The
+normal animation starts at that hand-off, with the existing bounded hold and
+a static fallback if the shield stalls. The web shell paints the navy before
+JavaScript loads. Reduced motion shows a still lockup, and the web intro plays
+once per tab.
+
+The full check passed (893 app tests and 33 tooling tests). The mock and edge
+web exports passed. Chromium verified the centred shield,
+ball alignment, slow-start message, reduced motion and no replay on reload
+across four desktop and compact cases. An Android 15 emulator at 320 dp ran
+the local x86_64 preview APK through cold starts in both motion modes. The
+normal-motion recording shows the Android shield, the falling ball and the
+settled wordmark in order. The reduced-motion recording shows the still
+shield and wordmark. The example-data preview uses port 4214. The `63bd2b1`
+delivery is on hold for this correction and its web export is unpublished.
+The accepted pair remains `a848861`.
 
 ## Decision log report follow-up (2026-11-29, local candidate)
 
@@ -165,7 +189,7 @@ paired release remains `a848861`.
 The compact shield in `assets/brand/btb-compact.svg` keeps the rise line and
 football. Web and Android use its raster export in the header and sign-in.
 Web uses it for the favicon, and Android has padded colour and monochrome
-launcher layers. The illustrated crest remains on the launch screen. The
+launcher layers. That batch retained the illustrated crest at launch. The
 Android notification vector uses the compact shield outline and rise line.
 
 Özet, Canlı, Super, Toto and Daha Fazla use the same 24 px or dp linework.
