@@ -1,0 +1,9 @@
+# NXT-OBS-073 — Team logos, 2026-11-30
+
+Closed on owner acceptance. The owner reported “logolar geliyor sorun yok”. The message did not identify a match, platform or phase.
+
+The local BFF returned both numeric participant IDs on all 25 fixtures. Three sampled detail responses matched their list rows and the existing Bilyoner resolver returned six valid PNGs. The follow-up BFF read at 13:02 Istanbul included 25 fixtures, all with both IDs, and zero in-play fixtures. The closure relies on owner acceptance and the documented list, detail and crest checks. An independently sampled in-play fixture remains unobserved.
+
+| ID | Tarih | Alan | Tespit / beklenen kanıt | Öncelik | Durum |
+| --- | --- | --- | --- | --- | --- |
+| NXT-OBS-073 | 2026-08-09 | Bilyoner takım logoları / görsel kimlik | Mobile resolver/fallback hazır; fakat güvenilir `htpi/atpi` participant ID zinciri SAP DDIC/CDS/OData ve BFF sözleşmesinde yok. Takım adından tahmin, runtime scraping ve component içi CDN hard-code yapılmaz. İlgili operasyonel task gerçek alanları ayrı SAP yazma/aktivasyon onayıyla yayınlayana kadar Mobile yerel değişikliği yoktur. Re-gated 2026-11-29 (SAP retired): the backend prerequisite now exists. The PostgreSQL intake stores Bilyoner `HTPI`/`ATPI` as `home_part_id`/`away_part_id` (`core/intake/daily-fixtures.js`), `views-main.sql` exposes them and the BFF maps `homeParticipantId`/`awayParticipantId`. Read-only check 2026-11-30: the local BFF returned both numeric IDs on 25/25 fixtures (23 not started, 2 finished); 3/3 detail reads matched the list and the existing Bilyoner resolver returned 6/6 real PNGs. Match cards and detail already pass the IDs to TeamLogo. Remaining check: repeat for an in-play fixture when one is available. Status before 2026-11-29: DEFERRED. | HIGH | OBSERVED |

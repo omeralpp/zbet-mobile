@@ -1096,9 +1096,13 @@ The 2026-11-30 PostgreSQL Toto delivery check closed `NXT-OBS-086`. The exact
 program 371 version 2 event matched the BFF ledger with one delivery and zero
 failures. [Closure evidence](observation_archive/nxt-obs-086_toto_pg_delivery_2026-11-30.md).
 
+The owner confirmed that team logos load, closing `NXT-OBS-073`. Both IDs
+returned on 25 fixtures, three detail reads matched and six Bilyoner crests
+loaded. The follow-up BFF sample contained no in-play fixtures.
+[Closure evidence](observation_archive/nxt-obs-073_team_logos_2026-11-30.md).
+
 | Observation | Status | Remaining scope |
 | --- | --- | --- |
-| NXT-OBS-073 | OBSERVED | Both IDs returned on 25/25 BFF fixtures. Three detail reads matched and the existing resolver returned six PNGs. Repeat on an in-play fixture. First listed kickoff on 2026-11-30 was 17:00 Istanbul. |
 | TASK-0124-PHONE-02 | OBSERVED | Same-frame header/event score mismatch; needs a same-frame capture |
 | NXT-OBS-216 | OBSERVED | The owner later saw five-minute activity. A recurrence needs the affected window, source timing and counter coverage. |
 | NXT-OBS-032 | DEFERRED | Per-match source update time in the PostgreSQL intake (BTB) |
