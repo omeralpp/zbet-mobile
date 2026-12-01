@@ -22,6 +22,7 @@ import {
 } from "./schemas";
 import { emptySelectionComparison } from "./selection-comparison-schema";
 import { emptySelectionHistory } from "./selection-history-schema";
+import { emptySelectionShadow } from "./selection-shadow-schema";
 import { unpublishedSelectionDecisions, type SelectionDecisionRecord } from "./selection-decisions-schema";
 import {
   mockDashboard,
@@ -103,6 +104,10 @@ export const mockMobileApi: MobileApi = {
   async getMatchSelectionHistory(key, signal) {
     signal?.throwIfAborted();
     return emptySelectionHistory(key);
+  },
+  async getMatchSelectionShadow(key, signal) {
+    signal?.throwIfAborted();
+    return emptySelectionShadow(key);
   },
   async getSelectionDecisions(rule, through, days, signal) {
     await mockDelay(signal);

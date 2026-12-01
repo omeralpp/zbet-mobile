@@ -46,6 +46,11 @@ export function selectionHistoryQuery(key: string) {
     queryFn: ({ signal }) => mobileApi.getMatchSelectionHistory(key, signal), staleTime: 15000, retry: false });
 }
 
+export function selectionShadowQuery(key: string) {
+  return queryOptions({ queryKey: ["selectionShadow", "selection-shadow.v1", key], enabled: Boolean(key),
+    queryFn: ({ signal }) => mobileApi.getMatchSelectionShadow(key, signal), staleTime: 0, retry: false });
+}
+
 export function selectionDecisionsQuery(rule: SelectionRule, through: string, days: 1 | 7 | 30, isCurrent: boolean) {
   return queryOptions({ queryKey: ["selectionDecisions", "selection-decisions.v1", rule, through, days],
     queryFn: ({ signal }) => mobileApi.getSelectionDecisions(rule, through, days, signal),

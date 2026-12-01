@@ -4,6 +4,7 @@ import type { JinxDailyLines, JinxNotes } from "./jinx-notes-schema";
 import type { AdaptationDeviations, DeviationBandChange } from "./adaptations-schema";
 import type { SelectionComparison } from "./selection-comparison-schema";
 import type { SelectionHistory } from "./selection-history-schema";
+import type { SelectionShadow } from "./selection-shadow-schema";
 import type { SelectionDecisions, SelectionRule } from "./selection-decisions-schema";
 import type { DailyCouponMatchState, DailyCouponWindow, DailyCoupons } from "./daily-coupons-schema";
 import type {
@@ -33,6 +34,7 @@ export interface MobileApi {
   getDailyCouponMatchStates(keys: readonly string[], signal?: AbortSignal): Promise<DailyCouponMatchState[]>;
   getMatchSelectionComparison(key: string, signal?: AbortSignal): Promise<SelectionComparison>;
   getMatchSelectionHistory(key: string, signal?: AbortSignal): Promise<SelectionHistory>;
+  getMatchSelectionShadow(key: string, signal?: AbortSignal): Promise<SelectionShadow>;
   /** Selection Lab rule decisions for 1, 7 or 30 Istanbul days ending on `through` (YYYY-MM-DD). */
   getSelectionDecisions(rule: SelectionRule, through: string, days: 1 | 7 | 30, signal?: AbortSignal): Promise<SelectionDecisions>;
   getRebuildMatch(key: string, signal?: AbortSignal): Promise<RebuildMatch>;

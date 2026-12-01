@@ -4,6 +4,7 @@ import { jinxNewsBriefSchema } from "./jinx-news-schema";
 import { jinxDailyLinesSchema, jinxNotesSchema } from "./jinx-notes-schema";
 import { selectionComparisonSchema } from "./selection-comparison-schema";
 import { selectionHistorySchema } from "./selection-history-schema";
+import { selectionShadowSchema } from "./selection-shadow-schema";
 import { selectionDecisionsSchema } from "./selection-decisions-schema";
 import { dailyCouponDateSchema, dailyCouponMatchStatesSchema, dailyCouponWindowSchema, dailyCouponsSchema } from "./daily-coupons-schema";
 import { z, type ZodType } from "zod";
@@ -182,6 +183,7 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
     },
     getMatchSelectionComparison: (key, signal) => request(`/v1/btb/matches/${encodeURIComponent(key)}/selection-comparison`, selectionComparisonSchema, {}, signal),
     getMatchSelectionHistory: (key, signal) => request(`/v1/btb/matches/${encodeURIComponent(key)}/selection-history`, selectionHistorySchema, {}, signal),
+    getMatchSelectionShadow: (key, signal) => request(`/v1/btb/matches/${encodeURIComponent(key)}/selection-shadow`, selectionShadowSchema, {}, signal),
     getSelectionDecisions: (rule, through, days, signal) => request(`/v1/btb/selection/v1/rules/${encodeURIComponent(rule)}/window/${encodeURIComponent(through)}/${days}`,
       selectionDecisionsSchema, {}, signal),
     getRebuildMatch: (key, signal) => request(`/v1/btb/rebuild/v1/matches/${encodeURIComponent(key)}`, rebuildMatchSchema,

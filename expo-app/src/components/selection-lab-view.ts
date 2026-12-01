@@ -1,6 +1,7 @@
 import type { MatchDetail } from "@/src/api/schemas";
 import type { SelectionComparison } from "@/src/api/selection-comparison-schema";
 import type { SelectionHistory } from "@/src/api/selection-history-schema";
+import type { SelectionShadow } from "@/src/api/selection-shadow-schema";
 
 export const selectionArmLabels = { C0: "Mevcut BTB", C1: "Maç başına sınır", C2: "Form + canlı", C3: "Form + fiyat" } as const;
 export const selectionArmDescriptions = {
@@ -33,28 +34,22 @@ const reasons: Record<string, string> = {
 };
 export const selectionReason = (reason: string) => reasons[reason] ?? "Bu yöntem için doğrulanmış seçim yok.";
 
-/**
- * Whether the lab has anything of its own to show.
- *
- * Without a current comparison every arm is a placeholder, and without a first
- * recorded decision the history card is one too. The panel then folds to its
- * heading and one status line instead of repeating the same sentence per arm
- * above the match story (NXT-OBS-248).
- */
-export function selectionLabHasContent(current: unknown, firstDecision: unknown): boolean {
-  return Boolean(current) || Boolean(firstDecision);
-}
-
-/**
- * The status an arm without a selection shows, and its supporting note.
- *
- * A failed read is not a pending publication: the lab cannot know what the
- * producer holds, so it says the read failed instead of "Yayın bekleniyor".
- */
-export function selectionArmStatus(arm: { status: string; reason: string }, failed: boolean): { headline: string; note: string | null } {
-  if (failed) return { headline: "Karşılaştırma alınamadı", note: null };
+export function selectionArmStatus(arm: { status: string; reason: string }) {
   const headline = arm.status === "ABSTAIN" ? "Seçim yapmadı" : arm.status === "STOPPED" ? "Deney durduruldu" : "Yayın bekleniyor";
   return { headline, note: selectionReason(arm.reason) };
+}
+
+export function selectionLabReadStatus({ failed, loading, elapsed, hasHistory, reason }: {
+  failed: boolean; loading: boolean; elapsed: number | undefined; hasHistory: boolean; reason: string;
+}): { headline: string; note: string | null } {
+  if (failed) return { headline: "Karşılaştırma alınamadı", note: null };
+  if (loading) return { headline: "Karşılaştırma yükleniyor…", note: null };
+  if (elapsed !== undefined) return { headline: "Karşılaştırma hazır · " + elapsed + "′", note: null };
+  const noPublication = reason === "NOT_PUBLISHED" || reason === "PRODUCER_NOT_CONFIGURED";
+  return {
+    headline: hasHistory ? "C1 geçmişi hazır" : noPublication ? "Deney yayını yok" : "Yeni karşılaştırma bekleniyor",
+    note: noPublication ? null : selectionReason(reason)
+  };
 }
 
 /** Fail closed on errors, expiry, key changes and score/card/clock revisions. */
@@ -76,4 +71,12 @@ export function historicalSelection(data: SelectionHistory | undefined, matchKey
   if (!data || failed || data.matchKey !== matchKey || data.currentOffer !== false || data.availability !== "AVAILABLE" ||
     !data.firstDecision || !Number.isFinite(now) || Date.parse(data.firstDecision.recordedAt)>now) return null;
   return data.firstDecision;
+}
+
+export function currentShadowForecast(data: SelectionShadow | undefined, match: MatchDetail, now: number) {
+  if (!data || data.availability !== "AVAILABLE" || data.matchKey !== match.key || !Number.isFinite(now) ||
+    Date.parse(data.recordedAt) > now || Date.parse(data.expiresAt) <= now || match.status !== "LIVE" ||
+    match.clock?.period !== data.state.period) return null;
+  return (["homeScore", "awayScore", "elapsed", "homeRedCards", "awayRedCards"] as const)
+    .every(key => match[key] === data.state[key]) ? data : null;
 }

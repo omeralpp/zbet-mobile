@@ -1,129 +1,242 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { selectionComparisonQuery, selectionHistoryQuery } from "@/src/api/queries";
+import { selectionComparisonQuery, selectionHistoryQuery, selectionShadowQuery } from "@/src/api/queries";
 import type { MatchDetail } from "@/src/api/schemas";
 import { emptySelectionComparison, type SelectionProposal } from "@/src/api/selection-comparison-schema";
 import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
-import { formatRate, formatSelection, formatSigned } from "@/src/utils/format";
-import { currentSelectionComparison, historicalSelection, selectionArmDescriptions, selectionArmLabels, selectionArmStatus, selectionLabHasContent, selectionReason } from "./selection-lab-view";
+import { formatRate, formatSelection, formatSigned, formatTimestamp } from "@/src/utils/format";
+import { BtbIcon } from "./BtbIcon";
+import { currentSelectionComparison, currentShadowForecast, historicalSelection, selectionArmDescriptions, selectionArmLabels, selectionArmStatus, selectionLabReadStatus } from "./selection-lab-view";
 import { SurfaceMaterial } from "./SurfaceMaterial";
+
+function Chevron({ open }: { open: boolean }) {
+  return <MaterialCommunityIcons accessible={false} color={semantic.intelligence}
+    name={open ? "chevron-up" : "chevron-down"} size={iconSizes.control} />;
+}
+
+const shadowStatus = {
+  NO_SHADOW_CAPTURE: "Bu maç için deneysel tahmin kaydı yok.",
+  SHADOW_SOURCE_UNAVAILABLE: "Doğrulanmış maç verisi bekleniyor.",
+  NO_CURRENT_SHADOW_FORECAST: "Bu maç durumuna ait tahmin bekleniyor.",
+  SHADOW_RECEIPT_INVALID: "Tahmin kaydı doğrulanamadı.",
+  SHADOW_STATE_CHANGED: "Maç durumu değişti.",
+  SHADOW_EXPIRED: "Tahminin süresi doldu."
+};
+
+function ShadowForecast({ match, active, now }: { match: MatchDetail; active: boolean; now: number }) {
+  const query = useQuery({ ...selectionShadowQuery(active ? match.key : ""),
+    refetchInterval: active && match.status === "LIVE" ? 15000 : false });
+  const data = query.data;
+  if (!active || !data || data.reason === "SHADOW_NOT_CONFIGURED") return null;
+  const current = query.isError ? null : currentShadowForecast(data, match, now);
+  const reason = query.isError ? "Deneysel tahmin alınamadı."
+    : data.availability === "AVAILABLE" ? "Yeni maç durumu için tahmin bekleniyor." : shadowStatus[data.reason];
+  return (
+    <View style={styles.shadow}>
+      <Text accessibilityRole="header" style={styles.research}>Deneysel · doğrulanıyor</Text>
+      {current ? <>
+        <Text style={styles.methodTitle}>C2 · Maç sonucu</Text>
+        <View style={styles.forecastGrid}>
+          {([["Ev", current.c2.home], ["Beraberlik", current.c2.draw], ["Dep", current.c2.away]] as const).map(([label, value]) => (
+            <View key={label} style={styles.forecastCell}>
+              <Text style={styles.caption}>{label}</Text>
+              <Text style={styles.rate}>%{(100 * value).toFixed(1).replace(".", ",")}</Text>
+            </View>
+          ))}
+        </View>
+        <Text style={styles.caption}>{formatTimestamp(current.asOf)} · {current.state.elapsed}′ · {current.state.homeScore}–{current.state.awayScore}</Text>
+        <Text style={styles.caption}>C3 · Belirsizlik incelemesi bekleniyor.</Text>
+      </> : <Text style={styles.caption}>{reason}</Text>}
+    </View>
+  );
+}
+
+function Method({ arm, current, open, onPress, wide }: {
+  arm: SelectionProposal;
+  current: boolean;
+  open: boolean;
+  onPress: () => void;
+  wide: boolean;
+}) {
+  const bodyId = "selection-method-" + useId();
+  const label = selectionArmLabels[arm.id];
+  const status = selectionArmStatus(arm);
+  const summary = current ? status.headline : null;
+  const choice = arm.selection ? formatSelection(arm.selection.market) : null;
+
+  return (
+    <View style={[styles.method, wide && styles.wideMethod]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label}
+        accessibilityHint={arm.selection ? choice + " · " + formatRate(arm.selection.quote) : summary ?? undefined}
+        accessibilityState={{ expanded: open }} aria-expanded={open} aria-controls={open ? bodyId : undefined}
+        onPress={onPress}
+        style={({ pressed, hovered }) => [styles.methodToggle, hovered && styles.hover, pressed && styles.pressed]}>
+        <View style={styles.copy}>
+          <Text style={styles.methodTitle}>{label}</Text>
+          {choice || summary ? <Text style={arm.selection ? styles.selection : styles.caption}>{choice ?? summary}</Text> : null}
+        </View>
+        {arm.selection ? <Text style={styles.rate}>{formatRate(arm.selection.quote)}</Text> : null}
+        <Chevron open={open} />
+      </Pressable>
+      {open ? (
+        <View nativeID={bodyId} style={styles.methodBody}>
+          <Text style={styles.caption}>{selectionArmDescriptions[arm.id]}</Text>
+          {current && !arm.selection && status.note ? <Text style={styles.caption}>{status.note}</Text> : null}
+          {arm.probability !== null ? <Text style={styles.metric}>Model olasılığı %{(100 * arm.probability).toFixed(1)}</Text> : null}
+          {arm.expectedNet !== null ? <Text style={styles.metric}>Beklenen net {formatSigned(arm.expectedNet, 3)} birim</Text> : null}
+          {arm.form ? <Text style={styles.caption}>
+            Form örneklemi · ev {arm.form.homeN} · dep {arm.form.awayN}
+            {"\n"}Saha örneklemi · ev {arm.form.homeVenueN} · dep {arm.form.awayVenueN}
+          </Text> : null}
+          {arm.trialId ? <Text selectable style={styles.caption}>Deney: {arm.trialId}</Text> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 export function SelectionLab({ match, focused, wide }: { match: MatchDetail; focused: boolean; wide: boolean }) {
   const query = useQuery({ ...selectionComparisonQuery(focused ? match.key : ""), refetchInterval: focused && match.status === "LIVE" ? 15000 : false });
   const historyQuery = useQuery({ ...selectionHistoryQuery(focused ? match.key : ""), refetchInterval: focused && match.status === "LIVE" ? 30000 : false });
   const [now, setNow] = useState(Date.now);
+  const [open, setOpen] = useState(false);
+  const [headerFocused, setHeaderFocused] = useState(false);
   const [expanded, setExpanded] = useState<SelectionProposal["id"] | null>(null);
-  const [showExposure, setShowExposure] = useState(false);
-  // null follows the content: folded while every arm is a placeholder.
-  const [opened, setOpened] = useState<boolean | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const bodyId = "selection-lab-" + useId();
+  const historyId = "selection-history-" + useId();
+
   useEffect(() => {
     if (!focused) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [focused]);
+
   const current = currentSelectionComparison(query.data, match, now, query.isError || !focused);
   const data = current ?? emptySelectionComparison(match.key);
   const first = historicalSelection(historyQuery.data, match.key, now, historyQuery.isError || !focused);
-  const hasContent = selectionLabHasContent(current, first);
-  const showBody = opened ?? hasContent;
-  const reason = query.isError ? "Karşılaştırma alınamadı. Yeniden deneyebilirsin."
-    : query.isLoading ? "Karşılaştırma yükleniyor…"
-    : current ? "Aynı maç durumu · aynı karar anı"
-    : selectionReason(query.data?.availability === "AVAILABLE" ? "FOOTBALL_STATE_CHANGED" : query.data?.reason ?? "NOT_PUBLISHED");
+  const reason = query.data?.availability === "AVAILABLE" ? "FOOTBALL_STATE_CHANGED" : query.data?.reason ?? "NOT_PUBLISHED";
+  const status = selectionLabReadStatus({ failed: query.isError, loading: query.isLoading,
+    elapsed: current?.state?.elapsed, hasHistory: Boolean(first), reason });
+  const historyStatus = historyQuery.isError ? "Geçmiş alınamadı"
+    : historyQuery.isLoading ? "Yükleniyor…"
+    : first ? formatSelection(first.market) + " · " + first.state.elapsed + "′"
+    : historyQuery.data?.reason === "PUBLICATION_PENDING" ? "İlk karar doğrulanıyor"
+    : historyQuery.data?.reason === "HISTORY_INVALID" ? "Karar doğrulanamadı"
+    : "Kayıt yok";
 
-  const card = (arm: SelectionProposal) => { const status = selectionArmStatus(arm, query.isError); return <View key={arm.id} style={[styles.proposal, wide && arm.id !== "C1" && styles.wideProposal]}>
-    <Text style={styles.eyebrow}>{arm.id === "C0" ? "REFERANS" : "DENEYSEL"}</Text>
-    <Text accessibilityRole="header" style={styles.cardTitle}>{selectionArmLabels[arm.id]}</Text>
-    <Text style={styles.selection}>{arm.selection ? formatSelection(arm.selection.market) : status.headline}</Text>
-    {arm.selection ? <Text style={styles.quote}>Karşılaştırma oranı {formatRate(arm.selection.quote)}</Text>
-      // The panel's status line already says it; each card repeating it read four times.
-      : status.note && status.note !== reason ? <Text style={styles.note}>{status.note}</Text> : null}
-    {arm.probability !== null ? <Text style={styles.metric}>Model olasılığı %{(100*arm.probability).toFixed(1)}</Text> : null}
-    {arm.expectedNet !== null ? <Text style={styles.metric}>Beklenen net {formatSigned(arm.expectedNet, 3)} birim</Text> : null}
-    {arm.form ? <Text style={styles.note}>Form örneklemi · ev {arm.form.homeN} · dep {arm.form.awayN}</Text> : null}
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: expanded === arm.id }} aria-expanded={expanded === arm.id}
-      onPress={() => setExpanded(expanded === arm.id ? null : arm.id)} style={styles.action}>
-      <Text style={styles.actionText}>{expanded === arm.id ? "Açıklamayı kapat" : "Bu yöntem nasıl seçiyor?"}</Text>
-    </Pressable>
-    {expanded === arm.id ? <View style={styles.explanation}>
-      <Text style={styles.note}>{selectionArmDescriptions[arm.id]}</Text>
-      {arm.status !== "SELECTED" && status.note ? <Text style={styles.note}>{status.note}</Text> : null}
-      {arm.form ? <Text style={styles.note}>Saha örneklemi · ev {arm.form.homeVenueN} · dep {arm.form.awayVenueN}</Text> : null}
-      {arm.trialId ? <Text selectable style={styles.note}>Deney: {arm.trialId}</Text> : null}
-    </View> : null}
-  </View>; };
+  const method = (arm: SelectionProposal) => (
+    <Method key={arm.id} arm={arm} current={Boolean(current)}
+      wide={wide && arm.id !== "C1"}
+      open={expanded === arm.id} onPress={() => setExpanded(value => value === arm.id ? null : arm.id)} />
+  );
 
-  const refresh = !current && !query.isLoading ? <Pressable accessibilityRole="button" accessibilityState={{ busy: query.isFetching }} disabled={query.isFetching || !focused}
-    onPress={() => { void query.refetch(); if (historyQuery.isError) void historyQuery.refetch(); }} style={({ pressed, hovered }) => [styles.action, styles.actionRow, hovered && styles.actionHover, pressed && styles.actionPressed]}>
-    <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="refresh" size={iconSizes.small} />
-    <Text style={styles.actionText}>{query.isFetching ? "Yenileniyor…" : "Karşılaştırmayı yenile"}</Text></Pressable> : null;
-  // Offered only while the arms are placeholders; real content is never folded away.
-  const fold = !hasContent ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: showBody }} aria-expanded={showBody}
-    onPress={() => setOpened(!showBody)} style={({ pressed, hovered }) => [styles.action, styles.actionRow, hovered && styles.actionHover, pressed && styles.actionPressed]}>
-    <Text style={styles.actionText}>{showBody ? "Yöntemleri gizle" : "Yöntemleri göster"}</Text>
-    <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name={showBody ? "chevron-up" : "chevron-down"} size={iconSizes.inline} /></Pressable> : null;
-
-  return <View style={styles.panel}>
-    <SurfaceMaterial radius={radii.lg} />
-    <View style={styles.header}>
-      <View style={styles.headerCopy}><Text style={styles.eyebrow}>SEÇİM LABORATUVARI</Text>
-        <Text accessibilityRole="header" style={styles.title}>Aynı maç, farklı yaklaşımlar</Text></View>
-      <View style={styles.badge}><Text style={styles.badgeText}>Araştırma</Text></View>
+  return (
+    <View style={styles.panel}>
+      <SurfaceMaterial radius={radii.lg} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Seçim Laboratuvarı" accessibilityHint={status.headline}
+        accessibilityState={{ expanded: open }} aria-expanded={open} aria-controls={open ? bodyId : undefined}
+        onFocus={() => setHeaderFocused(true)} onBlur={() => setHeaderFocused(false)}
+        onPress={() => setOpen(value => !value)}
+        style={({ pressed, hovered }) => [styles.header, hovered && styles.hover,
+          Platform.OS === "web" && headerFocused && styles.focus, pressed && styles.pressed]}>
+        <View style={styles.iconTile}>
+          <BtbIcon color={semantic.intelligence} name="statistics" size={iconSizes.control} />
+        </View>
+        <View style={styles.copy}>
+          <Text style={styles.title}>Seçim Laboratuvarı</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.caption}>{status.headline}</Text>
+        </View>
+        <Chevron open={open} />
+      </Pressable>
+      {open ? (
+        <View nativeID={bodyId} style={styles.body}>
+          <View style={styles.summary}>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Yöntemler</Text>
+            <Text style={styles.research}>Araştırma</Text>
+          </View>
+          {status.note ? <Text style={styles.caption}>{status.note}</Text> : null}
+          <View style={[styles.methods, wide && styles.wideMethods]}>
+            {data.proposals.filter(arm => arm.id !== "C1").map(method)}
+          </View>
+          <ShadowForecast match={match} active={focused} now={now} />
+          <View style={styles.method}>
+            <Pressable accessibilityRole="button" accessibilityLabel="C1 karar geçmişi" accessibilityHint={historyStatus}
+              accessibilityState={{ expanded: historyOpen }} aria-expanded={historyOpen}
+              aria-controls={historyOpen ? historyId : undefined}
+              onPress={() => setHistoryOpen(value => !value)}
+              style={({ pressed, hovered }) => [styles.methodToggle, hovered && styles.hover, pressed && styles.pressed]}>
+              <View style={styles.copy}>
+                <Text style={styles.methodTitle}>C1 karar geçmişi</Text>
+                <Text style={styles.caption}>{historyStatus}</Text>
+              </View>
+              <Chevron open={historyOpen} />
+            </Pressable>
+            {historyOpen ? (
+              <View nativeID={historyId} style={styles.historyBody}>
+                {first ? (
+                  <View style={styles.historyFacts}>
+                    <Text style={styles.metric}>İlk karar · {formatSelection(first.market)} · {formatRate(first.quote)}</Text>
+                    <Text style={styles.caption}>
+                      {first.state.elapsed}′ · {first.state.homeScore}–{first.state.awayScore} · {first.state.period === "1H" ? "İlk yarı" : "İkinci yarı"}
+                    </Text>
+                    {first.reference ? <Text style={styles.caption}>
+                      Aynı andaki BTB: {formatSelection(first.reference.market)} · {formatRate(first.reference.quote)}
+                    </Text> : null}
+                    <Text style={styles.caption}>Geçmişteki varsayımsal karar ve oran.</Text>
+                  </View>
+                ) : null}
+                {method(data.proposals[1]!)}
+              </View>
+            ) : null}
+          </View>
+          {!query.isLoading && (!current || historyQuery.isError) ? (
+            <Pressable accessibilityRole="button"
+              accessibilityState={{ busy: query.isFetching || historyQuery.isFetching }}
+              disabled={query.isFetching || historyQuery.isFetching || !focused}
+              onPress={() => { if (!current) void query.refetch(); if (historyQuery.isError) void historyQuery.refetch(); }}
+              style={({ pressed, hovered }) => [styles.refresh, hovered && styles.hover, pressed && styles.pressed]}>
+              <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="refresh" size={iconSizes.inline} />
+              <Text style={styles.refreshText}>{query.isFetching || historyQuery.isFetching ? "Yenileniyor…" : "Yenile"}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
     </View>
-    <Text accessibilityLiveRegion="polite" style={styles.note}>{reason}</Text>
-    {!showBody ? <View style={styles.foldedActions}>{fold}{refresh}</View> : <>
-    <View style={[styles.cards, wide && styles.wideCards]}>{data.proposals.filter(arm => arm.id !== "C1").map(card)}</View>
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: showExposure }} aria-expanded={showExposure}
-      onPress={() => setShowExposure(!showExposure)} style={styles.action}>
-      <Text style={styles.actionText}>{showExposure ? "Maç sınırı deneyini gizle" : "Maç başına sınır deneyini karşılaştır"}</Text>
-    </Pressable>
-    {showExposure ? card(data.proposals[1]!) : null}
-    <View style={styles.proposal}>
-      <Text style={styles.eyebrow}>GEÇMİŞ · VARSAYIMSAL</Text>
-      <Text accessibilityRole="header" style={styles.cardTitle}>Maçın ilk C1 kararı</Text>
-      {first ? <>
-        <Text style={styles.selection}>{formatSelection(first.market)}</Text>
-        <Text style={styles.quote}>Karar anındaki oran {formatRate(first.quote)}</Text>
-        <Text style={styles.note}>{first.state.elapsed}′ · skor {first.state.homeScore}–{first.state.awayScore} · {first.state.period === "1H" ? "İlk yarı" : "İkinci yarı"}</Text>
-        {first.reference ? <Text style={styles.note}>Aynı andaki BTB: {formatSelection(first.reference.market)} · {formatRate(first.reference.quote)}</Text> : null}
-        <Text style={styles.note}>Bu maç için yeni C1 kararı üretilmez. Sonuç henüz değerlendirilmedi.</Text>
-      </> : <Text style={styles.note}>{historyQuery.isError ? "Karar geçmişi alınamadı." : historyQuery.isLoading ? "Karar geçmişi yükleniyor…"
-        : historyQuery.data?.reason === "PUBLICATION_PENDING" ? "İlk kararın yayını henüz doğrulanmadı."
-        : historyQuery.data?.reason === "HISTORY_INVALID" ? "Karar kaydı doğrulanamadı."
-        : "Bu maç için kaydedilmiş C1 kararı yok."}</Text>}
-      <Text style={styles.note}>Geçmiş karar ve oran kaydıdır; güncel teklif değildir. Gerçek bahis işlemi içermez.</Text>
-      {historyQuery.isError ? <Pressable accessibilityRole="button" disabled={!focused || historyQuery.isFetching}
-        accessibilityState={{ busy: historyQuery.isFetching }} onPress={() => { void historyQuery.refetch(); }} style={styles.action}>
-        <Text style={styles.actionText}>Karar geçmişini yenile</Text></Pressable> : null}
-    </View>
-    <Text style={styles.note}>Yöntemler aynı seçimi yapabilir veya seçimden kaçınabilir. Deneyler mevcut BTB modelini değiştirmez.</Text>
-    <View style={styles.foldedActions}>{fold}{refresh}</View>
-    </>}
-  </View>;
+  );
 }
 
 const styles = StyleSheet.create({
-  // Its own gap and edge, like the cards on either side; the detail screen sets no gap.
-  panel: { borderRadius: radii.lg, borderWidth: 1, borderColor: colors.borderSoft, padding: spacing.lg, gap: spacing.md, marginVertical: spacing.md, overflow: "hidden" },
-  header: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.sm },
-  headerCopy: { flex: 1, minWidth: 180, gap: spacing.xs },
+  panel: { borderRadius: radii.lg, borderWidth: 1, borderColor: colors.borderSoft, marginVertical: spacing.md, overflow: "hidden" },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, minHeight: 64 },
+  copy: { flex: 1, minWidth: 0, gap: spacing.xs },
+  iconTile: { width: 36, height: 36, borderRadius: radii.md, alignItems: "center", justifyContent: "center", backgroundColor: colors.blueSoft },
   title: { ...typeScale.moduleTitle, color: colors.text },
-  // The app's eyebrow role; blue keeps research apart from the gold BTB decision.
-  eyebrow: { ...typeScale.eyebrow, color: semantic.intelligence },
-  badge: { backgroundColor: colors.blueSoft, borderRadius: radii.sm, padding: spacing.sm },
-  badgeText: { ...typeScale.label, color: semantic.intelligence },
-  cards: { gap: spacing.sm }, wideCards: { flexDirection: "row", alignItems: "stretch" },
-  proposal: { borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.sm },
-  wideProposal: { flex: 1, minWidth: 0 },
-  cardTitle: { ...typeScale.decision, color: colors.text },
-  selection: { ...typeScale.decision, color: colors.text }, quote: { ...typeScale.body, color: colors.text },
-  note: { ...typeScale.bodyCompact, color: colors.textMuted }, metric: { ...typeScale.body, color: colors.text },
-  action: { minHeight: 44, justifyContent: "center", paddingVertical: spacing.sm },
-  actionRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  actionHover: { opacity: 0.85 }, actionPressed: { opacity: 0.7 },
-  foldedActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.lg },
-  actionText: { ...typeScale.label, color: semantic.intelligence },
-  explanation: { borderTopWidth: 1, borderColor: colors.borderSoft, paddingTop: spacing.sm, gap: spacing.sm }
+  caption: { ...typeScale.bodyCompact, color: colors.textMuted },
+  body: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.borderSoft, padding: spacing.lg, gap: spacing.md },
+  summary: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center", justifyContent: "space-between" },
+  sectionTitle: { ...typeScale.label, color: colors.text },
+  research: { ...typeScale.label, color: semantic.intelligence, backgroundColor: colors.blueSoft, borderRadius: radii.round, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  methods: { gap: spacing.sm },
+  wideMethods: { flexDirection: "row", alignItems: "flex-start" },
+  method: { minWidth: 0, borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radii.md, backgroundColor: colors.background, overflow: "hidden" },
+  wideMethod: { flex: 1 },
+  methodToggle: { minHeight: 52, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  methodTitle: { ...typeScale.label, color: colors.text },
+  selection: { ...typeScale.bodyCompact, color: colors.text },
+  rate: { ...typeScale.label, color: semantic.intelligence, borderRadius: radii.sm, backgroundColor: colors.blueSoft, overflow: "hidden", paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, fontVariant: ["tabular-nums"] },
+  methodBody: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.borderSoft, padding: spacing.md, gap: spacing.xs },
+  metric: { ...typeScale.bodyCompact, color: colors.text },
+  historyBody: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.borderSoft, padding: spacing.md, gap: spacing.md },
+  historyFacts: { gap: spacing.xs },
+  shadow: { alignItems: "flex-start", gap: spacing.sm, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.borderSoft },
+  forecastGrid: { alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
+  forecastCell: { gap: spacing.xs, flexGrow: 1, alignItems: "flex-start" },
+  hover: { backgroundColor: colors.surfaceStrong },
+  pressed: { opacity: 0.8 },
+  focus: { outlineColor: semantic.intelligence, outlineWidth: 2, outlineStyle: "solid", outlineOffset: -2 },
+  refresh: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radii.md, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  refreshText: { ...typeScale.label, color: semantic.intelligence }
 });
