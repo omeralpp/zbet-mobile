@@ -133,13 +133,16 @@ export function SelectionRuleLog({ rule, ruleControl }: { rule: SelectionRule; r
     );
   }
   if (value.availability !== "AVAILABLE" || !value.summary) {
+    const unpublished = value.reason === "RULE_NOT_PUBLISHED";
+    const c3Waiting = unpublished && rule === "C3";
     return (
       <View style={styles.stack}>
         {toolbar}
         <EmptyState
           kind="NO_DECISION"
-          message={value.reason === "RULE_NOT_PUBLISHED" ? "Bu kural için tüm ligleri kapsayan form girdisi geliştiriliyor." : "Kural verisi şu an doğrulanamadı."}
-          title={value.reason === "RULE_NOT_PUBLISHED" ? `${value.ruleLabel} hazırlanıyor` : "Kural verisi bekleniyor"}
+          message={c3Waiting ? "Form tahmininin belirsizliği ve karar anındaki oran doğrulandıktan sonra ilk deneme kararları burada görünecek. Kazanç, kayıp ve net sonuç maç sonuçlandığında hesaplanacak."
+            : unpublished ? "Bu kural için tüm ligleri kapsayan form girdisi geliştiriliyor." : "Kural verisi şu an doğrulanamadı."}
+          title={c3Waiting ? "C3 sonuçları henüz yok" : unpublished ? `${value.ruleLabel} hazırlanıyor` : "Kural verisi bekleniyor"}
         />
       </View>
     );

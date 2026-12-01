@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { selectionComparisonQuery, selectionHistoryQuery, selectionShadowQuery } from "@/src/api/queries";
 import type { MatchDetail } from "@/src/api/schemas";
 import { emptySelectionComparison, type SelectionProposal } from "@/src/api/selection-comparison-schema";
@@ -53,11 +54,12 @@ function ShadowForecast({ match, active, now }: { match: MatchDetail; active: bo
   );
 }
 
-function Method({ arm, current, open, onPress, wide }: {
+function Method({ arm, current, open, onPress, onResultsPress, wide }: {
   arm: SelectionProposal;
   current: boolean;
   open: boolean;
   onPress: () => void;
+  onResultsPress: (() => void) | null;
   wide: boolean;
 }) {
   const bodyId = "selection-method-" + useId();
@@ -91,6 +93,13 @@ function Method({ arm, current, open, onPress, wide }: {
             {"\n"}Saha örneklemi · ev {arm.form.homeVenueN} · dep {arm.form.awayVenueN}
           </Text> : null}
           {arm.trialId ? <Text selectable style={styles.caption}>Deney: {arm.trialId}</Text> : null}
+          {onResultsPress ? (
+            <Pressable accessibilityRole="link" accessibilityLabel="C3 sonuçlarını aç" onPress={onResultsPress}
+              style={({ pressed, hovered }) => [styles.refresh, hovered && styles.hover, pressed && styles.pressed]}>
+              <Text style={styles.refreshText}>C3 sonuçlarını aç</Text>
+              <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="arrow-right" size={iconSizes.inline} />
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -98,6 +107,7 @@ function Method({ arm, current, open, onPress, wide }: {
 }
 
 export function SelectionLab({ match, focused, wide }: { match: MatchDetail; focused: boolean; wide: boolean }) {
+  const router = useRouter();
   const query = useQuery({ ...selectionComparisonQuery(focused ? match.key : ""), refetchInterval: focused && match.status === "LIVE" ? 15000 : false });
   const historyQuery = useQuery({ ...selectionHistoryQuery(focused ? match.key : ""), refetchInterval: focused && match.status === "LIVE" ? 30000 : false });
   const [now, setNow] = useState(Date.now);
@@ -130,6 +140,7 @@ export function SelectionLab({ match, focused, wide }: { match: MatchDetail; foc
   const method = (arm: SelectionProposal) => (
     <Method key={arm.id} arm={arm} current={Boolean(current)}
       wide={wide && arm.id !== "C1"}
+      onResultsPress={arm.id === "C3" ? () => router.push({ pathname: "/super", params: { view: "LAB", rule: "C3" } }) : null}
       open={expanded === arm.id} onPress={() => setExpanded(value => value === arm.id ? null : arm.id)} />
   );
 
