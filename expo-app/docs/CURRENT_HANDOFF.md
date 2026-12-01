@@ -1,11 +1,38 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-11-30
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 81D603E`
+Son güncelleme: 2026-12-01
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 37ECFDB`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
+
+## Selection Lab release (2026-12-01, complete)
+
+- The owner confirmed the Android app and published web app worked. The
+  release verifier recorded `COMPLETE` for client `37ecfdb`.
+- On Android and desktop web, the match page opens Selection Lab collapsed.
+  The same panel expands to show the comparison and, when available, the
+  owner-only experimental forecast. The cards stack on narrower screens.
+- `btb-mobile-next-37ecfdb-selection-lab-arm64.apk` is the sole local APK.
+  The signed ARM64 file is 49,571,593 bytes with SHA-256
+  `B1331EA88C8B5A1B014A1AC35730A5C4C23AC41A27A5AF26A117CFA5F9AA8D13`.
+  Private Drive file `1HlI7D2c2dO813jap7RDJhEIJUc8T6sts` passed SHA-256 readback.
+- Web `20261201T133155Z-37ecfdb` served 54 verified files with zero mismatches.
+  The paired web tree SHA-256 is
+  `34C4CECB49C3BF6B10E251BFD1E8CA168BAFC0649B7FB2FA7A531D72B81D9E6D`.
+  Cloudflare Access redirected unauthenticated requests.
+- The BFF serves `a21efd4` with the Windows launcher fix now pushed as
+  `d6df945`. The launcher reloads the shadow directory from User scope.
+  The publication restarted only the BFF. Both health checks passed and the
+  BFF reported `BFF_RB1_PRODUCER_OK`.
+  The shadow route returned 401 without credentials and 200 with
+  `NO_SHADOW_CAPTURE` for the owner. TASK-0262 tracks the first eligible
+  C2 forecast. C3 awaits reviewed uncertainty bounds.
+- The previous pair is `81d603e`. Its web release, private Drive copy and
+  receipts remain available. Its local APK was removed after both checks
+  passed. `btb-codex` commit `cc545fd` contains the new batch receipts under
+  `docs/evidence/selection-lab-pilot-*-2026-12-01.json`.
 
 ## Current state (2026-11-26, after the PostgreSQL switch)
 
@@ -14,18 +41,18 @@ and the dated release reports/receipts.
   writer jobs held and stays a rollback until 2026-12-04
   (`btb-codex/docs/PG_CUTOVER_RUNBOOK.md`).
 - The 2026-11-30 10:49Z publication replaced the Mobile BFF (PID 27212 to
-  37720) through its task. It serves zbet-cap `3046bae` (= `main` `bd34e07`), with
+  37720) through its task. It served zbet-cap `3046bae` (= `main` `bd34e07`), with
   `/v1/client-errors`, the `/health` `clientErrors` counters and the
   `rb1Producer` check (`BFF_RB1_PRODUCER_OK`, F94E060C). Ports 4004 and 4011
   answered 200, and both RB1 guards were healthy.
-- The current accepted pair is `81d603e`: client error reporting on Android
+- The 2026-11-30 accepted pair was `81d603e`: client error reporting on Android
   and web (unhandled errors, promise rejections and render errors, all
   redacted; a root error screen with retry), on top of `6e30ff0`. Both owner
   checks passed ("Both work") and the verifier recorded `COMPLETE`. No
   platform exception: each surface reports the same three kinds through its own
   hooks.
-  - `btb-mobile-next-81d603e-telemetry-arm64.apk` is the sole local APK. It is
-    49,562,209 bytes with SHA-256 `5E8C6DB3E69C…A1C7`. The owner-only Drive
+  - `btb-mobile-next-81d603e-telemetry-arm64.apk` was 49,562,209 bytes with
+    SHA-256 `5E8C6DB3E69C…A1C7`. The owner-only Drive
     file `1tSPbJ-PAtq-y3P22YnYSDoA8ruD8JKA0` passed SHA-256 readback.
   - Web release `20261130T104800Z-81d603e` served 54 verified files with zero
     mismatches. Cloudflare Access redirected unauthenticated requests.
