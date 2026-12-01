@@ -1,13 +1,28 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-01
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 0F7A9EA`
+Mod: `PAIRED_RELEASE_AWAITING_SMOKE / OWNER_ONLY_DEV / CF2CEA2 (accepted pair 0F7A9EA)`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Android in-app Bilyoner fill (2026-12-01, local, not released)
+## Android in-app Bilyoner fill release (2026-12-01, awaiting both smokes)
+
+- Owner approved commit/push and the coordinated release ("Hepsini yap").
+  Batch `client-cf2cea262973427f26b85aff36fd3af9c9254fc8-B1A6C9D1FF3E-4C880EDC17F2`:
+  APK `btb-mobile-next-cf2cea2-bilyoner-inapp-arm64.apk` (49,899,986 bytes,
+  SHA-256 `B1A6C9D1FF3EA97CEF8EE97BCBE4B364A8D3577BA3E391211A9ACA11E36E5061`,
+  private Drive `1zoOKLH8xYEsgsfeXfhukMy0RKjk6iaCS`) installed by the owner;
+  web `20261201T201150Z-cf2cea2` published (54 files verified, Access
+  redirects); BFF `e9a0e55` from `C:\dev\btb-runtime\releases\bilyoner-inapp-cf2cea2`,
+  RB1 OK, extension online. Status `AWAITING_BOTH_CLIENT_SMOKE`.
+- Not smoked: every coupon of 2026-12-01 had already started. TASK-0264 holds
+  the smokes for 2026-12-02 after the 11:00 bulletin (in-app sign-in and fill
+  on Android, fill on web). The `0f7a9ea` local APK stays until then.
+- Receipts so far: `btb-codex/docs/evidence/bilyoner-inapp-pilot-*-2026-12-01.json`.
+
+## Android in-app Bilyoner fill (2026-12-01, build notes)
 
 - Owner asked whether Android can fill without the computer ("Evet, dene").
   Bilyoner's own Android app has no public betslip link (its App Links only
