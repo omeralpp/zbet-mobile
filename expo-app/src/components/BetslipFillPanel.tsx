@@ -1,0 +1,108 @@
+import { useState } from "react";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { StyleSheet, Text, View } from "react-native";
+import { mobileApi } from "@/src/api";
+import type { BetslipFillTier } from "@/src/api/betslip-fill-schema";
+import { MobileApiError } from "@/src/api/mobile-api";
+import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
+import { formatRate } from "@/src/utils/format";
+import { BilyonerButton } from "./BilyonerButton";
+import { fillSummary, isFillActive, legFillLabel, observedTotalOdds, type FillTone } from "./betslip-fill-view";
+
+const toneColors: Record<FillTone, string> = {
+  pending: semantic.intelligence,
+  positive: semantic.positive,
+  warning: semantic.warning,
+  negative: semantic.negative
+};
+const toneIcons = {
+  pending: "progress-clock",
+  positive: "check-circle-outline",
+  warning: "alert-outline",
+  negative: "close-circle-outline"
+} as const;
+
+/**
+ * "Bilyoner'de doldur" (owner 2026-12-01, phase 1): sends today's open coupon
+ * to the owner's Chrome on the BFF computer, where the BTB Bilyoner Doldur
+ * extension puts every match on the Bilyoner betslip. The app shows each
+ * match's progress. Neither the app nor the extension plays the coupon: the
+ * stake and "Hemen oyna" stay with the owner on Bilyoner.
+ */
+export function BetslipFillPanel({ tier }: { tier: BetslipFillTier }) {
+  const [requestId, setRequestId] = useState<string | null>(null);
+  const create = useMutation({
+    mutationFn: () => mobileApi.createBetslipFill(tier),
+    onSuccess: (fill) => setRequestId(fill.id)
+  });
+  const status = useQuery({
+    queryKey: ["betslipFill", "betslip-fill.v1", requestId],
+    queryFn: ({ signal }) => mobileApi.getBetslipFill(requestId ?? "", signal),
+    enabled: requestId !== null,
+    initialData: create.data && create.data.id === requestId ? create.data : undefined,
+    refetchInterval: (query) => (isFillActive(query.state.data) ? 1_500 : false),
+    retry: false,
+    staleTime: 0
+  });
+  const fill = requestId ? status.data : undefined;
+  const active = create.isPending || isFillActive(fill);
+  const summary = fill ? fillSummary(fill) : null;
+  const total = fill ? observedTotalOdds(fill) : null;
+  const createError = create.error instanceof MobileApiError || create.error instanceof Error ? create.error.message : null;
+
+  return (
+    <View style={styles.panel}>
+      <BilyonerButton
+        busy={active}
+        hint="Kuponu bilgisayarındaki Chrome'da Bilyoner kuponuna doldurur; oynamaz"
+        icon="ticket-confirmation-outline"
+        label={active ? "Dolduruluyor…" : fill ? "Tekrar doldur" : "Bilyoner'de doldur"}
+        onPress={() => { if (!active) create.mutate(); }}
+        role="button"
+      />
+      {createError ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: semantic.negative }]}>{createError}</Text>
+      ) : null}
+      {status.isError && fill === undefined && requestId ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: semantic.negative }]}>Doldurma durumu alınamadı.</Text>
+      ) : null}
+      {fill && summary ? (
+        <View accessibilityLiveRegion="polite" style={styles.status}>
+          <View style={styles.statusHead}>
+            <MaterialCommunityIcons color={toneColors[summary.tone]} name={toneIcons[summary.tone]} size={iconSizes.small} />
+            <Text style={styles.title}>{summary.title}</Text>
+            {total !== null && Math.abs(total - fill.totalOdds) >= 0.01 ? (
+              <Text style={styles.total}>{formatRate(fill.totalOdds)} → {formatRate(total)}</Text>
+            ) : null}
+          </View>
+          <Text style={styles.message}>{summary.message}</Text>
+          {fill.legs.map((leg) => {
+            const label = legFillLabel(leg);
+            const moved = leg.observedOdds !== null && Math.abs(leg.observedOdds - leg.odds) >= 0.005;
+            return (
+              <View accessibilityLabel={`${leg.home} – ${leg.away}: ${label.label}`} accessible key={leg.fixtureId} style={styles.leg}>
+                <Text numberOfLines={1} style={styles.fixture}>{leg.home} – {leg.away}</Text>
+                {moved ? <Text style={styles.odds}>{formatRate(leg.odds)} → {formatRate(leg.observedOdds ?? leg.odds)}</Text> : null}
+                <Text style={[styles.legStatus, { color: toneColors[label.tone] }]}>{label.label}</Text>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: { gap: spacing.sm, paddingTop: spacing.xs },
+  status: { gap: spacing.xs, padding: spacing.sm, borderRadius: radii.md, borderWidth: 1, borderColor: colors.borderSoft },
+  statusHead: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  title: { ...typeScale.bodyCompact, color: colors.text, fontWeight: "700", flex: 1 },
+  total: { ...typeScale.metricCompact, color: semantic.warning },
+  message: { ...typeScale.meta, color: colors.textMuted },
+  leg: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 28 },
+  fixture: { ...typeScale.meta, color: colors.text, flex: 1, minWidth: 0 },
+  odds: { ...typeScale.meta, color: semantic.warning },
+  legStatus: { ...typeScale.meta, fontWeight: "700" }
+});

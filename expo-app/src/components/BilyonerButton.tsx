@@ -17,23 +17,31 @@ export function BilyonerButton({
   hint,
   label = "Bilyoner'de aç",
   onPress,
-  style
+  style,
+  icon = "open-in-new",
+  role = "link",
+  busy = false
 }: {
   hint: string;
   label?: string;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
+  /** Filling the owner's Bilyoner betslip stays in the app: a button with its own icon. */
+  icon?: "open-in-new" | "ticket-confirmation-outline";
+  role?: "link" | "button";
+  busy?: boolean;
 }) {
   return (
     <Pressable
       accessibilityHint={hint}
       accessibilityLabel={label}
-      accessibilityRole="link"
+      accessibilityRole={role}
+      accessibilityState={{ busy }}
       onPress={onPress}
       style={({ hovered, pressed }) => [styles.button, hovered && styles.hover, pressed && styles.pressed, style]}
     >
       <Text style={styles.label}>{label}</Text>
-      <MaterialCommunityIcons color={colors.background} name="open-in-new" size={iconSizes.small} />
+      <MaterialCommunityIcons color={colors.background} name={icon} size={iconSizes.small} />
     </Pressable>
   );
 }

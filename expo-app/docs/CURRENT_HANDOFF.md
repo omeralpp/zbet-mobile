@@ -7,6 +7,27 @@ Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
+## Bilyoner'de doldur, phase 1 (2026-12-01, pushed, not released)
+
+- Owner decision 2026-12-01: fill the owner's Bilyoner betslip from the app
+  first; playing ("Oyna") is phase 2 with its own approval, limits and
+  confirmation. Nothing in this batch plays a coupon.
+- Client: Özet · Günlük kuponlar shows "Bilyoner'de doldur" on today's open
+  coupon until its first kickoff (`BetslipFillPanel`, `betslip-fill-view`,
+  contract `betslip-fill.v1`). Same code on Android and web. Platform note:
+  on Android the betslip is filled in desktop Chrome on the BFF computer, not
+  in the Bilyoner Android app.
+- BFF (`zbet-cap`): `srv/mobile-bff/betslip-fill.js`, `fillTier` in
+  `daily-coupons.js`, scope `mobile.betslip.fill`; on only when
+  `BTB_BETSLIP_AGENT_TOKEN_SHA256` is set. Extension and setup:
+  `btb-codex/tools/bilyoner-fill/README.md`.
+- Verified locally: BFF and app tests, lint, type check, extension guard,
+  mock web preview end to end, and the page script on bilyoner.com signed out
+  (clear, add three odds, odds change, not found, play button refused).
+  Not done: token creation, extension install, BFF restart, signed-in owner
+  smoke, web publication and APK pair; each keeps its own gate. Pushed with
+  owner approval on `claude/daily-coupons-flow` (BFF `b8144eb`).
+
 ## Daily Coupon match detail release (2026-12-01, complete)
 
 - Client e922765 is live on the owner-only web pilot as

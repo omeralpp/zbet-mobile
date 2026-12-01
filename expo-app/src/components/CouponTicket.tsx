@@ -7,6 +7,9 @@ import { formatRate } from "@/src/utils/format";
 import { TonePill, toneColor } from "./DecisionTicket";
 import { couponMatchProgress, legResultLabel, settlementPresentation, tierNames, type LiveLegState } from "./daily-coupon-view";
 import { SurfaceMaterial } from "./SurfaceMaterial";
+import { BetslipFillPanel } from "./BetslipFillPanel";
+import { canFillOnBilyoner } from "./betslip-fill-view";
+import { istanbulDay } from "@/src/utils/rebuild-log";
 
 const time = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
 
@@ -62,7 +65,7 @@ function LegRow({ leg, live, onOpen, now }: { leg: DailyCouponLeg; live: LiveLeg
  * each match with its own result and final score, and a tap through to the
  * match detail. A lost coupon names the match that lost it.
  */
-export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, showMatchProgress = false, selectedFixture, origin }: {
+export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, showMatchProgress = false, selectedFixture, origin, fillable = false }: {
   day: string;
   tier: DailyCouponTier;
   live?: ReadonlyMap<string, LiveLegState>;
@@ -72,6 +75,8 @@ export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, s
   showMatchProgress?: boolean;
   selectedFixture?: string;
   origin?: string;
+  /** Offer "Bilyoner'de doldur" while today's coupon is still open (Özet only). */
+  fillable?: boolean;
 }) {
   const router = useRouter();
   const from = usePathname();
@@ -114,6 +119,7 @@ export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, s
               params: { fixture: leg.fixtureId, day, tier: tier.tier, from: origin ?? from } } as never)} />
         ))}
       </View>
+      {fillable && canFillOnBilyoner(tier, day, istanbulDay(now), now) ? <BetslipFillPanel tier={tier.tier} /> : null}
     </View>
   );
 }

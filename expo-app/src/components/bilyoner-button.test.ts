@@ -34,7 +34,9 @@ test("the shared button is the Toto green, spans its column like Maç detayına 
   assert.match(source, /alignSelf: "stretch"/);
   assert.match(source, /justifyContent: "center"/);
   assert.doesNotMatch(source, /primary/);
-  assert.match(source, /accessibilityRole="link"/);
+  // A link by default; only the betslip fill, which stays in the app, is a button.
+  assert.match(source, /role = "link"/);
+  assert.match(source, /accessibilityRole=\{role\}/);
   assert.match(source, /label = "Bilyoner'de aç"/);
 });
 

@@ -7,6 +7,7 @@ import { selectionHistorySchema } from "./selection-history-schema";
 import { selectionShadowSchema } from "./selection-shadow-schema";
 import { selectionDecisionsSchema } from "./selection-decisions-schema";
 import { dailyCouponDateSchema, dailyCouponMatchStatesSchema, dailyCouponWindowSchema, dailyCouponsSchema } from "./daily-coupons-schema";
+import { betslipFillSchema, betslipFillTierSchema } from "./betslip-fill-schema";
 import { z, type ZodType } from "zod";
 import {
   browserReloadHost,
@@ -181,6 +182,17 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
         throw new MobileApiError("İstenen maç skorları doğrulanamadı.", 502, "DAILY_COUPON_MATCH_STATE_MISMATCH");
       }
       return response.matches;
+    },
+    async createBetslipFill(tier) {
+      const fill = await request("/v1/btb/betslip-fills", betslipFillSchema,
+        { method: "POST", body: JSON.stringify({ tier: betslipFillTierSchema.parse(tier) }) });
+      if (fill.tier !== tier) throw new MobileApiError("Doldurma isteği doğrulanamadı.", 502, "BETSLIP_FILL_MISMATCH");
+      return fill;
+    },
+    async getBetslipFill(id, signal) {
+      const fill = await request(`/v1/btb/betslip-fills/${encodeURIComponent(id)}`, betslipFillSchema, {}, signal);
+      if (fill.id !== id) throw new MobileApiError("Doldurma isteği doğrulanamadı.", 502, "BETSLIP_FILL_MISMATCH");
+      return fill;
     },
     getMatchSelectionComparison: (key, signal) => request(`/v1/btb/matches/${encodeURIComponent(key)}/selection-comparison`, selectionComparisonSchema, {}, signal),
     getMatchSelectionHistory: (key, signal) => request(`/v1/btb/matches/${encodeURIComponent(key)}/selection-history`, selectionHistorySchema, {}, signal),

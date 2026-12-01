@@ -73,17 +73,17 @@ export function DailyCouponsOverview({ active, now }: { active: boolean; now: nu
       {tiers.length ? (
         wide ? (
           <View style={styles.row}>
-            {tiers.map((tier) => <CouponTicket compact day={today} key={tier.tier} live={live} now={now} showMatchProgress tier={tier} />)}
+            {tiers.map((tier) => <CouponTicket compact day={today} fillable key={tier.tier} live={live} now={now} showMatchProgress tier={tier} />)}
           </View>
         ) : (
-          <CouponPager day={today} live={live} now={now} tiers={tiers} />
+          <CouponPager day={today} fillable live={live} now={now} tiers={tiers} />
         )
       ) : null}
     </View>
   );
 }
 
-function CouponPager({ day, tiers, live, now }: { day: string; tiers: DailyCouponTier[]; live: ReadonlyMap<string, LiveLegState>; now: number }) {
+function CouponPager({ day, tiers, live, now, fillable }: { day: string; tiers: DailyCouponTier[]; live: ReadonlyMap<string, LiveLegState>; now: number; fillable: boolean }) {
   const scroll = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
@@ -119,7 +119,7 @@ function CouponPager({ day, tiers, live, now }: { day: string; tiers: DailyCoupo
               aria-hidden={active !== index}
               accessibilityElementsHidden={active !== index}
               importantForAccessibility={active !== index ? "no-hide-descendants" : "auto"}>
-              <CouponTicket day={day} live={live} now={now} showMatchProgress tier={tier} />
+              <CouponTicket day={day} fillable={fillable} live={live} now={now} showMatchProgress tier={tier} />
             </View>
           ))}
         </ScrollView>

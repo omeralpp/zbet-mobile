@@ -1,5 +1,6 @@
 import { adaptationDeviationsSchema, type AdaptationDeviations } from "./adaptations-schema";
 import { mockDailyCouponWindow, mockDailyCoupons } from "./mock-daily-coupons";
+import { mockCreateBetslipFill, mockGetBetslipFill } from "./mock-betslip-fill";
 import { mockJinxDailyLines, mockJinxNewsBrief, mockJinxNotes } from "./mock-jinx-news";
 import { istanbulDay } from "@/src/utils/rebuild-log";
 import {
@@ -100,6 +101,14 @@ export const mockMobileApi: MobileApi = {
     return mockMatchSummaries.flatMap(({ key, status, homeScore, awayScore, elapsed }) =>
       !keys.includes(key) || status === "NOT_STARTED" ? [] : [{ matchKey: key, status,
         score: status === "NOT_PLAYED" ? null : { home: homeScore, away: awayScore }, elapsed: status === "LIVE" ? elapsed : null }]);
+  },
+  async createBetslipFill(tier) {
+    await mockDelay();
+    return mockCreateBetslipFill(mockDailyCoupons(istanbulDay(Date.now()), istanbulDay(Date.now())), tier);
+  },
+  async getBetslipFill(id, signal) {
+    await mockDelay(signal);
+    return mockGetBetslipFill(id);
   },
   async getMatchSelectionHistory(key, signal) {
     signal?.throwIfAborted();
