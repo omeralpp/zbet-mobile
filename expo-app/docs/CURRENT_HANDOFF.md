@@ -1,11 +1,43 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-01
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 37ECFDB`
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / E922765`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
+
+## Daily Coupon match detail release (2026-12-01, complete)
+
+- Client e922765 is live on the owner-only web pilot as
+  `20261201T183219Z-e922765`. BFF ec8ce78 is serving from the verified
+  isolated release checkout at
+  `C:/dev/btb-runtime/releases/coupon-detail-e922765/zbet-cap`.
+- Today’s and archived coupon picks open the new match detail. Full match
+  stats chart first-half, second-half and overall pressure. Match agenda
+  accepts summary bullets up to the BFF’s 320-character limit and gives
+  distinct empty and failed scan states.
+- The signed ARM64 APK has 49,581,861 bytes and SHA-256
+  `73DCB61F5E5285D63E24197421EC3F108A93C6791D004F85440A2400F5FE3446`.
+  Private Drive file `1uk-7_0Pm8mK8Ubkj9PhO8gu6mRTLn1Nx` passed SHA-256
+  readback. The owner confirmed Android with “apk sorunsuz çalıştı”.
+  Exercised screens were not stated.
+- Paired web tree SHA-256 is
+  `EEF2B8CA7A2896CDB5A44677C63CD0B1C1D49D191A940E981BB95619BB76F39D`.
+  The running BFF served all 54 checked files with zero mismatches.
+  Cloudflare Access redirected unauthenticated requests. The scheduler
+  reported all 16 jobs idle immediately before the BFF restart. Scheduler
+  and local and public BFF health checks passed afterward.
+- The owner confirmed desktop web with “web sürümü sorunsuz”. Exercised
+  screens were not stated. The coordinated release verifier recorded
+  `COMPLETE` after checking the matching APK and live web release. A
+  final readback checked 54 served files with zero mismatches.
+- The e922765 APK is the retained local version in the release checkout
+  under `zbet-mobile/expo-app/.codex-artifacts`. The superseded 37ecfdb
+  local APK was removed after acceptance. Its previous web release, private
+  Drive copy and receipts are retained.
+- Receipts are under
+  `btb-codex/docs/evidence/coupon-match-pilot-*-2026-12-01.json`.
 
 ## Selection Lab release (2026-12-01, complete)
 
@@ -14,7 +46,7 @@ and the dated release reports/receipts.
 - On Android and desktop web, the match page opens Selection Lab collapsed.
   The same panel expands to show the comparison and, when available, the
   owner-only experimental forecast. The cards stack on narrower screens.
-- `btb-mobile-next-37ecfdb-selection-lab-arm64.apk` is the sole local APK.
+- `btb-mobile-next-37ecfdb-selection-lab-arm64.apk` was the accepted APK for that release.
   The signed ARM64 file is 49,571,593 bytes with SHA-256
   `B1331EA88C8B5A1B014A1AC35730A5C4C23AC41A27A5AF26A117CFA5F9AA8D13`.
   Private Drive file `1HlI7D2c2dO813jap7RDJhEIJUc8T6sts` passed SHA-256 readback.
