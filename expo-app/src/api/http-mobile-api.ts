@@ -54,10 +54,11 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
     path: string,
     schema: ZodType<T>,
     init: RequestInit = {},
-    outerSignal?: AbortSignal
+    outerSignal?: AbortSignal,
+    timeoutMs = requestTimeoutMs
   ): Promise<T> {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     const abort = () => controller.abort();
     outerSignal?.addEventListener("abort", abort, { once: true });
 
@@ -197,7 +198,7 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
     getRebuildStatistics: (key, signal) => request(`/v1/btb/rebuild/v1/matches/${encodeURIComponent(key)}/statistics`, rebuildStatisticsSchema,
       { headers: { "X-BTB-Rebuild": "btb-rebuild.v1", "X-BTB-Statistics-Fallback": "recorded-provider.v1" } }, signal),
     getRebuildPressureHistory: (key, signal) => request(`/v1/btb/rebuild/v1/matches/${encodeURIComponent(key)}/pressure-history`, rebuildObservedPressureHistorySchema,
-      { headers: { "X-BTB-Rebuild": "btb-rebuild.v1", "X-BTB-Pressure-Activity": "observed-window.v2" } }, signal),
+      { headers: { "X-BTB-Rebuild": "btb-rebuild.v1", "X-BTB-Pressure-Activity": "observed-window.v2", "X-BTB-Pressure-Totals": "observed-pressure-totals.v1" } }, signal),
     getRebuildPoolPath: (key, signal) => request(`/v1/btb/rebuild/v1/matches/${encodeURIComponent(key)}/pool-path`, rebuildPoolPathSchema,
       { headers: { "X-BTB-Rebuild": "btb-rebuild.v1", "X-BTB-Pool-Distribution": "score-distribution.v1" } }, signal),
     getDashboard: (signal) =>
@@ -284,7 +285,7 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
           ...(decisionId ? { "X-BTB-Jinx-Decision": decisionId } : {}) } }, signal),
     getJinxNewsBrief: (key, refresh, signal) =>
       request("/v1/btb/matches/" + encodeURIComponent(key) + "/news-brief", jinxNewsBriefSchema,
-        { headers: { "X-BTB-Jinx-News": "btb-jinx-news.v1", ...(refresh ? { "X-BTB-Jinx-News-Refresh": "1" } : {}) } }, signal),
+        { headers: { "X-BTB-Jinx-News": "btb-jinx-news.v1", ...(refresh ? { "X-BTB-Jinx-News-Refresh": "1" } : {}) } }, signal, 70_000),
     getJinxNotes: (key, signal) =>
       request("/v1/btb/matches/" + encodeURIComponent(key) + "/jinx-notes", jinxNotesSchema,
         { headers: { "X-BTB-Jinx-Notes": "btb-jinx-notes.v1" } }, signal),

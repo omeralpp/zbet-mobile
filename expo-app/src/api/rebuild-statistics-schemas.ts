@@ -147,6 +147,8 @@ const pressureActivityV2Schema = z.strictObject({
     ctx.addIssue({code:"custom",message:"Observed activity availability or identities disagree"});
 });
 export const rebuildPressureActivitySchema = z.union([pressureActivityV1Schema, pressureActivityV2Schema]);
+const observedPressureHalf = z.strictObject({ home: z.number().finite().nonnegative(), away: z.number().finite().nonnegative(),
+  seconds: z.number().finite().nonnegative() }).refine(value => value.seconds > 0 || (value.home === 0 && value.away === 0));
 
 export const rebuildPressureHistorySchema = z.strictObject({
   contractVersion: z.literal("btb-pressure-history.v1"), modelRegime: z.literal("BTB_RB1_20261018"),
@@ -156,7 +158,9 @@ export const rebuildPressureHistorySchema = z.strictObject({
   coverage: z.literal("PERSISTED_VERIFIED_INTERVALS_ONLY"), fullMatchCoverageProven: z.boolean(),
   samples: z.array(historySample), observations: z.array(historyObservation),
   poolPath: z.strictObject({ availability: z.enum(["AVAILABLE", "UNAVAILABLE"]), reason: z.string() }),
-  activity: rebuildPressureActivitySchema.nullable().optional()
+  activity: rebuildPressureActivitySchema.nullable().optional(),
+  totals: z.strictObject({ contractVersion: z.literal("observed-pressure-totals.v1"),
+    first: observedPressureHalf, second: observedPressureHalf }).nullable().optional()
 }).superRefine((history,ctx)=>{
   if (!history.activity) return;
   const observations = new Map(history.observations.map(o=>[o.captureId,o]));

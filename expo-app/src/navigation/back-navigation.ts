@@ -24,7 +24,7 @@ export function resolveAndroidBackAction(
 export function detailFallbackPath(
   pathname: string,
   origin: string
-): "/" | "/live" | "/super" | "/toto" | "/more" {
+): "/" | "/live" | "/super" | "/toto" | "/more" | "/daily-coupons" {
   if (
     pathname.startsWith("/match/") &&
     rootTabPaths.has(origin)
@@ -32,6 +32,7 @@ export function detailFallbackPath(
     return origin as "/" | "/live" | "/super" | "/toto" | "/more";
   }
   if (pathname.startsWith("/super/")) return "/super";
+  if (pathname.startsWith("/coupon-match/")) return origin === "/" ? "/" : "/daily-coupons";
   if (pathname.startsWith("/toto/")) {
     return "/toto";
   }

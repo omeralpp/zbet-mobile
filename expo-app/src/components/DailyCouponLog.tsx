@@ -177,7 +177,7 @@ export function DailyCouponLog({ active }: { active: boolean }) {
             <View key={key} style={styles.dayGroup}>
               {heading(key, data.length)}
               <View style={styles.grid}>
-                {data.map(({ tier }) => <View key={tier.tier} style={styles.gridItem}><CouponTicket live={live} now={now} tier={tier} /></View>)}
+                {data.map(({ day, tier }) => <View key={tier.tier} style={styles.gridItem}><CouponTicket day={day} live={live} now={now} tier={tier} /></View>)}
               </View>
             </View>
           )) : empty}
@@ -191,7 +191,7 @@ export function DailyCouponLog({ active }: { active: boolean }) {
           keyExtractor={(entry) => `${entry.day}:${entry.tier.tier}`}
           onScrollBeginDrag={closePeriod}
           refreshControl={refreshControl}
-          renderItem={({ item }) => <CouponTicket live={live} now={now} tier={item.tier} />}
+          renderItem={({ item }) => <CouponTicket day={item.day} live={live} now={now} tier={item.tier} />}
           renderSectionHeader={({ section }) => heading(section.key, section.data.length)}
           sections={sections}
           showsVerticalScrollIndicator={false}

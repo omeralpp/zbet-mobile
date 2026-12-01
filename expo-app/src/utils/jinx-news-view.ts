@@ -22,7 +22,7 @@ export function newsDay(date: string): string {
 export function jinxNewsView(brief: JinxNewsBrief | undefined, state: { loading: boolean; error: boolean; now: number }): JinxNewsView {
   if (state.loading && !brief) return { kind: "LOADING", message: "Jinx maç gündemini tarıyor…", canRefresh: false, generated: null };
   if (!brief) return state.error ? { kind: "FAILED", message: "Maç gündemi alınamadı.", canRefresh: true, generated: null } : { kind: "HIDDEN" };
-  if (brief.status === "DISABLED" || brief.status === "SKIPPED") return { kind: "HIDDEN" };
+  if (brief.status === "DISABLED") return { kind: "HIDDEN" };
   const canRefresh = brief.refreshAvailableAt ? Date.parse(brief.refreshAvailableAt) <= state.now : brief.status !== "LIMITED";
   const generated = brief.generatedAt ? `Taranma ${timeLabel.format(new Date(brief.generatedAt))}` : null;
   switch (brief.status) {
@@ -32,9 +32,11 @@ export function jinxNewsView(brief: JinxNewsBrief | undefined, state: { loading:
         sources: bullet.sources.map((source) => ({ number: source + 1, ...brief.sources[source]! })) })) };
     case "NO_RECENT_NEWS":
       return { kind: "EMPTY", message: "Son 7 günde bu maç ve takımlarla ilgili kaynaklı bir haber bulunamadı.", canRefresh, generated };
+    case "SKIPPED":
+      return { kind: "EMPTY", message: "Maç tamamlandı. Bu maç için önceden kaydedilmiş bir gündem yok.", canRefresh: false, generated: null };
     case "LIMITED":
       return { kind: "LIMITED", message: "Günlük arama sınırına ulaşıldı; gündem yarın yeniden taranabilir.", canRefresh: false, generated };
     default:
-      return { kind: "FAILED", message: "Maç gündemi alınamadı.", canRefresh: true, generated };
+      return { kind: "FAILED", message: "Haber taraması veya kaynaklı özet tamamlanamadı.", canRefresh, generated };
   }
 }

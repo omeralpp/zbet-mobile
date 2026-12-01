@@ -4,6 +4,7 @@ import fixture from "../api/fixtures/btb-pressure-history-v1.json";
 import { rebuildPressureHistorySchema } from "../api/rebuild-statistics-schemas";
 import { activityIntervals, latestIntervalReading, pressureIntervals } from "./rebuild-pressure";
 import { activityWindowDuration } from "../components/match-path-activity";
+import { observedPressureTotals } from "./pressure-totals";
 
 function setup() {
   const history = rebuildPressureHistorySchema.parse(structuredClone(fixture));
@@ -16,6 +17,19 @@ function setup() {
       startsAt:baseline.observedAt,endsAt:endpoint.observedAt,home:0.8,away:0,reason:"AVAILABLE",connects:false}]};
   return history;
 }
+test("pressure totals prefer measured adjacent segments and never add overlapping fallback windows", () => {
+  const history = setup();
+  const activity = history.activity;
+  assert.ok(activity?.contractVersion === "btb-pressure-activity.v1");
+  const first = { ...activity.points[0]!, phase: "1H" as const };
+  history.activity = { ...activity, points: [first,
+    { ...first, startsAt: "2026-10-22T12:01:00Z", endsAt: "2026-10-22T12:06:00Z" },
+    { ...first, phase: "2H", startsAt: "2026-10-22T13:01:00Z", endsAt: "2026-10-22T13:06:00Z" }] };
+  assert.deepEqual(observedPressureTotals(history).total, { home: 8, away: 0, seconds: 600 });
+  history.totals = { contractVersion: "observed-pressure-totals.v1", first: { home: 3, away: 2, seconds: 60 },
+    second: { home: 8, away: 1, seconds: 120 } };
+  assert.deepEqual(observedPressureTotals(history).total, { home: 11, away: 3, seconds: 180 });
+});
 test("activity is a one-column five-minute value; native pressure remains unchanged",()=>{
   const history=setup(),native=pressureIntervals(history);
   const columns=activityIntervals(rebuildPressureHistorySchema.parse(history));

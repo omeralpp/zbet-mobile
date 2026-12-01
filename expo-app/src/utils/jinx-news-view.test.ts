@@ -17,6 +17,8 @@ test("the schema refuses uncited bullets and status mismatches", () => {
   assert.equal(jinxNewsBriefSchema.safeParse({ ...base, status: "NO_RECENT_NEWS" }).success, false);
   assert.equal(jinxNewsBriefSchema.safeParse({ ...base, sources: [{ title: "x", url: "http://example.com" }, base.sources[1]] }).success, false);
   assert.equal(jinxNewsBriefSchema.safeParse(mockJinxNewsBrief("k")).success, true);
+  assert.equal(jinxNewsBriefSchema.safeParse({ ...base, bullets: [{ ...base.bullets[0], text: "x".repeat(263) }] }).success, true);
+  assert.equal(jinxNewsBriefSchema.safeParse({ ...base, bullets: [{ ...base.bullets[0], text: "x".repeat(321) }] }).success, false);
 });
 
 test("an available brief lists dated lines with numbered sources", () => {
@@ -31,7 +33,8 @@ test("an available brief lists dated lines with numbered sources", () => {
 
 test("disabled hides the block; empty, limited and failures explain themselves", () => {
   assert.equal(jinxNewsView(brief({ status: "DISABLED", bullets: [], sources: [] }), { loading: false, error: false, now: NOW }).kind, "HIDDEN");
-  assert.equal(jinxNewsView(brief({ status: "SKIPPED", bullets: [], sources: [] }), { loading: false, error: false, now: NOW }).kind, "HIDDEN");
+  const skipped = jinxNewsView(brief({ status: "SKIPPED", bullets: [], sources: [] }), { loading: false, error: false, now: NOW });
+  assert.equal(skipped.kind === "EMPTY" && !skipped.canRefresh, true);
   assert.equal(jinxNewsView(undefined, { loading: false, error: false, now: NOW }).kind, "HIDDEN");
   assert.equal(jinxNewsView(undefined, { loading: true, error: false, now: NOW }).kind, "LOADING");
   assert.equal(jinxNewsView(undefined, { loading: false, error: true, now: NOW }).kind, "FAILED");
@@ -41,4 +44,6 @@ test("disabled hides the block; empty, limited and failures explain themselves",
   assert.equal(limited.kind === "LIMITED" && limited.canRefresh, false);
   const spaced = jinxNewsView(brief({ refreshAvailableAt: "2026-11-25T20:30:00Z" }), { loading: false, error: false, now: NOW });
   assert.equal(spaced.kind === "AVAILABLE" && spaced.canRefresh, false);
+  const failed = jinxNewsView(brief({ status: "FAILED", bullets: [], sources: [], refreshAvailableAt: "2026-11-25T20:02:00Z" }), { loading: false, error: false, now: NOW });
+  assert.equal(failed.kind === "FAILED" && !failed.canRefresh, true);
 });

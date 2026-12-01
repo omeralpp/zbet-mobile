@@ -53,6 +53,8 @@ import { buildMatchPath } from "@/src/components/match-path-model";
 import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 import { backFallbackTarget } from "@/src/navigation/back-fallback";
 import { PressureChart } from "@/src/components/PressureChart";
+import { PressureTotalsChart } from "@/src/components/PressureTotalsChart";
+import { JinxNewsBrief } from "@/src/components/JinxNewsBrief";
 import { matchActivity } from "@/src/components/match-path-activity";
 import { RebuildStatisticsPanel } from "@/src/components/RebuildStatisticsPanel";
 import { HistoricalScoreDistribution } from "@/src/components/HistoricalScoreDistribution";
@@ -504,11 +506,14 @@ export function MatchDetailView({
   // still holds a slot for the rest so they return where the user left them.
   const moduleNodes: Partial<Record<LiveDetailModuleId, ReactNode>> = {
     // NXT-OBS-175: the two sides' pressure over the match, as its own chart.
-    pressure: !isRebuild ? (
-      <LiveDetailPanel eyebrow="BASKI" id="pressure" title="Baskı grafiği">
-        <PressureChart journey={journey.data} match={match} />
+    pressure: (
+      <LiveDetailPanel eyebrow="SAHA" id="pressure" title="Toplam baskı">
+        <PressureTotalsChart history={history} homeTeam={match.homeTeam} awayTeam={match.awayTeam}
+          elapsed={liveNow ? match.elapsed : undefined} loading={isRebuild && pressureHistory.isLoading}
+          failed={pressureHistory.isError} notStarted={match.status === "NOT_STARTED"} />
+        {!isRebuild ? <PressureChart journey={journey.data} match={match} /> : null}
       </LiveDetailPanel>
-    ) : null,
+    ),
     odds: (
       <LiveDetailPanel eyebrow="PİYASA" id="odds" title="Oran sonuçları">
         <RatioResultsChart
@@ -950,7 +955,7 @@ export function MatchDetailView({
 
       {query.data?.rebuild ? <RebuildJinxCard matchKey={key} matchStatus={match.status} possession={possession}
         matchContext={context.data} refreshContext={() => context.refetch()} contextRefreshing={context.isFetching}
-        onOpenEvidence={() => jumpToModule("decision")} /> : null}
+        onOpenEvidence={() => jumpToModule("decision")} /> : <JinxNewsBrief key={key} matchKey={key} finished={match.status === "FINISHED"} standalone />}
 
       {query.data?.rebuild || runtimeConfig.useMocks ? <SelectionLab key={`${key}:${isFocused}`} match={match} focused={isFocused} wide={wideWeb} /> : null}
 

@@ -333,7 +333,7 @@ export function RebuildJinxCard({ matchKey, matchStatus = "LIVE", possession, ma
         <Text accessibilityLiveRegion="polite" style={styles.jinxCompactText}>{text}</Text>
         {outlook.detail ? <Text style={styles.jinxCompactMeta}>{outlook.detail}</Text> : null}
         <JinxNote matchKey={matchKey} />
-        <JinxNewsBrief matchKey={matchKey} />
+        <JinxNewsBrief key={matchKey} matchKey={matchKey} finished={matchStatus === "FINISHED"} />
         <View style={styles.jinxCompactFoot}>
           <Text style={styles.jinxCompactMeta}>{time} · otomatik</Text>
           <Pressable accessibilityHint="Canlı maç listesini açar" accessibilityRole="button" onPress={() => router.navigate("/live")}
@@ -390,7 +390,7 @@ export function RebuildJinxCard({ matchKey, matchStatus = "LIVE", possession, ma
           <MaterialCommunityIcons name="chevron-right" size={iconSizes.small} color={semantic.intelligence} />
         </Pressable> : null}
       </View>
-      <JinxNewsBrief matchKey={matchKey} />
+      <JinxNewsBrief key={matchKey} matchKey={matchKey} finished={matchStatus === "FINISHED"} />
       <View style={styles.jinxFoot}>
         <Text style={styles.jinxTime}>{time} <Text style={styles.jinxTimeLabel}>· {query.isError ? "yenilenemedi" : "otomatik güncellenir"}</Text></Text>
         <View style={styles.jinxFootActions}>

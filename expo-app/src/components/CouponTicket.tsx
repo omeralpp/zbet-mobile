@@ -62,13 +62,16 @@ function LegRow({ leg, live, onOpen, now }: { leg: DailyCouponLeg; live: LiveLeg
  * each match with its own result and final score, and a tap through to the
  * match detail. A lost coupon names the match that lost it.
  */
-export function CouponTicket({ tier, live, eyebrow, compact = false, now, showMatchProgress = false }: {
+export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, showMatchProgress = false, selectedFixture, origin }: {
+  day: string;
   tier: DailyCouponTier;
   live?: ReadonlyMap<string, LiveLegState>;
   eyebrow?: string;
   compact?: boolean;
   now: number;
   showMatchProgress?: boolean;
+  selectedFixture?: string;
+  origin?: string;
 }) {
   const router = useRouter();
   const from = usePathname();
@@ -107,7 +110,8 @@ export function CouponTicket({ tier, live, eyebrow, compact = false, now, showMa
       <View style={styles.legs}>
         {tier.legs.map((leg) => (
           <LegRow key={leg.fixtureId} leg={leg} live={leg.matchKey ? live?.get(leg.matchKey) : undefined} now={now}
-            onOpen={leg.matchKey ? () => router.push({ pathname: "/match/[key]", params: { key: leg.matchKey!, from } } as never) : undefined} />
+            onOpen={selectedFixture === leg.fixtureId ? undefined : () => router.push({ pathname: "/coupon-match/[fixture]",
+              params: { fixture: leg.fixtureId, day, tier: tier.tier, from: origin ?? from } } as never)} />
         ))}
       </View>
     </View>

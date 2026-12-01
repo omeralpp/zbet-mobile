@@ -16,7 +16,7 @@ export const jinxNewsBriefSchema = z.strictObject({
   refreshAvailableAt: isoDateTime.optional(),
   bullets: z.array(z.strictObject({
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    text: z.string().min(1).max(240),
+    text: z.string().min(1).max(320),
     sources: z.array(z.number().int().nonnegative()).min(1).max(8)
   })).max(5),
   sources: z.array(z.strictObject({ title: z.string().min(1).max(120), url: z.string().url().startsWith("https://") })).max(8)
