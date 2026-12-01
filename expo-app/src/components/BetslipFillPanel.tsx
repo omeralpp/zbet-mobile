@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { Platform, StyleSheet, Text, View } from "react-native";
+import { Action } from "./RebuildEvidencePanel";
 import { mobileApi } from "@/src/api";
 import type { BetslipFillTier } from "@/src/api/betslip-fill-schema";
 import { MobileApiError } from "@/src/api/mobile-api";
@@ -29,8 +31,14 @@ const toneIcons = {
  * extension puts every match on the Bilyoner betslip. The app shows each
  * match's progress. Neither the app nor the extension plays the coupon: the
  * stake and "Hemen oyna" stay with the owner on Bilyoner.
+ *
+ * Android (platform exception, owner 2026-12-01): the main button opens
+ * Bilyoner inside the app and fills it there (app/bilyoner-fill.tsx); filling
+ * the computer's Chrome stays available as the second action. Web keeps the
+ * computer fill only.
  */
 export function BetslipFillPanel({ tier }: { tier: BetslipFillTier }) {
+  const router = useRouter();
   const [requestId, setRequestId] = useState<string | null>(null);
   const create = useMutation({
     mutationFn: () => mobileApi.createBetslipFill(tier),
@@ -51,16 +59,31 @@ export function BetslipFillPanel({ tier }: { tier: BetslipFillTier }) {
   const total = fill ? observedTotalOdds(fill) : null;
   const createError = create.error instanceof MobileApiError || create.error instanceof Error ? create.error.message : null;
 
+  const fillOnComputer = () => { if (!active) create.mutate(); };
   return (
     <View style={styles.panel}>
-      <BilyonerButton
-        busy={active}
-        hint="Kuponu bilgisayarındaki Chrome'da Bilyoner kuponuna doldurur; oynamaz"
-        icon="ticket-confirmation-outline"
-        label={active ? "Dolduruluyor…" : fill ? "Tekrar doldur" : "Bilyoner'de doldur"}
-        onPress={() => { if (!active) create.mutate(); }}
-        role="button"
-      />
+      {Platform.OS === "android" ? (
+        <>
+          {/* Android: Bilyoner opens inside the app and is filled there; the computer stays an option. */}
+          <BilyonerButton
+            hint="Bilyoner'i uygulamanın içinde açar ve kuponu orada doldurur; oynamaz"
+            icon="ticket-confirmation-outline"
+            label="Bilyoner'de doldur"
+            onPress={() => router.push({ pathname: "/bilyoner-fill", params: { tier } } as never)}
+            role="button"
+          />
+          <Action busy={active} onPress={fillOnComputer} title={active ? "Bilgisayarda dolduruluyor…" : "Bilgisayardaki Chrome'a doldur"} />
+        </>
+      ) : (
+        <BilyonerButton
+          busy={active}
+          hint="Kuponu bilgisayarındaki Chrome'da Bilyoner kuponuna doldurur; oynamaz"
+          icon="ticket-confirmation-outline"
+          label={active ? "Dolduruluyor…" : fill ? "Tekrar doldur" : "Bilyoner'de doldur"}
+          onPress={fillOnComputer}
+          role="button"
+        />
+      )}
       {createError ? (
         <Text accessibilityLiveRegion="polite" style={[styles.message, { color: semantic.negative }]}>{createError}</Text>
       ) : null}

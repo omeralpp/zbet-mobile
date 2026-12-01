@@ -40,4 +40,30 @@ export const betslipFillSchema = z.strictObject({
 });
 
 export type BetslipFill = z.infer<typeof betslipFillSchema>;
+
+/**
+ * betslip-legs.v1: today's open coupon with each leg's Bilyoner odd id
+ * (`<event>:<market>:<ocn>`), for the Android in-app Bilyoner screen.
+ */
+export const bilyonerOddIdSchema = z.string().regex(/^[1-9]\d{0,9}:[1-9]\d{0,11}:[1-9]\d?$/);
+
+export const betslipLegsSchema = z.strictObject({
+  contractVersion: z.literal("betslip-legs.v1"),
+  bettingDate: z.iso.date(),
+  tier: betslipFillTierSchema,
+  totalOdds: z.number().finite().gt(1),
+  expiresAt: timestamp,
+  legs: z.array(z.strictObject({
+    fixtureId: text,
+    home: text,
+    away: text,
+    market: text,
+    selection: text,
+    odds: z.number().finite().gt(1),
+    bilyonerOddId: bilyonerOddIdSchema
+  })).min(1).max(12)
+}).refine((value) => value.legs.every((leg) => leg.bilyonerOddId.startsWith(`${leg.fixtureId}:`)),
+  { message: "Each odd id belongs to its own leg", path: ["legs"] });
+
+export type BetslipLegs = z.infer<typeof betslipLegsSchema>;
 export type BetslipFillLeg = BetslipFill["legs"][number];

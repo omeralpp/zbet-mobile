@@ -7,7 +7,7 @@ import type { SelectionHistory } from "./selection-history-schema";
 import type { SelectionShadow } from "./selection-shadow-schema";
 import type { SelectionDecisions, SelectionRule } from "./selection-decisions-schema";
 import type { DailyCouponMatchState, DailyCouponWindow, DailyCoupons } from "./daily-coupons-schema";
-import type { BetslipFill, BetslipFillTier } from "./betslip-fill-schema";
+import type { BetslipFill, BetslipFillTier, BetslipLegs } from "./betslip-fill-schema";
 import type {
   AnalysisContext,
   Dashboard,
@@ -36,6 +36,8 @@ export interface MobileApi {
   /** Queues today's open coupon of one tier for the owner's Bilyoner betslip (fill only, never play). */
   createBetslipFill(tier: BetslipFillTier): Promise<BetslipFill>;
   getBetslipFill(id: string, signal?: AbortSignal): Promise<BetslipFill>;
+  /** The same open coupon with its Bilyoner odd ids, for the Android in-app fill. */
+  getBetslipLegs(tier: BetslipFillTier, signal?: AbortSignal): Promise<BetslipLegs>;
   getMatchSelectionComparison(key: string, signal?: AbortSignal): Promise<SelectionComparison>;
   getMatchSelectionHistory(key: string, signal?: AbortSignal): Promise<SelectionHistory>;
   getMatchSelectionShadow(key: string, signal?: AbortSignal): Promise<SelectionShadow>;

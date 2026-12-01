@@ -1,4 +1,4 @@
-import { betslipFillSchema, type BetslipFill, type BetslipFillTier } from "./betslip-fill-schema";
+import { betslipFillSchema, betslipLegsSchema, type BetslipFill, type BetslipFillTier, type BetslipLegs } from "./betslip-fill-schema";
 import type { DailyCoupons } from "./daily-coupons-schema";
 
 /**
@@ -29,6 +29,18 @@ export function mockCreateBetslipFill(day: DailyCoupons, tier: BetslipFillTier, 
   });
   requests.set(fill.id, { createdAt: now, fill });
   return fill;
+}
+
+/** Preview-only legs with synthetic Bilyoner odd ids for the in-app screen. */
+export function mockBetslipLegs(day: DailyCoupons, tier: BetslipFillTier, now = Date.now()): BetslipLegs {
+  const coupon = day.status === "AVAILABLE" ? day.tiers.find((item) => item.tier === tier) : undefined;
+  if (!coupon || coupon.status !== "AVAILABLE") throw new Error("Bu seviyede bugün kupon yok.");
+  return betslipLegsSchema.parse({
+    contractVersion: "betslip-legs.v1", bettingDate: day.bettingDate, tier, totalOdds: coupon.totalOdds,
+    expiresAt: new Date(now + 3_600_000).toISOString(),
+    legs: coupon.legs.map(({ fixtureId, home, away, market, selection, odds }, index) =>
+      ({ fixtureId, home, away, market, selection, odds, bilyonerOddId: `${fixtureId}:${90_000_000 + index}:1` }))
+  });
 }
 
 export function mockGetBetslipFill(id: string, now = Date.now()): BetslipFill {

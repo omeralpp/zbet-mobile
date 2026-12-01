@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { betslipFillSchema, type BetslipFill } from "@/src/api/betslip-fill-schema";
 import { dailyCouponsSchema } from "@/src/api/daily-coupons-schema";
-import { mockCreateBetslipFill, mockGetBetslipFill } from "@/src/api/mock-betslip-fill";
+import { mockBetslipLegs, mockCreateBetslipFill, mockGetBetslipFill } from "@/src/api/mock-betslip-fill";
 import { mockDailyCoupons } from "@/src/api/mock-daily-coupons";
-import { canFillOnBilyoner, fillSummary, filledCount, isFillActive, legFillLabel, observedTotalOdds } from "./betslip-fill-view";
+import { canFillOnBilyoner, fillSummary, filledCount, inAppFill, isFillActive, legFillLabel, observedTotalOdds, parseInAppFillMessage } from "./betslip-fill-view";
 
 const today = "2026-12-01";
 const addedLeg = { fixtureId: "1", home: "A", away: "B", market: "Maç Sonucu", selection: "1", odds: 1.85, status: "ADDED" as const, observedOdds: 1.85 };
@@ -57,6 +57,29 @@ test("offline, partial and failed fills explain what to do next", () => {
     "Bilyoner kuponundaki eski maçlar silinemedi; hiçbir maç eklenmedi.");
   assert.match(fillSummary(fill({ reason: "NOT_SIGNED_IN" })).message, /giriş yap/);
   assert.deepEqual(legFillLabel({ ...addedLeg, status: "SUSPENDED" }), { label: "Bahis kapalı", tone: "negative" });
+});
+
+test("in-app fill messages update only the coupon's own legs", () => {
+  const day = dailyCouponsSchema.parse(mockDailyCoupons(today, today));
+  if (day.status !== "AVAILABLE") throw new Error("mock day unavailable");
+  const tier = day.tiers.find((item) => item.status === "AVAILABLE");
+  if (!tier) throw new Error("mock tier unavailable");
+  const legs = mockBetslipLegs(day, tier.tier, Date.parse(`${today}T12:00:00+03:00`));
+  const first = legs.legs[0];
+  if (!first) throw new Error("mock legs empty");
+  const progress = parseInAppFillMessage(JSON.stringify({ type: "progress", reason: "NOT_SIGNED_IN",
+    legs: [{ bilyonerOddId: first.bilyonerOddId, status: "ODDS_CHANGED", observedOdds: "9.99" }] }), legs);
+  assert.ok(progress);
+  assert.equal(progress.state, "FILLING");
+  const view = inAppFill(legs, progress.state, progress.reason, progress.results, 0);
+  assert.equal(betslipFillSchema.parse(view).legs[0]?.status, "ODDS_CHANGED");
+  assert.equal(view.legs[0]?.observedOdds, 9.99);
+  assert.equal(view.legs[1]?.status ?? "PENDING", "PENDING");
+  assert.equal(fillSummary(view).title, `Dolduruluyor · 1/${legs.legs.length}`);
+  assert.equal(parseInAppFillMessage("not json", legs), null);
+  assert.equal(parseInAppFillMessage(JSON.stringify({ type: "done", state: "PLACED", legs: [] }), legs), null);
+  assert.equal(parseInAppFillMessage(JSON.stringify({ type: "done", state: "READY", legs: [{ bilyonerOddId: "1:2:3", status: "ADDED" }] }), legs), null);
+  assert.equal(parseInAppFillMessage(JSON.stringify({ type: "done", state: "READY", reason: "WHATEVER", legs: [] }), legs), null);
 });
 
 test("the preview fill walks from queued to ready one leg at a time", () => {

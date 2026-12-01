@@ -1,13 +1,55 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-01
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / E922765`
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 0F7A9EA`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Bilyoner'de doldur, phase 1 (2026-12-01, pushed, not released)
+## Android in-app Bilyoner fill (2026-12-01, local, not released)
+
+- Owner asked whether Android can fill without the computer ("Evet, dene").
+  Bilyoner's own Android app has no public betslip link (its App Links only
+  open pages), so Android gets an in-app Bilyoner screen instead:
+  `app/bilyoner-fill.tsx` opens bilyoner.com in `react-native-webview` (new
+  native dependency), the owner signs in there once, and
+  `src/external/bilyoner-fill-script.ts` fills the mobile betslip by odd id.
+  Platform exception: Android's main "Bilyoner'de doldur" opens this screen
+  and "Bilgisayardaki Chrome'a doldur" keeps the extension path; web keeps
+  the extension only. Only `*.bilyoner.com` https pages stay inside the
+  screen; other links open in the system browser. Nothing plays.
+- BFF: `GET /v1/btb/betslip-legs/:tier` (`betslip-legs.v1`, scope
+  `mobile.betslip.fill`) serves the open coupon's odd ids to the app.
+- Verified: script run on bilyoner.com's mobile site signed out (cleared two
+  old selections, added a leg, flagged a moved price, reported a missing odd,
+  refused the play button); unit/static tests. Unknown until a device build:
+  whether Bilyoner accepts sign-in inside an Android WebView.
+
+## Bilyoner'de doldur release (2026-12-01, complete)
+
+- Owner approved the coordinated release ("Yayına onay ver") and confirmed
+  both smokes ("her ikisindende denedim ve doldurdu"): today's Banko coupon
+  filled the signed-in Bilyoner betslip from Android and from web, with both
+  moved prices shown. `client-release.mjs complete` recorded `COMPLETE` for
+  client `0f7a9ea`.
+- APK `btb-mobile-next-0f7a9ea-betslip-fill-arm64.apk` is the sole local APK:
+  49,596,145 bytes, SHA-256
+  `119B70DCB63D72E10520B43901943671AA6E9C75041A14FDA279E513F625D45D`, private
+  Drive file `1zxuW-PQw8MxkwEM4rW08pPpaz69H-7IS` (readback verified). The
+  `e922765` local APK was removed after both smokes.
+- Web `20261201T190355Z-0f7a9ea` served 54 verified files, zero mismatches;
+  paired tree `FF9FAD424AE838F3BD7948D836D95A6BAB76FD2EC97E2D392CF0B0095F900858`.
+  Access still redirects unauthenticated requests.
+- BFF `b8144eb` runs from `C:\dev\btb-runtime\releases\betslip-fill-0f7a9ea`
+  (task "BTB Mobile BFF" repointed there), `BFF_RB1_PRODUCER_OK`, scheduler
+  PID unchanged. `BTB_BETSLIP_AGENT_TOKEN_SHA256` is set in User scope; the
+  owner's unpacked extension is installed and online. Receipts:
+  `btb-codex/docs/evidence/betslip-fill-pilot-*-2026-12-01.json` (the STATUS
+  receipt corrects the rollout receipt's idle count).
+- Previous pair: `e922765` (web `20261201T183219Z-e922765`, BFF `ec8ce78`).
+
+## Bilyoner'de doldur, phase 1 build notes (2026-12-01)
 
 - Owner decision 2026-12-01: fill the owner's Bilyoner betslip from the app
   first; playing ("Oyna") is phase 2 with its own approval, limits and

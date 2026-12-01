@@ -1,6 +1,6 @@
 import { adaptationDeviationsSchema, type AdaptationDeviations } from "./adaptations-schema";
 import { mockDailyCouponWindow, mockDailyCoupons } from "./mock-daily-coupons";
-import { mockCreateBetslipFill, mockGetBetslipFill } from "./mock-betslip-fill";
+import { mockBetslipLegs, mockCreateBetslipFill, mockGetBetslipFill } from "./mock-betslip-fill";
 import { mockJinxDailyLines, mockJinxNewsBrief, mockJinxNotes } from "./mock-jinx-news";
 import { istanbulDay } from "@/src/utils/rebuild-log";
 import {
@@ -109,6 +109,10 @@ export const mockMobileApi: MobileApi = {
   async getBetslipFill(id, signal) {
     await mockDelay(signal);
     return mockGetBetslipFill(id);
+  },
+  async getBetslipLegs(tier, signal) {
+    await mockDelay(signal);
+    return mockBetslipLegs(mockDailyCoupons(istanbulDay(Date.now()), istanbulDay(Date.now())), tier);
   },
   async getMatchSelectionHistory(key, signal) {
     signal?.throwIfAborted();

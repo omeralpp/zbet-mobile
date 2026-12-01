@@ -1,4 +1,4 @@
-import type { BetslipFill, BetslipFillLeg } from "@/src/api/betslip-fill-schema";
+import { betslipFillLegStatusSchema, type BetslipFill, type BetslipFillLeg, type BetslipLegs } from "@/src/api/betslip-fill-schema";
 import type { DailyCouponTier } from "@/src/api/daily-coupons-schema";
 
 export type FillTone = "pending" | "positive" | "warning" | "negative";
@@ -9,6 +9,61 @@ export function canFillOnBilyoner(tier: DailyCouponTier, day: string, today: str
   const firstKickoff = Math.min(...tier.legs.map((leg) => Date.parse(leg.kickoffAt)));
   const closes = tier.expiresAt ? Math.min(Date.parse(tier.expiresAt), firstKickoff) : firstKickoff;
   return now < closes;
+}
+
+const IN_APP_STATES = new Set(["FILLING", "READY", "PARTIAL", "FAILED"]);
+const IN_APP_REASONS = new Set(["NOT_SIGNED_IN", "PAGE_NOT_READY", "BETSLIP_NOT_CLEARED", "AGENT_ERROR"]);
+const ODDS_TEXT = /^\d{1,4}(?:\.\d{1,2})?$/;
+
+/**
+ * Reads one message of the in-app fill script. Anything malformed or naming a
+ * leg the coupon does not have is ignored rather than shown.
+ */
+export function parseInAppFillMessage(raw: string, legs: BetslipLegs): { done: boolean; state: BetslipFill["state"]; reason: BetslipFill["reason"]; results: Map<string, { status: BetslipFillLeg["status"]; observedOdds: number | null }> } | null {
+  let message: unknown;
+  try {
+    message = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!message || typeof message !== "object") return null;
+  const { type, state, reason, legs: rows } = message as { type?: unknown; state?: unknown; reason?: unknown; legs?: unknown };
+  if ((type !== "progress" && type !== "done") || !Array.isArray(rows)) return null;
+  const nextState = type === "progress" ? "FILLING" : state;
+  if (typeof nextState !== "string" || !IN_APP_STATES.has(nextState)) return null;
+  if (reason !== undefined && reason !== "" && (typeof reason !== "string" || !IN_APP_REASONS.has(reason))) return null;
+  const known = new Set(legs.legs.map((leg) => leg.bilyonerOddId));
+  const results = new Map<string, { status: BetslipFillLeg["status"]; observedOdds: number | null }>();
+  for (const row of rows) {
+    const { bilyonerOddId, status, observedOdds } = (row ?? {}) as { bilyonerOddId?: unknown; status?: unknown; observedOdds?: unknown };
+    const parsedStatus = betslipFillLegStatusSchema.safeParse(status);
+    if (typeof bilyonerOddId !== "string" || !known.has(bilyonerOddId) || !parsedStatus.success) return null;
+    if (observedOdds !== null && observedOdds !== undefined && (typeof observedOdds !== "string" || !ODDS_TEXT.test(observedOdds))) return null;
+    results.set(bilyonerOddId, { status: parsedStatus.data, observedOdds: typeof observedOdds === "string" ? Number(observedOdds) : null });
+  }
+  return { done: type === "done", state: nextState as BetslipFill["state"], reason: (reason || null) as BetslipFill["reason"], results };
+}
+
+/** The in-app fill drawn with the same panel the desktop fill uses. */
+export function inAppFill(legs: BetslipLegs, state: BetslipFill["state"], reason: BetslipFill["reason"],
+  results: ReadonlyMap<string, { status: BetslipFillLeg["status"]; observedOdds: number | null }>, startedAt: number): BetslipFill {
+  return {
+    contractVersion: "betslip-fill.v1",
+    id: "00000000-0000-4000-8000-000000000000",
+    state,
+    reason,
+    bettingDate: legs.bettingDate,
+    tier: legs.tier,
+    totalOdds: legs.totalOdds,
+    createdAt: new Date(startedAt).toISOString(),
+    expiresAt: legs.expiresAt,
+    agentOnline: true,
+    legs: legs.legs.map((leg) => ({
+      fixtureId: leg.fixtureId, home: leg.home, away: leg.away, market: leg.market, selection: leg.selection, odds: leg.odds,
+      status: results.get(leg.bilyonerOddId)?.status ?? "PENDING",
+      observedOdds: results.get(leg.bilyonerOddId)?.observedOdds ?? null
+    }))
+  };
 }
 
 export function isFillActive(fill: BetslipFill | undefined): boolean {
