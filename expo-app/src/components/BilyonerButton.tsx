@@ -8,7 +8,7 @@ import { colors, iconSizes, spacing, typeScale } from "@/src/theme/theme";
  * Every screen used to draw its own Bilyoner action: a 48 pt outlined box on
  * Maç detayı, a 50 pt full-width pill on Toto, plain text links elsewhere, and
  * two spellings of the suffix. The owner then chose one look for all of them:
- * the Toto green with dark ink, spanning its column with the label centred,
+ * the theme turquoise (Toto green until 2026-12-02) with dark ink, spanning its column with the label centred,
  * shaped like Super kararı's "Maç detayına git" (56 pt, 18 pt corners). It
  * keeps the front-vowel spelling "Bilyoner'de" and announces itself as a
  * link, because it leaves the app.
@@ -50,7 +50,8 @@ const styles = StyleSheet.create({
   button: {
     alignItems: "center",
     alignSelf: "stretch",
-    backgroundColor: colors.green,
+    // Theme turquoise (owner 2026-12-02), replacing the Toto green.
+    backgroundColor: colors.teal,
     borderRadius: 18,
     flexDirection: "row",
     gap: spacing.sm,

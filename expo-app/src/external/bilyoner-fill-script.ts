@@ -118,24 +118,46 @@ const FILL_SCRIPT = String.raw`(function () {
     return selections() === 0;
   }
 
+  // Added once the odd shows active or the betslip gained a selection.
+  async function waitAdded(id, before) {
+    for (var check = 0; check < 40; check += 1) {
+      await sleep(150);
+      var again = findOdd(id);
+      if ((again && again.active) || selections() > before) { return true; }
+    }
+    return false;
+  }
+
   async function add(leg) {
     var path = "/mac-karti/futbol/" + leg.bilyonerOddId.split(":")[0] + "/oranlar";
     if (location.pathname.indexOf(path) !== 0) {
-      history.pushState({}, "", path + "?isprematch=true");
+      history.pushState({}, "", path + (leg.live ? "" : "?isprematch=true"));
       dispatchEvent(new PopStateEvent("popstate"));
     }
     var found = null;
-    for (var tries = 0; tries < 50 && !found; tries += 1) { await sleep(200); found = findOdd(leg.bilyonerOddId); }
+    for (var tries = 0; tries < 75 && !found; tries += 1) { await sleep(200); found = findOdd(leg.bilyonerOddId); }
     if (!found) { return { bilyonerOddId: leg.bilyonerOddId, status: "NOT_FOUND", observedOdds: null }; }
+    // A slow phone can still be swapping the previous match's markets for
+    // this one; clicking that outgoing element does nothing. Let it settle and
+    // use the element the page shows now.
+    await sleep(600);
+    found = findOdd(leg.bilyonerOddId) || found;
     var changed = found.price !== null && Math.abs(Number(found.price) - Number(leg.odds)) >= 0.005;
     if (found.active) { return { bilyonerOddId: leg.bilyonerOddId, status: changed ? "ODDS_CHANGED" : "ALREADY_ADDED", observedOdds: found.price }; }
     if (found.suspended) { return { bilyonerOddId: leg.bilyonerOddId, status: "SUSPENDED", observedOdds: found.price }; }
+    var before = selections();
     safeClick(found.element, "odd");
-    // One click only: a second click would take the selection off again.
-    for (var check = 0; check < 20; check += 1) {
-      await sleep(150);
-      var again = findOdd(leg.bilyonerOddId);
-      if (again && again.active) { return { bilyonerOddId: leg.bilyonerOddId, status: changed ? "ODDS_CHANGED" : "ADDED", observedOdds: found.price }; }
+    if (await waitAdded(leg.bilyonerOddId, before)) {
+      return { bilyonerOddId: leg.bilyonerOddId, status: changed ? "ODDS_CHANGED" : "ADDED", observedOdds: found.price };
+    }
+    // One retry, and only when the odd is provably still off and the betslip
+    // did not grow: a click on an active odd would take it off again.
+    var retry = findOdd(leg.bilyonerOddId);
+    if (retry && !retry.active && !retry.suspended && selections() === before) {
+      safeClick(retry.element, "odd");
+      if (await waitAdded(leg.bilyonerOddId, before)) {
+        return { bilyonerOddId: leg.bilyonerOddId, status: changed ? "ODDS_CHANGED" : "ADDED", observedOdds: found.price };
+      }
     }
     return { bilyonerOddId: leg.bilyonerOddId, status: "FAILED", observedOdds: found.price };
   }
@@ -163,6 +185,8 @@ const FILL_SCRIPT = String.raw`(function () {
       var added = results.filter(function (row) {
         return row.status === "ADDED" || row.status === "ALREADY_ADDED" || row.status === "ODDS_CHANGED";
       }).length;
+      // The header's "Giriş Yap" can render after the odds; check again at the end.
+      if (!signedIn()) { reason = "NOT_SIGNED_IN"; }
       await openSlip();
       post({ type: "done", state: added === legs.length ? "READY" : added > 0 ? "PARTIAL" : "FAILED", reason: reason, legs: results });
     } catch (error) {
@@ -174,11 +198,12 @@ const FILL_SCRIPT = String.raw`(function () {
 })();
 true;`;
 
-export type InAppFillLeg = { bilyonerOddId: string; odds: number };
+/** `live` opens the match's live card (Super) instead of its pre-match card. */
+export type InAppFillLeg = { bilyonerOddId: string; odds: number; live?: boolean };
 
 /** The fill script for these legs; the legs are the only data it carries. */
 export function buildBilyonerFillScript(legs: readonly InAppFillLeg[]): string {
-  const payload = JSON.stringify(legs.map(({ bilyonerOddId, odds }) => ({ bilyonerOddId, odds })))
+  const payload = JSON.stringify(legs.map(({ bilyonerOddId, odds, live }) => ({ bilyonerOddId, odds, live: live === true })))
     .replace(/</g, "\\u003c");
   return FILL_SCRIPT.replace("__BTB_LEGS__", payload);
 }

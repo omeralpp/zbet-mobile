@@ -25,9 +25,9 @@ test("Bilyoner takes the front-vowel suffix everywhere", async () => {
   }
 });
 
-test("the shared button is the Toto green, spans its column like Maç detayına git and announces a link", async () => {
+test("the shared button is the theme turquoise, spans its column like Maç detayına git and announces a link", async () => {
   const source = await read("./BilyonerButton.tsx");
-  assert.match(source, /backgroundColor: colors\.green/);
+  assert.match(source, /backgroundColor: colors\.teal/);
   assert.match(source, /color: colors\.background/);
   assert.match(source, /minHeight: 56/);
   assert.match(source, /borderRadius: 18/);

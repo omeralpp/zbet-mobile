@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { mobileApi } from "@/src/api";
 import { betslipFillTierSchema, type BetslipFill, type BetslipFillLeg } from "@/src/api/betslip-fill-schema";
 import { MobileApiError } from "@/src/api/mobile-api";
@@ -34,6 +35,9 @@ export default function BilyonerFillScreen() {
   const params = useLocalSearchParams<{ tier?: string }>();
   const tier = betslipFillTierSchema.safeParse(params.tier);
   const webView = useRef<WebView>(null);
+  // The app draws edge to edge: without the bottom inset Bilyoner's cookie
+  // notice sits under Android's navigation bar and cannot be answered.
+  const insets = useSafeAreaInsets();
   const [fill, setFill] = useState<BetslipFill | null>(null);
   const [startedAt, setStartedAt] = useState(0);
   const [pageReady, setPageReady] = useState(false);
@@ -83,7 +87,7 @@ export default function BilyonerFillScreen() {
   const total = fill ? observedTotalOdds(fill) : null;
   const running = fill?.state === "FILLING";
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingBottom: insets.bottom }]}>
       <View accessibilityLiveRegion="polite" style={styles.status}>
         {summary && fill ? (
           <>

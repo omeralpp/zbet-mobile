@@ -21,7 +21,9 @@ const legIcon = {
 } as const;
 
 function LegRow({ leg, live, onOpen, now }: { leg: DailyCouponLeg; live: LiveLegState | undefined; onOpen: (() => void) | undefined; now: number }) {
-  const icon = leg.result ? legIcon[leg.result] : null;
+  // Owner 2026-12-02: a match in play shows the live mark, not the waiting clock.
+  const inPlay = (!leg.result || leg.result === "PENDING") && (live?.status === "LIVE" || live?.status === "HALF_TIME");
+  const icon = leg.result && !inPlay ? legIcon[leg.result] : null;
   const lost = leg.result === "LOST";
   const score = leg.finalScore ? `MS ${leg.finalScore.home}–${leg.finalScore.away}` : live?.score;
   const status = leg.result && leg.result !== "PENDING" ? legResultLabel[leg.result]
@@ -33,7 +35,8 @@ function LegRow({ leg, live, onOpen, now }: { leg: DailyCouponLeg; live: LiveLeg
   const body = (
     <>
       <View accessible={false} style={styles.legIcon}>
-        {icon ? <MaterialCommunityIcons color={toneColor[icon.tone]} name={icon.name} size={iconSizes.small} />
+        {inPlay ? <MaterialCommunityIcons accessibilityLabel="Canlı" color={semantic.live} name="access-point" size={iconSizes.small} />
+          : icon ? <MaterialCommunityIcons color={toneColor[icon.tone]} name={icon.name} size={iconSizes.small} />
           : <View style={styles.legDot} />}
       </View>
       <View style={styles.legCopy}>
@@ -65,7 +68,7 @@ function LegRow({ leg, live, onOpen, now }: { leg: DailyCouponLeg; live: LiveLeg
  * each match with its own result and final score, and a tap through to the
  * match detail. A lost coupon names the match that lost it.
  */
-export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, showMatchProgress = false, selectedFixture, origin, fillable = false }: {
+export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, showMatchProgress = false, selectedFixture, origin, fillable = true }: {
   day: string;
   tier: DailyCouponTier;
   live?: ReadonlyMap<string, LiveLegState>;
@@ -75,7 +78,7 @@ export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, s
   showMatchProgress?: boolean;
   selectedFixture?: string;
   origin?: string;
-  /** Offer "Bilyoner'de doldur" while today's coupon is still open (Özet only). */
+  /** Offer "Bilyoner'de doldur" while today's coupon is still open (every coupon card, owner 2026-12-02). */
   fillable?: boolean;
 }) {
   const router = useRouter();

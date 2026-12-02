@@ -7,7 +7,8 @@ const legs = [{ bilyonerOddId: "3437092:90755957:1", odds: 1.85 }, { bilyonerOdd
 test("the script carries exactly the legs and parses", () => {
   const script = buildBilyonerFillScript(legs);
   assert.doesNotMatch(script, /__BTB_LEGS__/);
-  assert.match(script, /var legs = \[\{"bilyonerOddId":"3437092:90755957:1","odds":1\.85\},\{"bilyonerOddId":"3422789:90642807:2","odds":1\.54\}\];/);
+  assert.match(script, /var legs = \[\{"bilyonerOddId":"3437092:90755957:1","odds":1\.85,"live":false\},\{"bilyonerOddId":"3422789:90642807:2","odds":1\.54,"live":false\}\];/);
+  assert.match(buildBilyonerFillScript([{ bilyonerOddId: "1:2:3", odds: 2, live: true }]), /"live":true/);
   assert.doesNotThrow(() => new Function(script));
 });
 
