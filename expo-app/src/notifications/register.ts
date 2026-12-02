@@ -1,7 +1,14 @@
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import * as Crypto from "expo-crypto";
-import * as Notifications from "expo-notifications";
+import {
+  AndroidImportance,
+  getDevicePushTokenAsync,
+  getPermissionsAsync,
+  requestPermissionsAsync,
+  setNotificationChannelAsync,
+  subscribeToTopicAsync
+} from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { mobileApi } from "@/src/api";
 import { runtimeConfig } from "@/src/config/runtime";
@@ -25,7 +32,7 @@ const installationKey = "btb.mobile.installation-id";
 
 async function getDevicePushTokenBounded(): Promise<string> {
   const deviceToken = await withTimeout(
-    Notifications.getDevicePushTokenAsync(),
+    getDevicePushTokenAsync(),
     pushTokenTimeoutMs,
     "Push token alınamadı (zaman aşımı)."
   );
@@ -59,7 +66,7 @@ export async function syncPushToken(token: string): Promise<void> {
       );
     },
     subscribeToLegacyTopic: (topic) =>
-      Notifications.subscribeToTopicAsync(topic),
+      subscribeToTopicAsync(topic),
     onLegacyTopicFailure: (error) => {
       console.warn("Legacy notification topic subscription failed", error);
     }
@@ -72,18 +79,18 @@ export async function ensureNotificationChannels(): Promise<void> {
   }
 
   await Promise.all([
-    Notifications.setNotificationChannelAsync(notificationChannels.super, {
+    setNotificationChannelAsync(notificationChannels.super, {
       name: "BTB Super Kupon",
       description: "Super kupon gol ve stadyum bildirimleri",
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
       sound: "btb_super_goal.wav",
       vibrationPattern: [0, 180, 90, 180],
       lightColor: "#1597E5"
     }),
-    Notifications.setNotificationChannelAsync(notificationChannels.general, {
+    setNotificationChannelAsync(notificationChannels.general, {
       name: "BTB Genel",
       description: "Toto, oran ve diğer BTB bildirimleri",
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
       sound: "btb_referee_whistle.wav",
       vibrationPattern: [0, 140],
       lightColor: "#62E66D"
@@ -97,11 +104,11 @@ export async function ensureNotificationChannels(): Promise<void> {
 const registrationController = createRegistrationController({
   ensureChannels: ensureNotificationChannels,
   checkPermission: async () =>
-    (await Notifications.getPermissionsAsync()).status === "granted",
+    (await getPermissionsAsync()).status === "granted",
   requestPermission: async () =>
-    (await Notifications.requestPermissionsAsync()).status === "granted",
+    (await requestPermissionsAsync()).status === "granted",
   getPushToken: async () =>
-    String((await Notifications.getDevicePushTokenAsync()).data),
+    String((await getDevicePushTokenAsync()).data),
   registerDevice: syncPushToken
 });
 
@@ -130,7 +137,7 @@ export async function restorePushRegistration(): Promise<void> {
   }
 
   const permission = await withTimeout(
-    Notifications.getPermissionsAsync(),
+    getPermissionsAsync(),
     permissionCheckTimeoutMs,
     "Bildirim izni kontrol edilemedi (zaman aşımı)."
   );

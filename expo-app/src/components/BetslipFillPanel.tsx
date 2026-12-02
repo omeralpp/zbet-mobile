@@ -10,7 +10,7 @@ import { MobileApiError } from "@/src/api/mobile-api";
 import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { formatRate } from "@/src/utils/format";
 import { BilyonerButton } from "./BilyonerButton";
-import { fillSummary, isFillActive, legFillLabel, observedTotalOdds, type FillTone } from "./betslip-fill-view";
+import { betslipReplaceNotice, fillSummary, isFillActive, legFillLabel, observedTotalOdds, type FillTone } from "./betslip-fill-view";
 
 const toneColors: Record<FillTone, string> = {
   pending: semantic.intelligence,
@@ -62,11 +62,12 @@ export function BetslipFillPanel({ target, style }: { target: BetslipFillTarget;
   const fillOnComputer = () => { if (!active) create.mutate(); };
   return (
     <View style={[styles.panel, style]}>
+      <Text style={styles.message}>{betslipReplaceNotice}</Text>
       {Platform.OS === "android" ? (
         <>
           {/* Android: Bilyoner opens inside the app and is filled there; the computer stays an option. */}
           <BilyonerButton
-            hint="Bilyoner'i uygulamanın içinde açar ve kuponu orada doldurur; oynamaz"
+            hint={`${betslipReplaceNotice} Kupon uygulama içinde doldurulur. Oynama adımı sana aittir.`}
             icon="ticket-confirmation-outline"
             label="Bilyoner'de doldur"
             onPress={() => router.push({ pathname: "/bilyoner-fill", params: "tier" in target ? { tier: target.tier } : { match: target.matchKey } } as never)}
@@ -77,7 +78,7 @@ export function BetslipFillPanel({ target, style }: { target: BetslipFillTarget;
       ) : (
         <BilyonerButton
           busy={active}
-          hint="Kuponu bilgisayarındaki Chrome'da Bilyoner kuponuna doldurur; oynamaz"
+          hint={`${betslipReplaceNotice} Kupon bilgisayarındaki Chrome'da doldurulur. Oynama adımı sana aittir.`}
           icon="ticket-confirmation-outline"
           label={active ? "Dolduruluyor…" : fill ? "Tekrar doldur" : "Bilyoner'de doldur"}
           onPress={fillOnComputer}

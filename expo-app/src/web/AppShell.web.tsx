@@ -15,6 +15,8 @@ import { useDesktopShortcuts } from "./use-desktop-shortcuts";
 import { useSidebarPreference } from "./sidebar-preference";
 import { AccessibleDialog } from "./AccessibleDialog";
 
+const mainContentId = "btb-main-content";
+
 /**
  * Desktop frame around every signed-in screen, detail screens included, so
  * navigation never disappears behind a pushed page. A compact window keeps the
@@ -25,6 +27,7 @@ export function AppShell({ children, signedIn, immersive = false }: PropsWithChi
   const breakpoint = useBreakpoint();
   const [overlay, setOverlay] = useState<"palette" | "help" | null>(null);
   const [returnFocus, setReturnFocus] = useState<HTMLElement | null>(null);
+  const [skipLinkFocused, setSkipLinkFocused] = useState(false);
   const recoveryNeeded = useSyncExternalStore(subscribeToEdgeRecovery, edgeRecoveryNeeded, () => false);
   const openOverlay = useCallback((next: "palette" | "help") => {
     setReturnFocus(document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -55,6 +58,33 @@ export function AppShell({ children, signedIn, immersive = false }: PropsWithChi
 
   return (
     <View style={styles.shell}>
+      {navigationEnabled ? (
+        <a
+          href={`#${mainContentId}`}
+          onBlur={() => setSkipLinkFocused(false)}
+          onClick={(event) => {
+            const main = document.getElementById(mainContentId);
+            if (!main) return;
+            event.preventDefault();
+            main.focus({ preventScroll: true });
+          }}
+          onFocus={() => setSkipLinkFocused(true)}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: spacing.md,
+            zIndex: 10,
+            padding: spacing.sm,
+            borderRadius: radii.md,
+            transform: skipLinkFocused ? `translateY(${spacing.sm}px)` : "translateY(-120%)",
+            backgroundColor: colors.actionFill,
+            color: colors.onAction,
+            fontWeight: 700
+          }}
+        >
+          Ana içeriğe geç
+        </a>
+      ) : null}
       {desktop ? (
         <DesktopSidebar
           expanded={sidebar.expanded}
@@ -65,7 +95,7 @@ export function AppShell({ children, signedIn, immersive = false }: PropsWithChi
       ) : null}
       {/* Desktop keeps the refresh beside the page title, clear of Jinx's
           corner; a narrow window gets it in each screen's brand bar instead. */}
-      <View style={styles.content}>
+      <View nativeID={mainContentId} role="main" style={styles.content} tabIndex={-1}>
         {signedIn && recoveryNeeded ? (
           <View style={styles.recovery}>
             <View role="alert" style={styles.recoveryMessage}>

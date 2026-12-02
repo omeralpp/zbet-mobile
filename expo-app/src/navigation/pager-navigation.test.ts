@@ -12,11 +12,11 @@ test("main tabs use a native, eagerly painted pager with a fixed bottom bar", ()
 
   assert.match(layout, /from "expo-router\/js-top-tabs"/);
   assert.match(layout, /tabBarPosition="bottom"/);
-  assert.match(layout, /lazy=\{false\}/);
-  assert.match(layout, /tabBar=\{BottomTabBar\}/);
+  assert.match(layout, /lazy: false/);
+  assert.match(layout, /tabBar=\{\(props\) => <BottomTabBar \{\.\.\.props\} \/>\}/);
   assert.match(layout, /const animatePages = Platform\.OS !== "web" && !reduceMotion/);
-  assert.match(layout, /swipeEnabled=\{animatePages\}/);
-  assert.match(layout, /animationEnabled=\{animatePages\}/);
+  assert.match(layout, /swipeEnabled: animatePages/);
+  assert.match(layout, /animationEnabled: animatePages/);
 });
 
 test("pager scene and stack share the BTB background token", () => {
@@ -33,7 +33,7 @@ test("pager scene and stack share the BTB background token", () => {
 
 test("the web pager keeps inactive scenes mounted outside keyboard navigation", () => {
   const layout = source("app/(tabs)/_layout.web.tsx");
-  assert.match(layout, /lazy=\{false\}/);
+  assert.match(layout, /lazy: false/);
   assert.match(layout, /const focused = useIsFocused\(\)/);
   assert.match(layout, /inert=\{!focused\}/);
   assert.match(layout, /screenLayout=\{.*<TabScene>/);

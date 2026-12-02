@@ -1,10 +1,10 @@
 import { useEffect, useMemo, type PropsWithChildren } from "react";
-import TopTabs from "expo-router/js-top-tabs";
+import { TopTabs } from "expo-router/js-top-tabs";
 import { useIsFocused, usePathname } from "expo-router";
 import { Keyboard, StyleSheet, useWindowDimensions } from "react-native";
 import { isAtLeast } from "@/src/layout/breakpoints";
 import { useBreakpoint } from "@/src/layout/use-breakpoint";
-import { BottomTabBar, type TopTabBarProps } from "@/src/navigation/BottomTabBar";
+import { BottomTabBar } from "@/src/navigation/BottomTabBar";
 import { colors } from "@/src/theme/theme";
 
 const sceneFrame = { display: "flex", flex: 1, flexDirection: "column", minHeight: 0 } as const;
@@ -33,13 +33,10 @@ export default function TabLayout() {
 
   return (
     <TopTabs
-      animationEnabled={false}
       initialLayout={initialLayout}
-      lazy={false}
       // The native default dismisses keyboards on every width change.
       // Browser resizing must preserve focus in the current search field.
       keyboardDismissMode="none"
-      sceneContainerStyle={styles.scene}
       screenLayout={({ children }: PropsWithChildren) => <TabScene>{children}</TabScene>}
       screenOptions={{
         animationEnabled: false,
@@ -47,12 +44,11 @@ export default function TabLayout() {
         sceneStyle: styles.scene,
         swipeEnabled: false
       }}
-      swipeEnabled={false}
       style={styles.viewport}
       // The tab view calls this inline. Returning an element (never calling
       // BottomTabBar directly) keeps its hooks in their own component, so
       // crossing the 768 px edge cannot change the host's hook order.
-      tabBar={(props: unknown) => (desktop ? null : <BottomTabBar {...(props as TopTabBarProps)} />)}
+      tabBar={(props) => (desktop ? null : <BottomTabBar {...props} />)}
       tabBarPosition="bottom"
     >
       <TopTabs.Screen name="index" options={{ title: "Özet" }} />

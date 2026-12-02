@@ -2,6 +2,7 @@ import { betslipFillLegStatusSchema, type BetslipFill, type BetslipFillLeg, type
 import type { DailyCouponTier } from "@/src/api/daily-coupons-schema";
 
 export type FillTone = "pending" | "positive" | "warning" | "negative";
+export const betslipReplaceNotice = "Bilyoner’deki mevcut kupon seçimleri değiştirilecek.";
 
 /** Only today's open coupon, before its first match starts, can be filled. */
 export function canFillOnBilyoner(tier: DailyCouponTier, day: string, today: string, now: number): boolean {

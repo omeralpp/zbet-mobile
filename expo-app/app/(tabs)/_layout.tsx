@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import TopTabs from "expo-router/js-top-tabs";
+import { TopTabs } from "expo-router/js-top-tabs";
 import { Platform, StyleSheet, useWindowDimensions } from "react-native";
 import { BottomTabBar } from "@/src/navigation/BottomTabBar";
 import { useReducedMotion } from "@/src/theme/use-reduced-motion";
@@ -15,20 +15,16 @@ export default function TabLayout() {
 
   return (
     <TopTabs
-      animationEnabled={animatePages}
       initialLayout={initialLayout}
       keyboardDismissMode="on-drag"
-      lazy={false}
       overScrollMode="never"
-      sceneContainerStyle={styles.scene}
       screenOptions={{
         animationEnabled: animatePages,
         lazy: false,
         sceneStyle: styles.scene,
         swipeEnabled: animatePages
       }}
-      swipeEnabled={animatePages}
-      tabBar={BottomTabBar}
+      tabBar={(props) => <BottomTabBar {...props} />}
       tabBarPosition="bottom"
     >
       <TopTabs.Screen name="index" options={{ title: "Özet" }} />

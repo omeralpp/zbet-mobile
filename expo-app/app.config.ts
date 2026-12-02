@@ -1,4 +1,5 @@
 import type { ExpoConfig, ConfigContext } from "expo/config";
+import { withAppBuildGradle } from "expo/config-plugins";
 import {
   btbAdaptiveIconBackground,
   btbAdaptiveIconForegroundPath,
@@ -78,7 +79,7 @@ export default function resolveAppConfig({
     validateOAuthPublicConfiguration(oauthPublicConfiguration);
   }
 
-  return {
+  const appConfig: ExpoConfig = {
   ...config,
   name: "BTB Mobile Next",
   slug: "btb-mobile-next",
@@ -222,4 +223,26 @@ export default function resolveAppConfig({
         : oauthScopes
   }
   };
+
+  if (webBuild || process.platform !== "win32") return appConfig;
+
+  return withAppBuildGradle(appConfig, (android) => {
+    const argument = "-DCMAKE_OBJECT_PATH_MAX=250";
+    const defaultConfig = /^([ \t]*)defaultConfig \{/m;
+    const { contents } = android.modResults;
+    if (contents.includes(argument)) return android;
+    if (android.modResults.language !== "groovy" || !defaultConfig.test(contents)) {
+      throw new Error("Could not configure the Windows Android CMake object path limit.");
+    }
+    // React Native's generated C++ paths can exceed Ninja's Windows path limit.
+    android.modResults.contents = contents.replace(defaultConfig, (line: string, indent: string) => [
+      line,
+      `${indent}    externalNativeBuild {`,
+      `${indent}        cmake {`,
+      `${indent}            arguments "${argument}"`,
+      `${indent}        }`,
+      `${indent}    }`
+    ].join("\n"));
+    return android;
+  });
 }

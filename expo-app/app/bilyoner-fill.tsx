@@ -3,12 +3,12 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View } from "react-native";
-import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import { WebView, type WebViewMessageEvent, type WebViewProps } from "react-native-webview";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { mobileApi } from "@/src/api";
 import { betslipFillTierSchema, type BetslipFill, type BetslipFillLeg, type BetslipFillTarget } from "@/src/api/betslip-fill-schema";
 import { MobileApiError } from "@/src/api/mobile-api";
-import { fillSummary, inAppFill, legFillLabel, observedTotalOdds, parseInAppFillMessage, type FillTone } from "@/src/components/betslip-fill-view";
+import { betslipReplaceNotice, fillSummary, inAppFill, legFillLabel, observedTotalOdds, parseInAppFillMessage, type FillTone } from "@/src/components/betslip-fill-view";
 import { Action } from "@/src/components/RebuildEvidencePanel";
 import { BILYONER_FILL_START_URL, buildBilyonerFillScript, isBilyonerPage } from "@/src/external/bilyoner-fill-script";
 import { colors, iconSizes, semantic, spacing, typeScale } from "@/src/theme/theme";
@@ -37,7 +37,7 @@ export default function BilyonerFillScreen() {
   const tierParse = betslipFillTierSchema.safeParse(params.tier);
   const matchKey = typeof params.match === "string" && /^\d{4}-\d{2}-\d{2}:\d+:\d{2}:\d{2}(?::\d{2})?$/.test(params.match) ? params.match : null;
   const target: BetslipFillTarget | null = tierParse.success ? { tier: tierParse.data } : matchKey ? { matchKey } : null;
-  const webView = useRef<WebView>(null);
+  const webView = useRef<WebView<WebViewProps>>(null);
   // The app draws edge to edge: without the bottom inset Bilyoner's cookie
   // notice sits under Android's navigation bar and cannot be answered.
   const insets = useSafeAreaInsets();
@@ -111,7 +111,12 @@ export default function BilyonerFillScreen() {
                 </View>
               );
             })}
-            {!running ? <Action icon="refresh" onPress={start} title="Tekrar doldur" /> : null}
+            {!running ? (
+              <>
+                <Text style={styles.message}>{betslipReplaceNotice}</Text>
+                <Action icon="refresh" onPress={start} title="Tekrar doldur" />
+              </>
+            ) : null}
           </>
         ) : (
           <View style={styles.statusHead}>
@@ -120,7 +125,7 @@ export default function BilyonerFillScreen() {
           </View>
         )}
       </View>
-      <WebView
+      <WebView<WebViewProps>
         ref={webView}
         source={{ uri: BILYONER_FILL_START_URL }}
         style={styles.web}

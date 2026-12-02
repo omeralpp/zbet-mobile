@@ -1,26 +1,12 @@
 import * as Haptics from "expo-haptics";
+import type { MaterialTopTabBarProps } from "expo-router/js-top-tabs";
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLiveMatchCount } from "@/src/api/use-live-match-count";
 import { colors, iconSizes, interaction, numericFont, semantic, typeScale } from "@/src/theme/theme";
 import { TabGlyph, tabLabels } from "./TabGlyph";
 
-export type TopTabBarProps = {
-  navigation: {
-    emit: (event: {
-      canPreventDefault?: boolean;
-      target: string;
-      type: "tabLongPress" | "tabPress";
-    }) => { defaultPrevented: boolean };
-    navigate: (name: string, params?: object) => void;
-  };
-  state: {
-    index: number;
-    routes: { key: string; name: string; params?: object }[];
-  };
-};
-
-export function BottomTabBar({ navigation, state }: TopTabBarProps) {
+export function BottomTabBar({ emitter, navigateToTab, state }: Pick<MaterialTopTabBarProps, "emitter" | "navigateToTab" | "state">) {
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const bottomPadding = Math.max(insets.bottom, 8);
@@ -49,13 +35,13 @@ export function BottomTabBar({ navigation, state }: TopTabBarProps) {
             accessibilityState={{ selected: focused }}
             key={route.key}
             onLongPress={() =>
-              navigation.emit({
+              emitter.emit({
                 type: "tabLongPress",
                 target: route.key
               })
             }
             onPress={() => {
-              const event = navigation.emit({
+              const event = emitter.emit({
                 type: "tabPress",
                 target: route.key,
                 canPreventDefault: true
@@ -64,7 +50,7 @@ export function BottomTabBar({ navigation, state }: TopTabBarProps) {
                 Haptics.selectionAsync().catch(() => undefined);
               }
               if (!focused && !event.defaultPrevented) {
-                navigation.navigate(route.name, route.params);
+                navigateToTab(route.key);
               }
             }}
             style={({ pressed }) => [

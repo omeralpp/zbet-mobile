@@ -1,13 +1,15 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
+    "customConditions": ["react-native", "react-native-legacy-deep-imports"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "noFallthroughCasesInSwitch": true,
     "allowImportingTsExtensions": true,
     "types": [
-      "node"
+      "node",
+      "expo/types"
     ],
     "paths": {
       "@/*": [
