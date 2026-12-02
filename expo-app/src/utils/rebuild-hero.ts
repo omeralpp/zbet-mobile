@@ -79,5 +79,10 @@ export function rebuildHero({ data, matchKey, status, now, error = false, decisi
     : record.result.state === "UNRESOLVED" ? { label: "SONUÇ DOĞRULANIYOR", text: "Bu kararın sonucu doğrulanıyor; seçim kaydı korunuyor.", tone: "warning" as const }
     : active ? { label: "GÜNCEL SEÇİM", text: "Güncel seçim doğrulandı.", tone: "positive" as const }
     : { label: "PİYASA DOĞRULANIYOR", text: "Piyasanın açık ve seçimin hâlâ sonuçlanmamış olduğu doğrulanıyor; seçim kaydı korunuyor.", tone: "warning" as const };
-  return { record, active, playable, currentQuote, quoteLabel, stateLabel: state.label, stateText: state.text, stateTone: state.tone };
+  // Fill rule (owner 2026-12-02): "Bilyoner'de doldur" is offered only with a
+  // current open odd (playable). A live, still-pending selection without one
+  // says why it is not filled instead of offering a misleading fill.
+  const fillNotice = !playable && live && !error && pending && !decided
+    ? "Güncel oran yok; seçim Bilyoner kuponuna doldurulmaz." : null;
+  return { record, active, playable, currentQuote, quoteLabel, stateLabel: state.label, stateText: state.text, stateTone: state.tone, fillNotice };
 }

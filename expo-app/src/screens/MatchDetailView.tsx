@@ -930,6 +930,8 @@ export function MatchDetailView({
         {/* Owner 2026-12-02: the active Super selection can also be put on the
             Bilyoner betslip, beside the plain "Bilyoner'de aç". */}
         {hero?.playable ? <BetslipFillPanel style={styles.heroBilyoner} target={{ matchKey: key }} /> : null}
+        {/* No current odd, no fill (owner 2026-12-02): say so instead of a button. */}
+        {hero?.fillNotice ? <Text accessibilityLiveRegion="polite" style={styles.heroFillNotice}>{hero.fillNotice}</Text> : null}
         </View>
       </TutorialTarget>
       </View>
@@ -1021,9 +1023,6 @@ export function MatchDetailView({
         </View>
       ) : null}
 
-      <View style={styles.actions}>
-        <BilyonerButton hint="Maçın Bilyoner sayfasını açar" onPress={() => { void openBilyoner(); }} />
-      </View>
       </Screen>
     </>
   );
@@ -1175,6 +1174,7 @@ const styles = StyleSheet.create({
   heroRecordFooter: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, marginTop: spacing.sm },
   heroRecordAction: { flexDirection: "row", alignItems: "center", minHeight: 44, gap: spacing.xs },
   heroBilyoner: { marginTop: spacing.md },
+  heroFillNotice: { ...typeScale.meta, color: semantic.warning, marginTop: spacing.md },
   // Stays on the right when it wraps under the result pill on a phone.
   heroActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", columnGap: spacing.lg, marginLeft: "auto" },
   layoutTools: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: spacing.md, marginTop: spacing.sm },
@@ -1266,9 +1266,5 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSoft,
     padding: spacing.lg,
     gap: spacing.lg
-  },
-  actions: {
-    gap: spacing.md,
-    marginTop: spacing.xxl
   }
 });

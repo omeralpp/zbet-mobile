@@ -206,3 +206,18 @@ test("a current and playable selection reads GÜNCEL SEÇİM, as Jinx and the li
   assert.equal(hero.stateLabel, "GÜNCEL SEÇİM");
   assert.equal(hero.stateTone, "positive");
 });
+
+test("the fill is offered only with a current open odd; otherwise the hero says it is not filled (owner 2026-12-02)", () => {
+  const { input, candidate } = setup();
+  const open = rebuildHero(input)!;
+  assert.equal(open.playable, true);
+  assert.equal(open.fillNotice, null);
+  candidate.marketOpen = false;
+  const closed = rebuildHero(input)!;
+  assert.equal(closed.playable, false);
+  assert.equal(closed.fillNotice, "Güncel oran yok; seçim Bilyoner kuponuna doldurulmaz.");
+  candidate.marketOpen = true;
+  candidate.quoteAt = null;
+  assert.equal(rebuildHero(input)!.fillNotice, "Güncel oran yok; seçim Bilyoner kuponuna doldurulmaz.");
+  assert.equal(rebuildHero({ ...input, status: "FINISHED" })!.fillNotice, null, "a finished match has nothing to fill or explain");
+});
