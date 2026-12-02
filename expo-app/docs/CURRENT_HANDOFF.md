@@ -1,13 +1,29 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-01
-Mod: `PAIRED_RELEASE_AWAITING_SMOKE / OWNER_ONLY_DEV / CF2CEA2 (accepted pair 0F7A9EA)`
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / D90300D`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Bilyoner fill follow-up batch (2026-12-02, pushed, release next)
+## Fill, odds trend and Super fill release (2026-12-02, complete)
+
+- Owner approved ("Evet, hemen yayınla", then "hepsini tamamla öyle yayına
+  geç") and confirmed both smokes on the Dengeli coupon ("İkisinde de
+  çalıştı"). `client-release.mjs complete` recorded `COMPLETE` for client
+  `d90300d`; Super fill and the latest-odds display were not named in the
+  smoke.
+- APK `btb-mobile-next-d90300d-fill-odds-super-arm64.apk` is the sole local
+  APK (49,910,334 bytes, SHA-256 `2E4567AFFF66210B861ACA0401842CDB3493CAEC3263D5BDCCDBB81DBB62D1FE`,
+  private Drive `1QD3hqt77g1wlSSStEJ-ccF91cvhfdCtK`). The `0f7a9ea` and the
+  never-accepted `cf2cea2` local APKs were removed.
+- Web `20261202T095939Z-d90300d` (54 files verified, Access redirects). BFF
+  `4c1c027` from `C:\dev\btb-runtime\releases\fill-odds-super-d90300d`,
+  RB1 OK, extension 1.1.0 online. TASK-0264 closed. Receipts:
+  `btb-codex/docs/evidence/fill-odds-super-pilot-*-2026-12-02.json`.
+
+## Bilyoner fill follow-up batch (2026-12-02, build notes)
 
 - The cf2cea2 Android smoke failed (receipt
   `bilyoner-inapp-pilot-SMOKE-FAILED-2026-12-02.json`): cookie notice under
