@@ -1,13 +1,40 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-12-01
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / D90300D`
+Son güncelleme: 2026-12-02
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7EA1EE8`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Fill, odds trend and Super fill release (2026-12-02, complete)
+## Super fill current-odd rule release (2026-12-02, complete)
+
+- Owner request: "güncel oran varsa doldurması lazım yoksa doldurmaması
+  lazım", plus "2 tane bilyonerde aç butonu var aşağıdaki silinsin".
+- Root cause: `betslip-super.js` compared the RB1 reading with
+  `availability === "AVAILABLE"`, a value `getRebuildMatch` never returns
+  (`ACTIVE`/`WAITING_DATA`/...), so every Super fill failed with "Bu maçta
+  şu an aktif Super seçimi yok" while match detail showed SEÇİM AKTİF with a
+  current odd. The unit fixture used the same invented value.
+- Fix: zbet-cap `7625423` fills the latest published decision while its
+  result is PENDING, only when Bilyoner's live card has that market open with
+  a valid odd id and price, at that current price (new 409
+  `SUPER_SELECTION_SETTLED`). zbet-mobile `7ea1ee8`: a live pending
+  selection without a current open odd shows "Güncel oran yok; seçim Bilyoner
+  kuponuna doldurulmaz." instead of the buttons; the duplicate bottom
+  "Bilyoner'de aç" on match detail is removed. Extension unchanged.
+- Owner approved commit, push, BFF restart and both deliveries ("Approve
+  both"); smoke "Both passed" (exercised: not stated). Batch
+  `client-7ea1ee8…-902B022AFC16-951C3FB1F326` COMPLETE.
+- APK `btb-mobile-next-7ea1ee8-super-fill-odd-arm64.apk` is the sole local
+  APK (49,910,102 bytes, SHA-256 `902B022AFC16425D8D32050F542F8E570FB2C8E2FA1E2AEA7DF24951EDDFEC71`,
+  private Drive `1SrHbuKKdFNkqv1gJuRLgQqlbmMfSUbpA`); the d90300d local APK
+  was removed. Web `20261202T134045Z-7ea1ee8` (53/53 served, Access
+  redirects). BFF `7625423` from `C:\dev\btb-runtime\releases\super-fill-odd-7625423`
+  (zbet-cap and zbet-mobile side by side, as the publisher requires), RB1 OK.
+  Receipts: `btb-codex/docs/evidence/super-fill-odd-pilot-*-2026-12-02.json`.
+
+## Fill, odds trend and Super fill release (2026-12-02, superseded by 7ea1ee8)
 
 - Owner approved ("Evet, hemen yayınla", then "hepsini tamamla öyle yayına
   geç") and confirmed both smokes on the Dengeli coupon ("İkisinde de
