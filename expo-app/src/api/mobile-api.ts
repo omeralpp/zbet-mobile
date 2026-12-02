@@ -6,8 +6,8 @@ import type { SelectionComparison } from "./selection-comparison-schema";
 import type { SelectionHistory } from "./selection-history-schema";
 import type { SelectionShadow } from "./selection-shadow-schema";
 import type { SelectionDecisions, SelectionRule } from "./selection-decisions-schema";
-import type { DailyCouponMatchState, DailyCouponWindow, DailyCoupons } from "./daily-coupons-schema";
-import type { BetslipFill, BetslipFillTier, BetslipLegs } from "./betslip-fill-schema";
+import type { DailyCouponLatestOdds, DailyCouponMatchState, DailyCouponWindow, DailyCoupons } from "./daily-coupons-schema";
+import type { BetslipFill, BetslipFillTarget, BetslipLegs } from "./betslip-fill-schema";
 import type {
   AnalysisContext,
   Dashboard,
@@ -33,11 +33,13 @@ export interface MobileApi {
   /** Published Daily Coupons days for 1, 7 or 30 Istanbul days ending on `through`. */
   getDailyCouponWindow(through: string, days: 1 | 7 | 30, signal?: AbortSignal): Promise<DailyCouponWindow>;
   getDailyCouponMatchStates(keys: readonly string[], signal?: AbortSignal): Promise<DailyCouponMatchState[]>;
+  /** Today's open legs with their current Bilyoner price (display only). */
+  getDailyCouponLatestOdds(signal?: AbortSignal): Promise<DailyCouponLatestOdds>;
   /** Queues today's open coupon of one tier for the owner's Bilyoner betslip (fill only, never play). */
-  createBetslipFill(tier: BetslipFillTier): Promise<BetslipFill>;
+  createBetslipFill(target: BetslipFillTarget): Promise<BetslipFill>;
   getBetslipFill(id: string, signal?: AbortSignal): Promise<BetslipFill>;
   /** The same open coupon with its Bilyoner odd ids, for the Android in-app fill. */
-  getBetslipLegs(tier: BetslipFillTier, signal?: AbortSignal): Promise<BetslipLegs>;
+  getBetslipLegs(target: BetslipFillTarget, signal?: AbortSignal): Promise<BetslipLegs>;
   getMatchSelectionComparison(key: string, signal?: AbortSignal): Promise<SelectionComparison>;
   getMatchSelectionHistory(key: string, signal?: AbortSignal): Promise<SelectionHistory>;
   getMatchSelectionShadow(key: string, signal?: AbortSignal): Promise<SelectionShadow>;

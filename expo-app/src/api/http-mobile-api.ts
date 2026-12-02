@@ -6,7 +6,7 @@ import { selectionComparisonSchema } from "./selection-comparison-schema";
 import { selectionHistorySchema } from "./selection-history-schema";
 import { selectionShadowSchema } from "./selection-shadow-schema";
 import { selectionDecisionsSchema } from "./selection-decisions-schema";
-import { dailyCouponDateSchema, dailyCouponMatchStatesSchema, dailyCouponWindowSchema, dailyCouponsSchema } from "./daily-coupons-schema";
+import { dailyCouponDateSchema, dailyCouponLatestOddsSchema, dailyCouponMatchStatesSchema, dailyCouponWindowSchema, dailyCouponsSchema } from "./daily-coupons-schema";
 import { betslipFillSchema, betslipFillTierSchema, betslipLegsSchema } from "./betslip-fill-schema";
 import { z, type ZodType } from "zod";
 import {
@@ -183,10 +183,12 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
       }
       return response.matches;
     },
-    async createBetslipFill(tier) {
-      const fill = await request("/v1/btb/betslip-fills", betslipFillSchema,
-        { method: "POST", body: JSON.stringify({ tier: betslipFillTierSchema.parse(tier) }) });
-      if (fill.tier !== tier) throw new MobileApiError("Doldurma isteği doğrulanamadı.", 502, "BETSLIP_FILL_MISMATCH");
+    getDailyCouponLatestOdds: (signal) =>
+      request("/v1/btb/daily-coupons/v2/latest-odds", dailyCouponLatestOddsSchema, {}, signal, 30_000),
+    async createBetslipFill(target) {
+      const body = "tier" in target ? { tier: betslipFillTierSchema.parse(target.tier) } : { matchKey: target.matchKey };
+      const fill = await request("/v1/btb/betslip-fills", betslipFillSchema, { method: "POST", body: JSON.stringify(body) });
+      if (fill.tier !== ("tier" in target ? target.tier : "SUPER")) throw new MobileApiError("Doldurma isteği doğrulanamadı.", 502, "BETSLIP_FILL_MISMATCH");
       return fill;
     },
     async getBetslipFill(id, signal) {
@@ -194,9 +196,11 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
       if (fill.id !== id) throw new MobileApiError("Doldurma isteği doğrulanamadı.", 502, "BETSLIP_FILL_MISMATCH");
       return fill;
     },
-    async getBetslipLegs(tier, signal) {
-      const legs = await request(`/v1/btb/betslip-legs/${encodeURIComponent(betslipFillTierSchema.parse(tier))}`, betslipLegsSchema, {}, signal);
-      if (legs.tier !== tier) throw new MobileApiError("Kupon seçimleri doğrulanamadı.", 502, "BETSLIP_LEGS_MISMATCH");
+    async getBetslipLegs(target, signal) {
+      const path = "tier" in target ? `/v1/btb/betslip-legs/${encodeURIComponent(betslipFillTierSchema.parse(target.tier))}`
+        : `/v1/btb/betslip-legs/super/${encodeURIComponent(target.matchKey)}`;
+      const legs = await request(path, betslipLegsSchema, {}, signal);
+      if (legs.tier !== ("tier" in target ? target.tier : "SUPER")) throw new MobileApiError("Kupon seçimleri doğrulanamadı.", 502, "BETSLIP_LEGS_MISMATCH");
       return legs;
     },
     getMatchSelectionComparison: (key, signal) => request(`/v1/btb/matches/${encodeURIComponent(key)}/selection-comparison`, selectionComparisonSchema, {}, signal),

@@ -25,6 +25,18 @@ export function dailyCouponWindowQuery(through: string, days: 1 | 7 | 30, isCurr
   });
 }
 
+/** Current Bilyoner prices of today's open legs; polled while a coupon is still open. */
+export function dailyCouponLatestOddsQuery(active: boolean) {
+  return queryOptions({
+    queryKey: ["dailyCouponLatestOdds", "daily-coupon-latest-odds.v1"],
+    queryFn: ({ signal }) => mobileApi.getDailyCouponLatestOdds(signal),
+    enabled: active,
+    staleTime: 60_000,
+    refetchInterval: active ? 120_000 : false,
+    retry: false
+  });
+}
+
 export function dailyCouponMatchStatesQuery(keys: readonly string[], active: boolean) {
   return queryOptions({
     queryKey: ["dailyCouponMatchStates", keys],

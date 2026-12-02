@@ -3,7 +3,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
-import { dailyCouponMatchStatesQuery, dailyCouponsQuery } from "@/src/api/queries";
+import { dailyCouponLatestOddsQuery, dailyCouponMatchStatesQuery, dailyCouponsQuery } from "@/src/api/queries";
 import type { DailyCouponTier } from "@/src/api/daily-coupons-schema";
 import { isAtLeast } from "@/src/layout/breakpoints";
 import { useBreakpoint } from "@/src/layout/use-breakpoint";
@@ -11,7 +11,7 @@ import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/th
 import { istanbulDay } from "@/src/utils/rebuild-log";
 import { CouponTicket } from "./CouponTicket";
 import { SegmentedControl } from "./FilterControls";
-import { currentCouponMatchKeys, liveLegStates, sortedTiers, summarizeCoupons, tierNames, type LiveLegState } from "./daily-coupon-view";
+import { currentCouponMatchKeys, latestOddsMap, liveLegStates, sortedTiers, summarizeCoupons, tierNames, type LatestOdds, type LiveLegState } from "./daily-coupon-view";
 import { Action } from "./RebuildEvidencePanel";
 import { SectionHeader } from "./SectionHeader";
 import { SurfaceMaterial } from "./SurfaceMaterial";
@@ -46,6 +46,10 @@ export function DailyCouponsOverview({ active, now }: { active: boolean; now: nu
   const entries = tiers.flatMap((tier) => tier.status === "AVAILABLE" ? [{ day: today, tier }] : []);
   const matchQuery = useQuery(dailyCouponMatchStatesQuery(currentCouponMatchKeys(entries, today), active));
   const live = liveLegStates(matchQuery.isError ? undefined : matchQuery.data);
+  // Latest Bilyoner prices while any of today's coupons is still open (owner 2026-12-02).
+  const anyOpen = entries.some(({ tier }) => tier.settlement === "PENDING" && now < Math.min(...tier.legs.map((leg) => Date.parse(leg.kickoffAt))));
+  const oddsQuery = useQuery(dailyCouponLatestOddsQuery(active && anyOpen));
+  const latestOdds = latestOddsMap(oddsQuery.isError ? undefined : oddsQuery.data);
   const summary = summarizeCoupons(entries);
   const demo = day?.status === "AVAILABLE" && day.publication.mode === "DEMO";
   const caption = day?.status === "AVAILABLE"
@@ -73,17 +77,17 @@ export function DailyCouponsOverview({ active, now }: { active: boolean; now: nu
       {tiers.length ? (
         wide ? (
           <View style={styles.row}>
-            {tiers.map((tier) => <CouponTicket compact day={today} fillable key={tier.tier} live={live} now={now} showMatchProgress tier={tier} />)}
+            {tiers.map((tier) => <CouponTicket compact day={today} fillable key={tier.tier} latestOdds={latestOdds} live={live} now={now} showMatchProgress tier={tier} />)}
           </View>
         ) : (
-          <CouponPager day={today} fillable live={live} now={now} tiers={tiers} />
+          <CouponPager day={today} fillable latestOdds={latestOdds} live={live} now={now} tiers={tiers} />
         )
       ) : null}
     </View>
   );
 }
 
-function CouponPager({ day, tiers, live, now, fillable }: { day: string; tiers: DailyCouponTier[]; live: ReadonlyMap<string, LiveLegState>; now: number; fillable: boolean }) {
+function CouponPager({ day, tiers, live, now, fillable, latestOdds }: { day: string; tiers: DailyCouponTier[]; live: ReadonlyMap<string, LiveLegState>; now: number; fillable: boolean; latestOdds: LatestOdds }) {
   const scroll = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
@@ -119,7 +123,7 @@ function CouponPager({ day, tiers, live, now, fillable }: { day: string; tiers: 
               aria-hidden={active !== index}
               accessibilityElementsHidden={active !== index}
               importantForAccessibility={active !== index ? "no-hide-descendants" : "auto"}>
-              <CouponTicket day={day} fillable={fillable} live={live} now={now} showMatchProgress tier={tier} />
+              <CouponTicket day={day} fillable={fillable} latestOdds={latestOdds} live={live} now={now} showMatchProgress tier={tier} />
             </View>
           ))}
         </ScrollView>

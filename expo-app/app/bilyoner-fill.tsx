@@ -6,7 +6,7 @@ import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View } from "re
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { mobileApi } from "@/src/api";
-import { betslipFillTierSchema, type BetslipFill, type BetslipFillLeg } from "@/src/api/betslip-fill-schema";
+import { betslipFillTierSchema, type BetslipFill, type BetslipFillLeg, type BetslipFillTarget } from "@/src/api/betslip-fill-schema";
 import { MobileApiError } from "@/src/api/mobile-api";
 import { fillSummary, inAppFill, legFillLabel, observedTotalOdds, parseInAppFillMessage, type FillTone } from "@/src/components/betslip-fill-view";
 import { Action } from "@/src/components/RebuildEvidencePanel";
@@ -32,8 +32,11 @@ type Results = Map<string, { status: BetslipFillLeg["status"]; observedOdds: num
  * system browser.
  */
 export default function BilyonerFillScreen() {
-  const params = useLocalSearchParams<{ tier?: string }>();
-  const tier = betslipFillTierSchema.safeParse(params.tier);
+  const params = useLocalSearchParams<{ tier?: string; match?: string }>();
+  // A Daily Coupon tier, or a match whose active Super selection is filled (owner 2026-12-02).
+  const tierParse = betslipFillTierSchema.safeParse(params.tier);
+  const matchKey = typeof params.match === "string" && /^\d{4}-\d{2}-\d{2}:\d+:\d{2}:\d{2}(?::\d{2})?$/.test(params.match) ? params.match : null;
+  const target: BetslipFillTarget | null = tierParse.success ? { tier: tierParse.data } : matchKey ? { matchKey } : null;
   const webView = useRef<WebView>(null);
   // The app draws edge to edge: without the bottom inset Bilyoner's cookie
   // notice sits under Android's navigation bar and cannot be answered.
@@ -44,9 +47,9 @@ export default function BilyonerFillScreen() {
   const [injected, setInjected] = useState(false);
   const results = useRef<Results>(new Map());
   const legs = useQuery({
-    queryKey: ["betslipLegs", "betslip-legs.v1", tier.success ? tier.data : null],
-    queryFn: ({ signal }) => mobileApi.getBetslipLegs(tier.success ? tier.data : "BANKO", signal),
-    enabled: tier.success,
+    queryKey: ["betslipLegs", "betslip-legs.v1", target],
+    queryFn: ({ signal }) => mobileApi.getBetslipLegs(target ?? { tier: "BANKO" }, signal),
+    enabled: target !== null,
     retry: false,
     staleTime: 0
   });
@@ -77,7 +80,7 @@ export default function BilyonerFillScreen() {
   if (Platform.OS === "web") {
     return <Notice text="Bu ekran yalnızca Android uygulamasında açılır. Webde kupon bilgisayardaki Chrome eklentisiyle doldurulur." />;
   }
-  if (!tier.success) return <Notice text="Kupon seviyesi geçersiz." />;
+  if (!target) return <Notice text="Doldurulacak kupon geçersiz." />;
   if (legs.isError) {
     const message = legs.error instanceof MobileApiError || legs.error instanceof Error ? legs.error.message : "Kupon alınamadı.";
     return <Notice text={message} />;

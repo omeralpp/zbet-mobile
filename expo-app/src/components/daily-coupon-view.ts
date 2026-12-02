@@ -1,4 +1,4 @@
-import type { DailyCouponDay, DailyCouponLeg, DailyCouponMatchState, DailyCouponSettlement, DailyCouponTier } from "@/src/api/daily-coupons-schema";
+import type { DailyCouponDay, DailyCouponLatestOdds, DailyCouponLeg, DailyCouponMatchState, DailyCouponSettlement, DailyCouponTier } from "@/src/api/daily-coupons-schema";
 import type { Tone } from "@/src/utils/rebuild-display";
 import { shiftDay } from "@/src/utils/rebuild-log";
 
@@ -45,7 +45,36 @@ export interface CouponEntry {
   tier: AvailableTier;
 }
 
-export type LiveLegState = { status: DailyCouponMatchState["status"]; score: string | null; label: string };
+/** Latest Bilyoner price per `${tier}|${fixtureId}`, only where it is known. */
+export type LatestOdds = ReadonlyMap<string, number>;
+
+export function latestOddsMap(latest: DailyCouponLatestOdds | undefined): Map<string, number> {
+  return new Map((latest?.legs ?? []).flatMap((leg) => leg.state === "OPEN" && leg.latestOdds !== null
+    ? [[`${leg.tier}|${leg.fixtureId}`, leg.latestOdds] as const] : []));
+}
+
+export type OddsTrend = "UP" | "DOWN" | "SAME";
+
+export function oddsTrend(first: number, latest: number | undefined): OddsTrend | null {
+  if (latest === undefined) return null;
+  if (latest - first >= 0.005) return "UP";
+  if (first - latest >= 0.005) return "DOWN";
+  return "SAME";
+}
+
+/** The coupon's total at the latest prices, once every leg has one. */
+export function latestTotalOdds(tier: AvailableTier, latest: LatestOdds | undefined): number | null {
+  if (!latest) return null;
+  let total = 1;
+  for (const leg of tier.legs) {
+    const price = latest.get(`${tier.tier}|${leg.fixtureId}`);
+    if (price === undefined) return null;
+    total *= price;
+  }
+  return Math.round(total * 100) / 100;
+}
+
+export type LiveLegState ={ status: DailyCouponMatchState["status"]; score: string | null; label: string };
 
 export function liveLegStates(matches: readonly DailyCouponMatchState[] | undefined): Map<string, LiveLegState> {
   return new Map(matches?.map(({ matchKey, status, score, elapsed }) => {

@@ -7,6 +7,32 @@ Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
+## Bilyoner fill follow-up batch (2026-12-02, pushed, release next)
+
+- The cf2cea2 Android smoke failed (receipt
+  `bilyoner-inapp-pilot-SMOKE-FAILED-2026-12-02.json`): cookie notice under
+  the navigation bar, one leg not added, no signed-out warning. Fixed in
+  `19eccb3` (bottom inset, settle + single guarded retry, end-of-fill sign-in
+  check).
+- Owner requests 2026-12-02, same batch:
+  - Every open Daily Coupon card offers the fill (Özet, Karar günlüğü,
+    coupon match detail).
+  - A coupon match in play shows the live mark instead of the waiting clock.
+  - Shared Bilyoner button in the theme turquoise (`colors.teal`).
+  - Daily Coupons latest odds: until a coupon's first kickoff each leg shows
+    its published price and, once Bilyoner's price moved, the latest price
+    with an up/down arrow; the total too. BFF
+    `GET /v1/btb/daily-coupons/v2/latest-odds` (`daily-coupon-latest-odds.v1`)
+    reads Bilyoner's pre-match match card through the shared helper, matched
+    by the leg's odd id, cached two minutes per match; display only.
+  - Super fill: match detail shows "Bilyoner'de doldur" beside "Bilyoner'de
+    aç" while the Super selection is playable. BFF
+    `GET /v1/btb/betslip-legs/super/:key` and `POST /btb/betslip-fills
+    {matchKey}` take the current RB1 decision's market and its odd id from
+    Bilyoner's own live match card, parsed by RB1's quote parser (verified on
+    two live matches 2026-12-02: ids equal the live page's). Android fills in
+    the app; web through the extension (v1.1.0 opens the live card).
+
 ## Android in-app Bilyoner fill release (2026-12-01, awaiting both smokes)
 
 - Owner approved commit/push and the coordinated release ("Hepsini yap").

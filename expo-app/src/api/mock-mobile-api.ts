@@ -102,17 +102,30 @@ export const mockMobileApi: MobileApi = {
       !keys.includes(key) || status === "NOT_STARTED" ? [] : [{ matchKey: key, status,
         score: status === "NOT_PLAYED" ? null : { home: homeScore, away: awayScore }, elapsed: status === "LIVE" ? elapsed : null }]);
   },
-  async createBetslipFill(tier) {
+  async getDailyCouponLatestOdds(signal) {
+    await mockDelay(signal);
+    // Preview: each open leg's price drifts a little, one up and one down.
+    const day = mockDailyCoupons(istanbulDay(Date.now()), istanbulDay(Date.now()));
+    const legs = day.status !== "AVAILABLE" ? [] : day.tiers.flatMap((tier) => tier.status !== "AVAILABLE" ? [] : tier.legs.map((leg, index) => ({
+      tier: tier.tier, fixtureId: leg.fixtureId, publishedOdds: leg.odds,
+      latestOdds: Math.max(1.01, Math.round((leg.odds + (index % 3 === 0 ? 0.04 : index % 3 === 1 ? -0.03 : 0)) * 100) / 100),
+      state: "OPEN" as const, observedAt: new Date().toISOString()
+    })));
+    return { contractVersion: "daily-coupon-latest-odds.v1", bettingDate: day.bettingDate, legs };
+  },
+  async createBetslipFill(target) {
     await mockDelay();
-    return mockCreateBetslipFill(mockDailyCoupons(istanbulDay(Date.now()), istanbulDay(Date.now())), tier);
+    if (!("tier" in target)) throw new Error("Önizlemede Super seçimi doldurulamaz.");
+    return mockCreateBetslipFill(mockDailyCoupons(istanbulDay(Date.now()), istanbulDay(Date.now())), target.tier);
   },
   async getBetslipFill(id, signal) {
     await mockDelay(signal);
     return mockGetBetslipFill(id);
   },
-  async getBetslipLegs(tier, signal) {
+  async getBetslipLegs(target, signal) {
     await mockDelay(signal);
-    return mockBetslipLegs(mockDailyCoupons(istanbulDay(Date.now()), istanbulDay(Date.now())), tier);
+    if (!("tier" in target)) throw new Error("Önizlemede Super seçimi doldurulamaz.");
+    return mockBetslipLegs(mockDailyCoupons(istanbulDay(Date.now()), istanbulDay(Date.now())), target.tier);
   },
   async getMatchSelectionHistory(key, signal) {
     signal?.throwIfAborted();

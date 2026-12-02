@@ -2,10 +2,10 @@ import { useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { Action } from "./RebuildEvidencePanel";
 import { mobileApi } from "@/src/api";
-import type { BetslipFillTier } from "@/src/api/betslip-fill-schema";
+import type { BetslipFillTarget } from "@/src/api/betslip-fill-schema";
 import { MobileApiError } from "@/src/api/mobile-api";
 import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { formatRate } from "@/src/utils/format";
@@ -37,11 +37,11 @@ const toneIcons = {
  * the computer's Chrome stays available as the second action. Web keeps the
  * computer fill only.
  */
-export function BetslipFillPanel({ tier }: { tier: BetslipFillTier }) {
+export function BetslipFillPanel({ target, style }: { target: BetslipFillTarget; style?: StyleProp<ViewStyle> }) {
   const router = useRouter();
   const [requestId, setRequestId] = useState<string | null>(null);
   const create = useMutation({
-    mutationFn: () => mobileApi.createBetslipFill(tier),
+    mutationFn: () => mobileApi.createBetslipFill(target),
     onSuccess: (fill) => setRequestId(fill.id)
   });
   const status = useQuery({
@@ -61,7 +61,7 @@ export function BetslipFillPanel({ tier }: { tier: BetslipFillTier }) {
 
   const fillOnComputer = () => { if (!active) create.mutate(); };
   return (
-    <View style={styles.panel}>
+    <View style={[styles.panel, style]}>
       {Platform.OS === "android" ? (
         <>
           {/* Android: Bilyoner opens inside the app and is filled there; the computer stays an option. */}
@@ -69,7 +69,7 @@ export function BetslipFillPanel({ tier }: { tier: BetslipFillTier }) {
             hint="Bilyoner'i uygulamanın içinde açar ve kuponu orada doldurur; oynamaz"
             icon="ticket-confirmation-outline"
             label="Bilyoner'de doldur"
-            onPress={() => router.push({ pathname: "/bilyoner-fill", params: { tier } } as never)}
+            onPress={() => router.push({ pathname: "/bilyoner-fill", params: "tier" in target ? { tier: target.tier } : { match: target.matchKey } } as never)}
             role="button"
           />
           <Action busy={active} onPress={fillOnComputer} title={active ? "Bilgisayarda dolduruluyor…" : "Bilgisayardaki Chrome'a doldur"} />

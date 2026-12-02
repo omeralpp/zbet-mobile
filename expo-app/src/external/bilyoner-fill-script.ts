@@ -199,7 +199,7 @@ const FILL_SCRIPT = String.raw`(function () {
 true;`;
 
 /** `live` opens the match's live card (Super) instead of its pre-match card. */
-export type InAppFillLeg = { bilyonerOddId: string; odds: number; live?: boolean };
+export type InAppFillLeg = { bilyonerOddId: string; odds: number; live?: boolean | undefined };
 
 /** The fill script for these legs; the legs are the only data it carries. */
 export function buildBilyonerFillScript(legs: readonly InAppFillLeg[]): string {

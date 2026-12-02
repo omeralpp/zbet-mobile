@@ -5,7 +5,7 @@ import type { DailyCouponLeg, DailyCouponTier } from "@/src/api/daily-coupons-sc
 import { colors, iconSizes, interaction, radii, semantic, shadows, spacing, typeScale } from "@/src/theme/theme";
 import { formatRate } from "@/src/utils/format";
 import { TonePill, toneColor } from "./DecisionTicket";
-import { couponMatchProgress, legResultLabel, settlementPresentation, tierNames, type LiveLegState } from "./daily-coupon-view";
+import { couponMatchProgress, latestTotalOdds, legResultLabel, oddsTrend, settlementPresentation, tierNames, type LatestOdds, type LiveLegState } from "./daily-coupon-view";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 import { BetslipFillPanel } from "./BetslipFillPanel";
 import { canFillOnBilyoner } from "./betslip-fill-view";
@@ -20,7 +20,27 @@ const legIcon = {
   VOID: { name: "minus-circle-outline", tone: "neutral" }
 } as const;
 
-function LegRow({ leg, live, onOpen, now }: { leg: DailyCouponLeg; live: LiveLegState | undefined; onOpen: (() => void) | undefined; now: number }) {
+/**
+ * Published price, and once Bilyoner's price has moved, the latest one with
+ * an up or down mark (owner 2026-12-02). `onlyLatest` draws the latest price
+ * and mark under a total that is already shown.
+ */
+function OddsChange({ first, latest, onlyLatest = false }: { first: number; latest: number | undefined; onlyLatest?: boolean }) {
+  const trend = oddsTrend(first, latest);
+  if (trend === null || trend === "SAME" || latest === undefined) {
+    return onlyLatest ? null : <Text style={styles.odds}>{formatRate(first)}</Text>;
+  }
+  const color = trend === "UP" ? semantic.positive : semantic.negative;
+  return (
+    <View style={styles.oddsChange}>
+      {onlyLatest ? null : <Text style={styles.oddsFirst}>{formatRate(first)}</Text>}
+      <MaterialCommunityIcons accessible={false} color={color} name={trend === "UP" ? "arrow-up-bold" : "arrow-down-bold"} size={iconSizes.inline} />
+      <Text style={[styles.odds, { color }]}>{formatRate(latest)}</Text>
+    </View>
+  );
+}
+
+function LegRow({ leg, live, onOpen, now, latest }: { leg: DailyCouponLeg; live: LiveLegState | undefined; onOpen: (() => void) | undefined; now: number; latest: number | undefined }) {
   // Owner 2026-12-02: a match in play shows the live mark, not the waiting clock.
   const inPlay = (!leg.result || leg.result === "PENDING") && (live?.status === "LIVE" || live?.status === "HALF_TIME");
   const icon = leg.result && !inPlay ? legIcon[leg.result] : null;
@@ -28,7 +48,7 @@ function LegRow({ leg, live, onOpen, now }: { leg: DailyCouponLeg; live: LiveLeg
   const score = leg.finalScore ? `MS ${leg.finalScore.home}–${leg.finalScore.away}` : live?.score;
   const status = leg.result && leg.result !== "PENDING" ? legResultLabel[leg.result]
     : live?.label ?? (Date.parse(leg.kickoffAt) <= now ? "Skor bekleniyor" : `Başlama ${time.format(new Date(leg.kickoffAt))}`);
-  const label = `${leg.home} – ${leg.away}, ${leg.market} ${leg.selection}, oran ${formatRate(leg.odds)}, ${status}${score ? `, ${score}` : ""}`;
+  const label = `${leg.home} – ${leg.away}, ${leg.market} ${leg.selection}, oran ${formatRate(leg.odds)}${latest !== undefined && oddsTrend(leg.odds, latest) !== "SAME" ? `, güncel oran ${formatRate(latest)}` : ""}, ${status}${score ? `, ${score}` : ""}`;
   // Before kickoff the start time takes the score's place, so the right
   // column always reads "score or start" and the row needs no third line.
   const upcoming = !score && !lost && !live?.label && (!leg.result || leg.result === "PENDING") && Date.parse(leg.kickoffAt) > now;
@@ -47,7 +67,7 @@ function LegRow({ leg, live, onOpen, now }: { leg: DailyCouponLeg; live: LiveLeg
         </View>
         <View style={styles.legLine}>
           <Text numberOfLines={2} style={styles.selection}>{leg.market} · {leg.selection}</Text>
-          <Text style={styles.odds}>{formatRate(leg.odds)}</Text>
+          <OddsChange first={leg.odds} latest={latest} />
         </View>
         {upcoming ? null : <Text style={[styles.meta, lost && styles.lostText]}>{lost ? "Kuponu yatıran maç" : status}</Text>}
       </View>
@@ -68,7 +88,7 @@ function LegRow({ leg, live, onOpen, now }: { leg: DailyCouponLeg; live: LiveLeg
  * each match with its own result and final score, and a tap through to the
  * match detail. A lost coupon names the match that lost it.
  */
-export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, showMatchProgress = false, selectedFixture, origin, fillable = true }: {
+export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, showMatchProgress = false, selectedFixture, origin, fillable = true, latestOdds }: {
   day: string;
   tier: DailyCouponTier;
   live?: ReadonlyMap<string, LiveLegState>;
@@ -80,6 +100,8 @@ export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, s
   origin?: string;
   /** Offer "Bilyoner'de doldur" while today's coupon is still open (every coupon card, owner 2026-12-02). */
   fillable?: boolean;
+  /** Latest Bilyoner price per `tier|fixtureId` while the coupon is still open (owner 2026-12-02). */
+  latestOdds?: LatestOdds;
 }) {
   const router = useRouter();
   const from = usePathname();
@@ -94,6 +116,9 @@ export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, s
     );
   }
   const result = settlementPresentation[tier.settlement];
+  // Latest prices show only while the coupon can still be played.
+  const open = tier.settlement === "PENDING" && day === istanbulDay(now) && now < Math.min(...tier.legs.map((leg) => Date.parse(leg.kickoffAt)));
+  const latestTotal = open ? latestTotalOdds(tier, latestOdds) : null;
   const progress = showMatchProgress ? couponMatchProgress(tier, live, now)
     : tier.settlement === "PENDING"
       ? `${tier.legs.filter((leg) => leg.result === "WON").length}/${tier.legs.length} maç tuttu`
@@ -110,19 +135,20 @@ export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, s
             <Text style={styles.meta}>{progress}</Text>
           </View>
         </View>
-        <View accessibilityLabel={`Toplam oran ${formatRate(tier.totalOdds)}`} accessible style={styles.total}>
+        <View accessibilityLabel={`Toplam oran ${formatRate(tier.totalOdds)}${latestTotal !== null && oddsTrend(tier.totalOdds, latestTotal) !== "SAME" ? `, güncel ${formatRate(latestTotal)}` : ""}`} accessible style={styles.total}>
           <Text style={styles.totalOdds}>{formatRate(tier.totalOdds)}</Text>
+          {latestTotal !== null && oddsTrend(tier.totalOdds, latestTotal) !== "SAME" ? <OddsChange first={tier.totalOdds} latest={latestTotal} onlyLatest /> : null}
           <Text style={styles.meta}>toplam oran</Text>
         </View>
       </View>
       <View style={styles.legs}>
         {tier.legs.map((leg) => (
-          <LegRow key={leg.fixtureId} leg={leg} live={leg.matchKey ? live?.get(leg.matchKey) : undefined} now={now}
+          <LegRow key={leg.fixtureId} latest={open ? latestOdds?.get(`${tier.tier}|${leg.fixtureId}`) : undefined} leg={leg} live={leg.matchKey ? live?.get(leg.matchKey) : undefined} now={now}
             onOpen={selectedFixture === leg.fixtureId ? undefined : () => router.push({ pathname: "/coupon-match/[fixture]",
               params: { fixture: leg.fixtureId, day, tier: tier.tier, from: origin ?? from } } as never)} />
         ))}
       </View>
-      {fillable && canFillOnBilyoner(tier, day, istanbulDay(now), now) ? <BetslipFillPanel tier={tier.tier} /> : null}
+      {fillable && canFillOnBilyoner(tier, day, istanbulDay(now), now) ? <BetslipFillPanel target={{ tier: tier.tier }} /> : null}
     </View>
   );
 }
@@ -153,6 +179,8 @@ const styles = StyleSheet.create({
   kickoff: { ...typeScale.metricCompact, color: colors.textMuted, flexShrink: 0 },
   selection: { ...typeScale.bodyCompact, color: colors.textMuted, flexShrink: 1 },
   odds: { ...typeScale.metricCompact, color: colors.text, flexShrink: 0 },
+  oddsChange: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },
+  oddsFirst: { ...typeScale.meta, color: colors.textMuted },
   meta: { ...typeScale.meta, color: colors.textMuted },
   lostText: { color: semantic.negative, fontWeight: "700" }
 });

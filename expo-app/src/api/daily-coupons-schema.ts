@@ -15,6 +15,25 @@ export const dailyCouponMatchStatesSchema = z.strictObject({
 });
 export type DailyCouponMatchState = z.infer<typeof dailyCouponMatchStatesSchema>["matches"][number];
 
+/**
+ * daily-coupon-latest-odds.v1 (owner 2026-12-02): each open leg's current
+ * Bilyoner price beside its published price, until the coupon's first match
+ * starts. Display only.
+ */
+export const dailyCouponLatestOddsSchema = z.strictObject({
+  contractVersion: z.literal("daily-coupon-latest-odds.v1"),
+  bettingDate: z.iso.date().nullable(),
+  legs: z.array(z.strictObject({
+    tier: z.enum(["BANKO", "DENGELI", "RISKLI"]),
+    fixtureId: z.string().trim().min(1),
+    publishedOdds: z.number().finite().gt(1),
+    latestOdds: z.number().finite().gt(1).nullable(),
+    state: z.enum(["OPEN", "SUSPENDED", "NOT_OFFERED", "UNAVAILABLE"]),
+    observedAt: z.iso.datetime({ offset: true }).nullable()
+  })).max(36)
+});
+export type DailyCouponLatestOdds = z.infer<typeof dailyCouponLatestOddsSchema>;
+
 const timestamp = z.iso.datetime({ offset: true });
 const tier = z.enum(["BANKO", "DENGELI", "RISKLI"]);
 const text = z.string().trim().min(1);

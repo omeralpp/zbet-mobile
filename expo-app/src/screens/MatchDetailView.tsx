@@ -28,6 +28,7 @@ import { pressureSide } from "@/src/components/MatchCard";
 import { PitchMarkings } from "@/src/components/PitchMarkings";
 import { RebuildDecisionModule, RebuildJinxCard, useRebuildClock } from "@/src/components/RebuildEvidencePanel";
 import { BilyonerButton } from "@/src/components/BilyonerButton";
+import { BetslipFillPanel } from "@/src/components/BetslipFillPanel";
 import { BtbIcon, type BtbIconName } from "@/src/components/BtbIcon";
 import { ResultPill, toneColor } from "@/src/components/DecisionTicket";
 import { currentRebuild } from "@/src/utils/rebuild-current";
@@ -926,6 +927,9 @@ export function MatchDetailView({
         {/* While the published selection is still playable, its market is one
             step away (owner decision, NXT-OBS-241), on its own full-width row. */}
         {hero?.playable ? <BilyonerButton hint="Maçın Bilyoner sayfasını açar" onPress={() => { void openBilyoner(); }} style={styles.heroBilyoner} /> : null}
+        {/* Owner 2026-12-02: the active Super selection can also be put on the
+            Bilyoner betslip, beside the plain "Bilyoner'de aç". */}
+        {hero?.playable ? <BetslipFillPanel style={styles.heroBilyoner} target={{ matchKey: key }} /> : null}
         </View>
       </TutorialTarget>
       </View>

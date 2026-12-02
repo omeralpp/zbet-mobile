@@ -2,11 +2,28 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { dailyCouponWindowSchema } from "@/src/api/daily-coupons-schema";
 import { mockDailyCouponWindow } from "@/src/api/mock-daily-coupons";
-import { countByResult, couponEntries, couponMatchProgress, couponsForMatch, currentCouponMatchKeys, filterCoupons, fixtureIdOfMatchKey, liveLegStates, losingLegs, summarizeCoupons } from "./daily-coupon-view";
+import { countByResult, couponEntries, couponMatchProgress, couponsForMatch, currentCouponMatchKeys, filterCoupons, fixtureIdOfMatchKey, latestOddsMap, latestTotalOdds, liveLegStates, losingLegs, oddsTrend, summarizeCoupons } from "./daily-coupon-view";
 
 const today = "2026-11-17";
 const window = dailyCouponWindowSchema.parse(mockDailyCouponWindow(today, 7, today));
 const entries = couponEntries(window.entries);
+
+test("latest odds keep only open prices and give the trend and the latest total", () => {
+  const map = latestOddsMap({ contractVersion: "daily-coupon-latest-odds.v1", bettingDate: today, legs: [
+    { tier: "BANKO", fixtureId: "1", publishedOdds: 1.5, latestOdds: 1.6, state: "OPEN", observedAt: null },
+    { tier: "BANKO", fixtureId: "2", publishedOdds: 2, latestOdds: null, state: "SUSPENDED", observedAt: null }
+  ] });
+  assert.deepEqual([...map], [["BANKO|1", 1.6]]);
+  assert.equal(oddsTrend(1.5, 1.6), "UP");
+  assert.equal(oddsTrend(1.5, 1.42), "DOWN");
+  assert.equal(oddsTrend(1.5, 1.5), "SAME");
+  assert.equal(oddsTrend(1.5, undefined), null);
+  const tier = entries.find((entry) => entry.tier.settlement === "PENDING")?.tier;
+  if (!tier) return;
+  assert.equal(latestTotalOdds(tier, new Map()), null, "a leg without a latest price gives no total");
+  const all = new Map(tier.legs.map((leg) => [`${tier.tier}|${leg.fixtureId}`, 2] as const));
+  assert.equal(latestTotalOdds(tier, all), Math.round(2 ** tier.legs.length * 100) / 100);
+});
 
 test("window coupons list newest day first and tiers in Banko, Dengeli, Riskli order", () => {
   assert.equal(entries.length, 12);
