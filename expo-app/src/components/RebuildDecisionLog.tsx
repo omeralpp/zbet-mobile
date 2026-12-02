@@ -3,8 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
-import { rebuildCohortsReportQuery, rebuildReportWindowQuery } from "@/src/api/queries";
-import { useLastVerifiedReport } from "@/src/api/use-last-verified-report";
+import { rebuildReportWindowQuery } from "@/src/api/queries";
+import { useLastVerifiedReport, useRecentRebuildReport } from "@/src/api/use-last-verified-report";
 import { useReportDays } from "@/src/api/use-report-days";
 import type { RebuildCohortsReport, RebuildLogRecord } from "@/src/api/rebuild-schemas";
 import { isAtLeast } from "@/src/layout/breakpoints";
@@ -29,7 +29,6 @@ import {
   finalScoreText,
   fixtureLine,
   indexLogSearch,
-  istanbulDay,
   logSearchWords,
   logSummary,
   namesUnverified,
@@ -42,6 +41,7 @@ import {
   sharedCohort,
   shiftDay,
   sortLog,
+  verifiedReportPeriod,
   type LogColumn,
   type LogPeriodChoice,
   type LogSort,
@@ -331,11 +331,7 @@ export function RebuildDecisionLog() {
   const [search, setSearch] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const searchInput = useRef<TextInput>(null);
-  const [openedAt] = useState(() => Date.now());
-  const daily = useQuery(rebuildCohortsReportQuery);
-  // The backend's clock decides the Istanbul day (its periods use it); the
-  // shared report refreshes every 30 s, so "Bugün" rolls over at midnight.
-  const today = istanbulDay(daily.data ? Date.parse(daily.data.asOf) : openedAt);
+  const { query: daily, today, ...dailyShown } = useRecentRebuildReport();
   const period = resolvePeriod(choice, today);
   const multiDay = period.days > 1;
   // A single older day reads its own window; a 7/30-day view adds up single
@@ -343,15 +339,18 @@ export function RebuildDecisionLog() {
   const ownWindow = !multiDay && needsWindow(period, today);
   const windowed = useQuery({ ...rebuildReportWindowQuery(1, period.through, period.through === today), enabled: ownWindow });
   // A failed refresh keeps the last verified report on screen (NXT-OBS-246).
-  const lastDaily = useLastVerifiedReport("daily", daily.data);
   const lastWindow = useLastVerifiedReport(`day:${period.through}`, windowed.data);
-  const dailyShown = displayedReport(daily.data, lastDaily, daily.isError);
-  const days = useReportDays(period, today, dailyShown.report, multiDay);
+  const days = useReportDays(period, today, dailyShown, multiDay);
+  const freshRange = days.loaded === days.total && !days.stale ? days.report ?? undefined : undefined;
+  const lastRange = useLastVerifiedReport(`range:${period.days}:${period.through}`, freshRange);
+  const range = displayedReport(freshRange, lastRange, false);
   const query = ownWindow ? windowed : daily;
   const shown = ownWindow ? displayedReport(windowed.data, lastWindow, windowed.isError) : dailyShown;
-  const stale = multiDay ? dailyShown.stale : shown.stale;
-  const isLoading = multiDay ? days.loaded === 0 && days.loading : query.isLoading;
-  const isError = multiDay ? days.loaded === 0 && !days.loading : query.isError && shown.report?.availability !== "AVAILABLE";
+  const full = multiDay ? range.report ?? days.report ?? undefined : shown.report;
+  const available = verifiedReportPeriod(full, period);
+  const stale = multiDay ? range.stale || days.stale : shown.stale;
+  const isLoading = !available && (multiDay ? days.loading : query.isLoading);
+  const isError = !available && (multiDay ? !days.loading : query.isError || shown.stale);
   const refetch = async () => {
     if (multiDay) days.retry();
     await (multiDay ? daily : query).refetch();
@@ -368,10 +367,7 @@ export function RebuildDecisionLog() {
     document.addEventListener("keydown", dismiss);
     return () => document.removeEventListener("keydown", dismiss);
   }, [starMenuOpen]);
-  const full = multiDay ? days.report ?? undefined : shown.report;
   const report = useMemo(() => (full ? combinedReport(full) : null), [full]);
-  const found = full?.periods.find((item) => item.days === period.days && item.through === period.through);
-  const available = !isError && full?.availability === "AVAILABLE" && found ? found : null;
   const labels = useMemo(() => cohortLabels(full), [full]);
   const minStars = starFilterMinRating(starFilter);
   const records = useMemo<RebuildLogRecord[]>(() => (full && available ? periodRecords(full, available) : []), [available, full]);
@@ -398,8 +394,8 @@ export function RebuildDecisionLog() {
   const visible = lists[tab];
   // One cohort for every listed record is named once in the scope line.
   const cohort = sharedCohort(records, labels);
-  const updated = full ? publishedParts(full.asOf).time : null;
-  const partial = multiDay && days.loaded < days.total;
+  const updated = available && full ? publishedParts(full.asOf) : null;
+  const partial = multiDay && !range.stale && days.loaded < days.total;
   const closeMenus = () => {
     setStarMenuOpen(false);
     setPeriodOpen(false);
@@ -539,7 +535,7 @@ export function RebuildDecisionLog() {
       </View>
       <View style={styles.progressRow}>
         <Text style={styles.progressText}>
-          {`Yüklenen gün: ${days.loaded} / ${days.total}`}{days.failed.length ? ` · ${days.failed.length} gün alınamadı` : ""}{days.loading ? " · yükleniyor" : ""}
+          {`${range.stale ? "Son yüklemedeki gün:" : "Yüklenen gün:"} ${days.loaded} / ${days.total}`}{days.failed.length ? ` · ${days.failed.length} gün alınamadı` : ""}{days.loading ? " · yükleniyor" : ""}
         </Text>
         {days.failed.length && !days.loading ? <Action icon="refresh" onPress={days.retry} title="Alınamayan günleri yeniden dene" /> : null}
       </View>
@@ -591,7 +587,8 @@ export function RebuildDecisionLog() {
       ) : null}
     </View>
   );
-  const note = `${stale ? "Yenilenemedi, son doğrulanmış veri gösteriliyor. " : ""}${partial ? `Kısmi toplam: ${days.loaded} / ${days.total} gün. ` : ""}Karar başına 1 varsayımsal birim${updated ? ` · güncellendi ${updated}` : ""}.${searching || pendingOnly ? " Özet, seçili dönem ve yıldız kapsamındaki tüm sonuçları içerir." : ""}`;
+  const updateTime = updated && (stale ? `Son doğrulama ${updated.day} ${updated.time}` : `güncellendi ${updated.time}`);
+  const note = `${stale ? "Yenilenemedi, son doğrulanmış veri gösteriliyor. " : ""}${partial ? `Kısmi toplam: ${days.loaded} / ${days.total} gün. ` : ""}Karar başına 1 varsayımsal birim${updateTime ? ` · ${updateTime}` : ""}.${searching || pendingOnly ? " Özet, seçili dönem ve yıldız kapsamındaki tüm sonuçları içerir." : ""}`;
   // The tiles above already hold the totals; the details card adds only the
   // star and market groups, their impact and the report notes.
   const details = (

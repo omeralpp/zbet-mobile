@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import type { RebuildCohortsReport } from "./rebuild-schemas";
 import { rebuildReportWindowQuery } from "./queries";
 import { composeDays, dailyDay, periodDays } from "@/src/utils/rebuild-days";
-import type { LogPeriod } from "@/src/utils/rebuild-log";
+import { verifiedReportPeriod, type DisplayedReport, type LogPeriod } from "@/src/utils/rebuild-log";
 
 export interface ReportDays {
   /** The loaded days added up over the whole view; null before the first day arrives. */
@@ -12,6 +12,7 @@ export interface ReportDays {
   /** Days whose report could not be read or verified, newest first. */
   failed: string[];
   loading: boolean;
+  stale: boolean;
   retry: () => void;
 }
 
@@ -21,19 +22,22 @@ export interface ReportDays {
  * its own verified window, cached per day (shared with day stepping) and read
  * newest first, a few at a time. The view fills in as the days arrive.
  */
-export function useReportDays(period: LogPeriod, today: string, daily: RebuildCohortsReport | undefined, active: boolean): ReportDays {
+export function useReportDays(period: LogPeriod, today: string, daily: DisplayedReport, active: boolean): ReportDays {
   const days = active ? periodDays(period) : [];
-  const shared = new Map(days.map((day) => [day, dailyDay(daily, day)] as const));
+  const shared = new Map(days.map((day) => [day, dailyDay(daily.report, day)] as const));
   const fetched = days.filter((day) => !shared.get(day));
   const results = useQueries({ queries: fetched.map((day) => rebuildReportWindowQuery(1, day, day === today)) });
   const chunks: { day: string; report: RebuildCohortsReport }[] = [];
   const failed: string[] = [];
+  let stale = false;
   for (const day of days) {
     const own = shared.get(day);
     const result = own ? null : results[fetched.indexOf(day)];
     const report = own ?? result?.data;
-    if (report?.availability === "AVAILABLE") chunks.push({ day, report });
-    else if (result?.isError || report?.availability === "UNAVAILABLE") failed.push(day);
+    if (report && verifiedReportPeriod(report, { days: 1, through: day })) {
+      chunks.push({ day, report });
+      stale ||= own ? daily.stale : result?.isError === true;
+    } else if (result?.isError || report) failed.push(day);
   }
   return {
     report: composeDays(chunks, period),
@@ -41,6 +45,7 @@ export function useReportDays(period: LogPeriod, today: string, daily: RebuildCo
     loaded: chunks.length,
     failed,
     loading: chunks.length + failed.length < days.length,
+    stale,
     retry: () => {
       results.forEach((result, index) => {
         if (failed.includes(fetched[index]!)) void result.refetch();

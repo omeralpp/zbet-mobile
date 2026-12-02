@@ -182,7 +182,7 @@ export function teamInitials(name: string): string {
   return letters.toLocaleUpperCase("tr-TR") || "—";
 }
 
-/** The report a Karar günlüğü view shows, and whether it is older than the latest attempt. */
+/** The displayed report and whether it is older than the latest attempt. */
 export interface DisplayedReport {
   report: RebuildCohortsReport | undefined;
   stale: boolean;
@@ -224,6 +224,18 @@ export interface LogPeriod {
 /** The Istanbul calendar day of an instant, "2026-11-03". */
 export function istanbulDay(now: number): string {
   return rebuildCalendarDay(new Date(now).toISOString());
+}
+
+/** Advance the BFF clock through a failed refresh so "today" still rolls over. */
+export function reportIstanbulDay(now: number, asOf: string | undefined, receivedAt: number): string {
+  const serverTime = asOf === undefined ? NaN : Date.parse(asOf);
+  return istanbulDay(receivedAt > 0 && Number.isFinite(serverTime) ? serverTime + Math.max(0, now - receivedAt) : now);
+}
+
+export function verifiedReportPeriod(report: RebuildCohortsReport | undefined, period: LogPeriod): RebuildPeriod | undefined {
+  return report?.availability === "AVAILABLE"
+    ? report.periods.find((item) => item.days === period.days && item.through === period.through)
+    : undefined;
 }
 
 /** A calendar day moved by whole days ("2026-11-01" − 1 → "2026-10-31"). */

@@ -1,13 +1,13 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { JinxAvatar } from "@/src/mascot/JinxAvatar";
-import { rebuildCohortsReportQuery } from "@/src/api/queries";
+import { useRecentRebuildReport } from "@/src/api/use-last-verified-report";
 import { useJinxPreferences } from "@/src/mascot/JinxPreferencesProvider";
 import { jinxWeekQuip } from "@/src/mascot/jinx-week";
 import { colors, iconSizes, interaction, numericFont, radii, semantic, shadows, spacing, typeScale } from "@/src/theme/theme";
 import { formatUnits, outcomeSegments, unitsTone } from "@/src/utils/rebuild-display";
+import { publishedParts, verifiedReportPeriod } from "@/src/utils/rebuild-log";
 import { ChangeEmphasis } from "./ChangeEmphasis";
 import { toneColor } from "./DecisionTicket";
 import { SurfaceMaterial } from "./SurfaceMaterial";
@@ -21,21 +21,21 @@ const accountingNote = "Öneri başına ilk oranla 1 birim üzerinden hesaplanı
  * beside it. Same report, same neutral words as the bubble and "Günlük yorum"
  * (jinxWeekQuip), with the outcome bar the decision log already uses.
  */
-export function TodayResultCard({ variant = "row" }: { variant?: "row" | "tile" }) {
-  const report = useQuery(rebuildCohortsReportQuery);
+export function TodayResultCard({ now, variant = "row" }: { now: number; variant?: "row" | "tile" }) {
+  const { query, report, stale, today } = useRecentRebuildReport(now);
   const preferences = useJinxPreferences();
   const router = useRouter();
   const { width } = useWindowDimensions();
   // Beside the heading on roomy screens; on narrow phones (360 dp and below)
   // the figure takes its own line so the heading never squeezes.
   const roomy = variant === "tile" || width >= 380;
-  const period = !report.isError && report.data?.availability === "AVAILABLE"
-    ? report.data.periods.find((item) => item.key === "today")
-    : undefined;
+  const period = verifiedReportPeriod(report, { days: 1, through: today });
   const quip = jinxWeekQuip(period);
   const jinx = preferences.ready && !preferences.hidden;
-  const loading = report.isPending && !period;
+  const loading = query.isPending && !period;
   const unavailable = !period && !loading;
+  const verifiedAt = stale && period && report ? publishedParts(report.asOf) : null;
+  const refreshStatus = verifiedAt ? `Yenilenemedi · Son doğrulama ${verifiedAt.day} ${verifiedAt.time}` : null;
   const active = Boolean(period && period.recommendations > 0);
   const tone = period ? unitsTone(period.net) : "neutral";
   const segments = period ? outcomeSegments(period) : [];
@@ -44,13 +44,14 @@ export function TodayResultCard({ variant = "row" }: { variant?: "row" | "tile" 
   const title = loading ? "Bugünün sonucu hazırlanıyor"
     : unavailable ? "Bugünün raporu alınamadı"
     : active ? quip?.title ?? "Bugün"
-    : "Bugün henüz öneri yok";
+    : refreshStatus ? "Son doğrulamada karar yok" : "Bugün henüz öneri yok";
   const message = loading ? null
-    : unavailable ? null
+    : unavailable || refreshStatus ? null
     : active ? null
     : jinx ? "Öneri yayımlandığında sonucunu burada takip ederim." : "Öneri yayımlandığında sonucu burada görünür.";
-  const spoken = active && quip ? `${jinx ? "Jinx: " : ""}${quip.title}. ${quip.body} ${accountingNote}`
-    : `BTB bugün: ${title}.${message ? ` ${message}` : ""}${unavailable ? " Rapor kendiliğinden yeniden denenir." : ""}`;
+  const spoken = (active && quip ? `${jinx ? "Jinx: " : ""}${quip.title}. ${quip.body} ${accountingNote}`
+    : `BTB bugün: ${title}.${message ? ` ${message}` : ""}${unavailable ? " Rapor kendiliğinden yeniden denenir." : ""}`)
+    + (refreshStatus ? ` ${refreshStatus}.` : "");
 
   const figure = active && period ? (
     <>
@@ -105,21 +106,23 @@ export function TodayResultCard({ variant = "row" }: { variant?: "row" | "tile" 
             </View>
           ) : message ? <Text style={styles.message}>{message}</Text> : null}
           {active ? <Text style={styles.message}>{accountingNote}</Text> : null}
+          {refreshStatus ? <Text accessibilityLiveRegion="polite" style={[styles.message, { color: colors.gold }]}>{refreshStatus}</Text> : null}
         </View>
         <MaterialCommunityIcons accessible={false} color={colors.textMuted} name="chevron-right" size={iconSizes.control} />
       </Pressable>
       {/* Outside the card's own button, so two controls are never nested. */}
-      {unavailable ? (
+      {unavailable || refreshStatus ? (
         <Pressable
           accessibilityLabel="Bugünün raporunu yeniden dene"
           accessibilityRole="button"
-          accessibilityState={{ busy: report.isFetching }}
+          accessibilityState={{ busy: query.isFetching }}
+          disabled={query.isFetching}
           hitSlop={6}
-          onPress={() => { void report.refetch(); }}
+          onPress={() => { void query.refetch(); }}
           style={({ pressed }) => [styles.retry, jinx && (roomy ? styles.retryIndented : styles.retryIndentedNarrow), pressed && styles.retryPressed]}
         >
           <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="refresh" size={iconSizes.small} />
-          <Text style={styles.retryText}>{report.isFetching ? "Deneniyor…" : "Tekrar dene"}</Text>
+          <Text style={styles.retryText}>{query.isFetching ? "Deneniyor…" : "Tekrar dene"}</Text>
         </Pressable>
       ) : null}
     </View>

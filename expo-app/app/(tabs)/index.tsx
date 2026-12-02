@@ -192,7 +192,7 @@ export default function DashboardScreen() {
               unit per recommendation, told by Jinx; the full report and its
               caveats live on the Super tab. */}
           <TutorialTarget id="home-super-metric" style={styles.todayTile}>
-            <TodayResultCard variant="tile" />
+            <TodayResultCard now={clock} variant="tile" />
           </TutorialTarget>
         </View>
       ) : (
@@ -201,7 +201,7 @@ export default function DashboardScreen() {
             <MetricStrip>{tiles}</MetricStrip>
           </TutorialTarget>
           <TutorialTarget id="home-super-metric" radius={18}>
-            <TodayResultCard />
+            <TodayResultCard now={clock} />
           </TutorialTarget>
         </View>
       )

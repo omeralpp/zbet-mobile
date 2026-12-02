@@ -13,9 +13,11 @@ import {
   logSummary,
   nextLogSort,
   periodRecords,
+  reportIstanbulDay,
   searchLog,
   sortLog,
   teamInitials,
+  verifiedReportPeriod,
   type RebuildPeriod
 } from "./rebuild-log";
 
@@ -135,6 +137,25 @@ test("with nothing verified yet, the latest answer stands and is not called stal
   const unavailable = { availability: "UNAVAILABLE", asOf: "2026-11-08T12:00:30Z", reason: "SNAPSHOT_ADVANCED" } as RebuildCohortsReport;
   assert.deepEqual(displayedReport(unavailable, null, false), { report: unavailable, stale: false });
   assert.deepEqual(displayedReport(undefined, null, true), { report: undefined, stale: false });
+});
+
+test("a retained report can serve its verified day with zero decisions, but not the next Istanbul day", () => {
+  const receivedAt = Date.parse("2026-12-02T20:59:50Z");
+  const asOf = "2026-12-02T20:59:55Z";
+  const emptyToday: RebuildPeriod = { ...period, key: "today", days: 1, from: "2026-12-02", through: "2026-12-02", recommendations: 0 };
+  const verified = { availability: "AVAILABLE", asOf, periods: [emptyToday] } as RebuildCohortsReport;
+  const unavailable: RebuildCohortsReport = { ...verified, availability: "UNAVAILABLE", asOf: "2026-12-02T21:00:00Z", reason: "SNAPSHOT_ADVANCED", periods: [] };
+  const retained = displayedReport(unavailable, verified, false);
+  const beforeMidnight = reportIstanbulDay(receivedAt + 4000, asOf, receivedAt);
+  const afterMidnight = reportIstanbulDay(receivedAt + 5000, asOf, receivedAt);
+  assert.equal(retained.stale, true);
+  assert.equal(beforeMidnight, "2026-12-02");
+  assert.equal(verifiedReportPeriod(retained.report, { days: 1, through: beforeMidnight })?.recommendations, 0);
+  assert.equal(afterMidnight, "2026-12-03");
+  assert.equal(verifiedReportPeriod(retained.report, { days: 1, through: afterMidnight }), undefined);
+  assert.equal(verifiedReportPeriod(retained.report, { days: 7, through: beforeMidnight }), undefined);
+  assert.equal(verifiedReportPeriod(unavailable, { days: 1, through: afterMidnight }), undefined);
+  assert.equal(reportIstanbulDay(Date.parse("2026-12-02T21:00:00Z"), undefined, 0), "2026-12-03");
 });
 
 test("decimal strings add without floating point drift", () => {
