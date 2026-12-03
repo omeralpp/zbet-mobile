@@ -44,14 +44,17 @@ if ($Architecture -eq 'arm64-v8a') {
   & $nodePath $clientReleaseScript verify-web --web-root (Join-Path $appRoot 'dist-web') | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'Build and verify the web export from the same commit before the final APK.' }
 }
-$stageRoot = "C:\btb-mobile-pilot-$PID"
+# Short on purpose: the stage path appears twice in reanimated's CMake object
+# directories, and C:\btb-mobile-pilot-<5-digit pid> reached 260 characters
+# there on 2026-12-03 (ninja mkdir failed). C:\btbp-<pid> leaves 22 spare.
+$stageRoot = "C:\btbp-$PID"
 $resolvedStageRoot = [IO.Path]::GetFullPath($stageRoot)
 
 if (-not (Test-Path -LiteralPath $pilotFeatureConfigScript -PathType Leaf)) {
   throw "Pilot feature configuration verifier not found: $pilotFeatureConfigScript"
 }
 
-if ($resolvedStageRoot -notmatch '^C:\\btb-mobile-pilot-\d+$') {
+if ($resolvedStageRoot -notmatch '^C:\\btbp-\d+$') {
   throw "Unsafe pilot build staging path: $resolvedStageRoot"
 }
 if (Test-Path -LiteralPath $resolvedStageRoot) {
