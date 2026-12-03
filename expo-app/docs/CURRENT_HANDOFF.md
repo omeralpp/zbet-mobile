@@ -1,43 +1,51 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-03
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7EA1EE8`
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 57266EA`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Mobile cutover batch 2026-12-03 (closed, pushed, unreleased)
+## Jinx AI and coupon detail release (2026-12-03, complete)
 
-- Scope approved by `mobile cutover start` → "Onaylı, başla": NXT-OBS-266,
-  267 and 268 (AI waves 1–2). All three are `READY`; 268(h) became
-  NXT-OBS-270 (`ACTIONABLE`). Closed with `mobile cutover start sonlandı`;
-  the task is back in observation mode.
-- Pushed on owner approval ("Commit + push") to `claude/daily-coupons-flow`:
-  zbet-cap `382a0a8`, zbet-mobile `8a9c49e`, both verified on origin. Not
-  merged to `main`; BFF not restarted; no APK or web publication. The live
-  pair is still `7ea1ee8`. The zbet-cap commit title starts with a UTF-8 BOM
-  (message file written by PS 5.1); left as is, no force push.
-- BFF: `GET /btb/daily-coupons/v2/evidence` (new route; the v2 strict
-  schema is unchanged) and `/btb/jinx/v1/*` in `srv/mobile-bff/jinx-insights.js`,
-  enabled only by `BTB_JINX_INSIGHTS_ENABLED=true` (+ the existing
-  `BTB_JINX_LLM_API_KEY`). They share the existing Gemini cascade unchanged
-  (owner 2026-12-03). `scripts/jinx-eval.cjs`: 37/37.
-- Client: Özet Günün özeti, `/jinx`, `/ai` (Daha Fazla → Jinx yapay zekâ),
-  redesigned coupon match detail, match story (RB1 matches), Toto reading,
-  Ctrl+K sentence search (web; Android uses /jinx).
-- Tooling fix: `scripts/web.mjs` verified whichever `index-*.js` sorted first,
-  which this batch's hashes made the Özet route chunk; it now verifies the
-  entry `index.html` loads.
-- Checks: client `npm run check` (919 + 33 tooling), doctor 20/20, zbet-cap
-  `npm test` 1182/1182, verified edge web export (27 files, secret scan clean),
-  Android Hermes bundle (pilot profile), mock browser smoke in both themes.
-  Not covered: device smoke, live BFF with a real model, the match story card
-  visually (no finished RB1 mock match).
-- Release needs: commit/push approval, BFF restart with
-  `BTB_JINX_INSIGHTS_ENABLED`, then the coordinated APK + web pair.
-
-## Super fill current-odd rule release (2026-12-02, complete)
+- Scope: NXT-OBS-266 (Bilyoner link without a selection), 267 (coupon match
+  detail redesign) and 268 a–g (AI waves 1–2), from `mobile cutover start`
+  ("Onaylı, başla"), closed with `mobile cutover start sonlandı`. Rows
+  archived in `observation_archive/cutover_2026-12-03.md`. Open: NXT-OBS-269
+  (wave 3) and NXT-OBS-270 (268 h, data-quality notices).
+- Owner approved every remaining gate ("ayrı onay bekleyen işlerin hepsini
+  tamamlayalım"), installed the APK ("Installed") and passed both smokes
+  ("Both passed"; exercised: not stated). Batch
+  `client-57266ea…-DA5F66C35421-FB173C0DE8DA` COMPLETE.
+- Source: zbet-mobile `57266ea`, zbet-cap `7f1e708`; both `main` branches
+  fast-forwarded or merged (zbet-cap merge `e5e3eff` keeps the branch tree:
+  main's 55 commits since 07af46b were cherry-picks). The BOM-titled zbet-cap
+  commit was rewritten as `5d832b6` (same tree, force-with-lease).
+- APK `btb-mobile-next-57266ea-jinx-ai-arm64.apk` is the sole local APK
+  (39,199,976 bytes, SHA-256 `DA5F66C35421EA09DB76B34DECAF8D7C8E78F9B6FD193721B01A79234C602EDE`,
+  private Drive `1ei1O_fyqD_3APlHbMS98vaaUMlRDJVvc`); the 0cb454e and the
+  leftover 7ea1ee8 local APKs were removed. Web `20261203T141202Z-57266ea`
+  (77 files served, Access redirects).
+- BFF `7f1e708` from `C:\dev\btb-runtime\releases\jinx-ai-57266ea-bff-7f1e708`;
+  the `BTB Mobile BFF` watchdog task now points there. The publisher refuses a
+  BFF from another release folder, so the task was re-registered
+  (`register-mobile-bff-startup.ps1 -Apply -AuthMode pilot`), the old BFF
+  stopped and the task started before `PUBLISH-WEB`. RB1 OK, scheduler PID
+  unchanged.
+- Jinx: `BTB_JINX_INSIGHTS_ENABLED=true` and `BTB_JINX_INSIGHTS_PATH` (beside
+  the notes) in User env. The cascade adds gemini-3-flash-preview,
+  gemini-2.5-flash-lite and gemma-4-26b-a4b-it, strongest first; the shared
+  daily cap is 500.
+- Tooling fixes in this batch: `scripts/web.mjs` verifies the entry bundle
+  `index.html` loads (not the first `index-*.js`); `build-pilot-apk.ps1`
+  stages in `C:\btbp-<pid>` because `C:\btb-mobile-pilot-<5-digit pid>` made a
+  reanimated CMake path exactly 260 characters.
+- Platform exception: the Ctrl+K palette is web only; Android reaches the same
+  search through Jinx'e sor (Daha Fazla). Not observed by me: the match story
+  card on a finished RB1 match with a real model line.
+- Receipts: `btb-codex/docs/evidence/jinx-ai-pilot-*-2026-12-03.json`.
+## Super fill current-odd rule release (2026-12-02, superseded by 57266ea)
 
 - Owner request: "güncel oran varsa doldurması lazım yoksa doldurmaması
   lazım", plus "2 tane bilyonerde aç butonu var aşağıdaki silinsin".
