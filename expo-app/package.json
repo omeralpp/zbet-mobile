@@ -67,5 +67,12 @@
     "tsx": "^4.23.1",
     "typescript": "~6.0.3",
     "yaml": "^2.9.0"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "ws@^7.0.0": "^7.5.14",
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.10"
+    }
   }
 }

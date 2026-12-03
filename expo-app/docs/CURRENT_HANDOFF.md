@@ -1,11 +1,29 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-03
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 57266EA`
+Mod: `VERIFIED_DIRTY_CHECKPOINT / OWNER_ONLY_DEV / RUNNING 57266EA`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
+
+## Data-quality notices and dependency patches (2026-12-03, verified dirty checkpoint)
+
+- Scope: NXT-OBS-270 (READY) and TASK-0265/0266/0267 (IN_PROGRESS until
+  committed and released). NXT-OBS-269 and the DEFERRED rows stay out.
+- Client: `src/utils/data-quality.ts` (+ tests) and
+  `src/components/DataQualityNotice.tsx`, placed under the hero of
+  `MatchDetailView.tsx` and `CouponMatchDetailView.tsx`. Same component on
+  Android and web; no platform exception. Display only, no model call.
+- Dependencies: `package.json` overrides cross-spawn ^7.1.2, ws@^7 ^7.5.14,
+  @expo/fingerprint > minimatch ^11.0.10; lockfile refreshed.
+  `npm audit --omit=dev` 0 (was 5); the 7 remaining full-audit entries are
+  pre-existing dev-only ESLint chain findings.
+- Checks passed: `npm run check` (927 + 33 tests), doctor 20/20,
+  `expo install --check`, verified web export (edge, 27 files clean), Android
+  bundle export, mock web smoke in dark and light themes.
+- Not done: commit/push, APK build, coordinated APK + web release, each under
+  its own approval. The running pair stays 57266ea.
 
 ## Jinx AI and coupon detail release (2026-12-03, complete)
 

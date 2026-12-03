@@ -67,6 +67,8 @@ import { SelectionLab } from "@/src/components/SelectionLab";
 import { resolveTeamFormState } from "@/src/components/team-form-view";
 import { EvidenceQuality } from "@/src/components/RatingStars";
 import { LiveContextFreshness } from "@/src/components/LiveContextNotice";
+import { DataQualityNotice } from "@/src/components/DataQualityNotice";
+import { matchDataQuality } from "@/src/utils/data-quality";
 import { StandingsModule } from "@/src/components/StandingsModule";
 import { TutorialTarget } from "@/src/tutorial/TutorialTarget";
 import { RatioResultsChart, ratioResultsAvailable } from "@/src/components/RatioResultsChart";
@@ -484,6 +486,13 @@ export function MatchDetailView({
   const analysisSignal = legacyPath ? latestMatchPathSignal(matchPath.data?.matchKey === key ? matchPath.data : undefined) : undefined;
   const analysisText = analysisSignal?.stateNormality != null
     ? `Son ölçüm · normallik %${Math.round(analysisSignal.stateNormality * 100)} · ${analysisSignal.cohortSize} benzer maç` : null;
+  const dataIssues = matchDataQuality({ status: match.status, isRebuild, statistics,
+    statisticsFailed: rebuildStatistics.isError, statisticsLoading: rebuildStatistics.isLoading,
+    selection: hero ? { result: hero.record.result.state, closed: hero.quoteLabel === "Oran kapalı",
+      decided: hero.quoteLabel === "Bahis sonuçlandı", currentQuote: Boolean(hero.currentQuote) } : null,
+    liveContext: liveTimeline ? { availability: liveTimeline.availability, stale: liveTimeline.freshness?.stale,
+      refreshFailed: liveTimeline.freshness?.refreshFailed } : undefined,
+    liveContextFailed: context.isSuccess && liveContext.isError });
   const openBilyoner = () =>
     Linking.openURL(buildBilyonerMatchUrl(match.id)).catch(() =>
       Alert.alert(
@@ -939,6 +948,9 @@ export function MatchDetailView({
       </TutorialTarget>
       </View>
 
+      {/* NXT-OBS-270: one "Veri durumu" notice, from this screen's own data only. */}
+      <DataQualityNotice issues={dataIssues} style={styles.dataQuality} />
+
       <View style={styles.sectionShortcuts} role={Platform.OS === "web" ? "navigation" : undefined} aria-label="Maç bölümleri">
         {showAllShortcuts ? <View style={styles.sectionsHeading}>
           <BtbIcon color={semantic.intelligence} name="sections" size={iconSizes.control} />
@@ -1190,6 +1202,7 @@ const styles = StyleSheet.create({
   evidenceTitle: { color: colors.text, ...typeScale.identity, fontWeight: "700", fontSize: 17, lineHeight: 22 },
   resetText: { color: semantic.intelligence, ...typeScale.bodyCompact, fontWeight: "700" },
   sectionShortcuts: { gap: spacing.sm, marginVertical: spacing.md },
+  dataQuality: { marginTop: spacing.md },
   sectionsHeading: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   sectionsToggle: { minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.sm,
     paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.surface },

@@ -1,4 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { DataQualityNotice } from "@/src/components/DataQualityNotice";
+import { couponLegDataQuality } from "@/src/utils/data-quality";
 import { useQuery } from "@tanstack/react-query";
 import { useIsFocused, useRouter } from "expo-router";
 import { Alert, Linking, StyleSheet, Text, View } from "react-native";
@@ -104,6 +106,11 @@ export function CouponMatchDetailView({ fixture, day, tier: tierId, origin }: { 
   const openBilyoner = () => Linking.openURL(buildBilyonerMatchUrl(eventId)).catch(() =>
     Alert.alert("Bilyoner açılamadı", "Maç sayfası şu anda açılamıyor."));
   const fillable = canFillOnBilyoner(coupon, day, today, now);
+  // NXT-OBS-270: what this leg's own data says is missing or out of date.
+  const dataIssues = couponLegDataQuality({ open: Boolean(open),
+    latestOdds: odds.isError ? undefined : odds.data?.legs.find((item) => item.tier === coupon.tier && item.fixtureId === leg.fixtureId), latestOddsFailed: odds.isError,
+    latestOddsLoading: odds.isPending, awaitingLiveScore: Boolean(leg.matchKey && liveKeys.includes(leg.matchKey) && now >= Date.parse(leg.kickoffAt)),
+    liveStatus: liveMatch?.status, liveFailed: matches.isError, result: leg.result, finalScore: Boolean(leg.finalScore) });
 
   const hero = (
     <View style={styles.hero}>
@@ -237,6 +244,7 @@ export function CouponMatchDetailView({ fixture, day, tier: tierId, origin }: { 
 
   return <Screen edgeSwipeBack onEdgeSwipeBack={back} wide contentStyle={styles.screen}>
     {hero}
+    <DataQualityNotice issues={dataIssues} />
     {wide ? (
       <View style={styles.columns}>
         <View style={styles.mainColumn}>{evidenceCard}{timeline}</View>
