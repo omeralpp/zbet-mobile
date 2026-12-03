@@ -2,11 +2,12 @@ import { adaptationDeviationsSchema } from "./adaptations-schema";
 import { jinxRb1ExplanationSchema } from "./jinx-rb1-schema";
 import { jinxNewsBriefSchema } from "./jinx-news-schema";
 import { jinxDailyLinesSchema, jinxNotesSchema } from "./jinx-notes-schema";
+import { jinxAiStatusSchema, jinxAskSchema, jinxInsightSchema, jinxSearchSchema } from "./jinx-insights-schema";
 import { selectionComparisonSchema } from "./selection-comparison-schema";
 import { selectionHistorySchema } from "./selection-history-schema";
 import { selectionShadowSchema } from "./selection-shadow-schema";
 import { selectionDecisionsSchema } from "./selection-decisions-schema";
-import { dailyCouponDateSchema, dailyCouponLatestOddsSchema, dailyCouponMatchStatesSchema, dailyCouponWindowSchema, dailyCouponsSchema } from "./daily-coupons-schema";
+import { dailyCouponDateSchema, dailyCouponEvidenceSchema, dailyCouponLatestOddsSchema, dailyCouponMatchStatesSchema, dailyCouponWindowSchema, dailyCouponsSchema } from "./daily-coupons-schema";
 import { betslipFillSchema, betslipFillTierSchema, betslipLegsSchema } from "./betslip-fill-schema";
 import { z, type ZodType } from "zod";
 import {
@@ -185,6 +186,14 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
     },
     getDailyCouponLatestOdds: (signal) =>
       request("/v1/btb/daily-coupons/v2/latest-odds", dailyCouponLatestOddsSchema, {}, signal, 30_000),
+    async getDailyCouponEvidence(date, signal) {
+      const evidence = await request(`/v1/btb/daily-coupons/v2/evidence?date=${encodeURIComponent(dailyCouponDateSchema.parse(date))}`,
+        dailyCouponEvidenceSchema, {}, signal);
+      if (evidence.bettingDate !== date) {
+        throw new MobileApiError("İstenen güne ait kupon kanıtı doğrulanamadı.", 502, "DAILY_COUPON_EVIDENCE_DATE_MISMATCH");
+      }
+      return evidence;
+    },
     async createBetslipFill(target) {
       const body = "tier" in target ? { tier: betslipFillTierSchema.parse(target.tier) } : { matchKey: target.matchKey };
       const fill = await request("/v1/btb/betslip-fills", betslipFillSchema, { method: "POST", body: JSON.stringify(body) });
@@ -312,6 +321,18 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
         { headers: { "X-BTB-Jinx-Notes": "btb-jinx-notes.v1" } }, signal),
     getJinxDailyLines: (signal) =>
       request("/v1/btb/jinx/daily-lines", jinxDailyLinesSchema, { headers: { "X-BTB-Jinx-Lines": "btb-jinx-lines.v1" } }, signal),
+    getJinxCouponReading: (date, tier, fixtureId, signal) =>
+      request(`/v1/btb/jinx/v1/coupon-reading?date=${encodeURIComponent(date)}&tier=${tier}&fixture=${encodeURIComponent(fixtureId)}`, jinxInsightSchema, {}, signal, 30_000),
+    getJinxDailyBrief: (signal) => request("/v1/btb/jinx/v1/daily-brief", jinxInsightSchema, {}, signal, 30_000),
+    getJinxMatchStory: (key, signal) =>
+      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/story`, jinxInsightSchema, {}, signal, 30_000),
+    getJinxTotoReading: (gcNo, version, signal) =>
+      request(`/v1/btb/jinx/v1/toto/${gcNo}/${version}`, jinxInsightSchema, {}, signal, 30_000),
+    getJinxSearch: (query, signal) =>
+      request(`/v1/btb/jinx/v1/search?q=${encodeURIComponent(query)}`, jinxSearchSchema, {}, signal, 20_000),
+    askJinx: (question) =>
+      request("/v1/btb/jinx/v1/ask", jinxAskSchema, { method: "POST", body: JSON.stringify({ question }) }, undefined, 45_000),
+    getJinxAiStatus: (signal) => request("/v1/btb/jinx/v1/ai-status", jinxAiStatusSchema, {}, signal),
 
     getMatchSuperLogs: (key, signal) =>
       request(

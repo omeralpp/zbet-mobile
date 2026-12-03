@@ -40,6 +40,14 @@ test("the shared button is the theme turquoise, spans its column like Maç detay
   assert.match(source, /label = "Bilyoner'de aç"/);
 });
 
+test("match detail offers its Bilyoner page with or without a selection, the fill only for a playable one", async () => {
+  // NXT-OBS-266 (owner 2026-12-03): "seçim yoksa bile bilyoner'e git butonu gelsin".
+  const source = await read("../screens/MatchDetailView.tsx");
+  assert.match(source, /\n\s*<BilyonerButton hint="Maçın Bilyoner sayfasını açar"/);
+  assert.doesNotMatch(source, /hero\?\.playable \? <BilyonerButton/);
+  assert.match(source, /hero\?\.playable \? <BetslipFillPanel/);
+});
+
 test("no screen asks for a separate outlined or primary Bilyoner form", async () => {
   for (const path of screens) assert.doesNotMatch(await read(path), /primary=\{/, path);
 });

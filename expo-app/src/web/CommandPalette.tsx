@@ -1,11 +1,12 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import { matchesQuery, rebuildCohortsReportQuery, totoProgramsQuery } from "@/src/api/queries";
+import { jinxSearchQuery, matchesQuery, rebuildCohortsReportQuery, totoProgramsQuery } from "@/src/api/queries";
 import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
-import { buildPaletteItems, searchPalette, type PaletteItem, type PaletteKind } from "./command-palette";
+import { intentTarget } from "@/src/utils/search-intent";
+import { buildPaletteItems, jinxIntentItem, searchPalette, type PaletteItem, type PaletteKind } from "./command-palette";
 import { paletteScrollOffset } from "./palette-visibility";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
@@ -48,7 +49,19 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       }),
     [queryClient]
   );
-  const results = useMemo(() => searchPalette(items, query), [items, query]);
+  // Natural-language search (NXT-OBS-268 d): a sentence of two or more words
+  // is also read by Jinx into the app's filters, offered as the first row.
+  const [sentence, setSentence] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSentence(query.trim().split(/\s+/).length >= 2 ? query.trim() : ""), 450);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const jinx = useQuery(jinxSearchQuery(sentence));
+  const target = useMemo(() => (sentence && !jinx.isError ? intentTarget(jinx.data?.intent) : null), [sentence, jinx.data, jinx.isError]);
+  const results = useMemo(() => {
+    const local = searchPalette(items, query);
+    return target ? [jinxIntentItem(target), ...local] : local;
+  }, [items, query, target]);
   const current = results.length ? Math.max(0, Math.min(selected, results.length - 1)) : -1;
   const optionId = (index: number) => `${listId}-option-${index}`;
   // RN Web supports the full combobox ARIA attributes; the shared native

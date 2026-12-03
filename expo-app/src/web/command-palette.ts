@@ -65,6 +65,14 @@ function item(
   };
 }
 
+/** Jinx's reading of a typed sentence (NXT-OBS-268 d) as the palette's first row. */
+export function jinxIntentItem(target: { href: string; label: string; understood: string[] }): PaletteItem {
+  const [pathname = "/", query = ""] = target.href.split("?");
+  const params = Object.fromEntries(new URLSearchParams(query));
+  return item("jinx:intent", "page", `Jinx: ${target.label}`, `Anlaşılan · ${target.understood.join(" · ")}`,
+    Object.keys(params).length ? { pathname, params } : { pathname }, false, "");
+}
+
 export function buildPaletteItems({
   matches = [],
   recommendations = [],
@@ -84,6 +92,11 @@ export function buildPaletteItems({
       false,
       "sayfa git"
     )
+  );
+  // Jinx's own pages (NXT-OBS-268), reachable from the palette like any page.
+  pages.push(
+    item("page:jinx", "page", "Jinx'e sor", "Sayfa · yapay zekâ asistanı", { pathname: "/jinx" }, false, "jinx sor soru asistan yapay zeka ai"),
+    item("page:ai", "page", "Yapay zekâ nasıl çalışıyor", "Sayfa · modeller ve kurallar", { pathname: "/ai" }, false, "yapay zeka ai model seffaflik kurallar")
   );
   const matchItems = matches.map((match) => {
     const live = match.status === "LIVE" || match.status === "HALF_TIME";

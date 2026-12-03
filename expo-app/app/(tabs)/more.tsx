@@ -545,6 +545,16 @@ export default function MoreScreen() {
             })}
           </SettingsSection>
 
+          {/* Jinx's AI (owner 2026-12-03, NXT-OBS-268): both surfaces reach it here. */}
+          <SettingsSection title="Jinx yapay zekâ">
+            <SettingsRow icon="chat-question-outline" title="Jinx'e sor"
+              detail="Kararları, kuponları, Toto'yu ve canlı maçları sor; cevap uygulamadaki kayıtlardan gelir."
+              onPress={() => router.push("/jinx" as never)} />
+            <SettingsRow icon="shield-check-outline" title="Yapay zekâ nasıl çalışıyor"
+              detail="Kullanılan modeller, günlük bütçe, kurallar ve her özelliğin sayaçları."
+              onPress={() => router.push("/ai" as never)} />
+          </SettingsSection>
+
           <SettingsSection title="Uyarlamalar">
             <SettingsRow icon="tune-variant" title="Sapma bantları"
               detail={isWeb ? "Maç yükleme ve tahmin bantlarının sayaç ve aktiflik ayarları." : "Bant ayarlarını gör. Düzenleme web’de yapılır."}

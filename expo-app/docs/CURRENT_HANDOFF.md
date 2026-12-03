@@ -7,6 +7,33 @@ Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
+## Mobile cutover batch 2026-12-03 (local, verified dirty checkpoint)
+
+- Scope approved by `mobile cutover start` → "Onaylı, başla": NXT-OBS-266,
+  267 and 268 (AI waves 1–2). All three are `READY`; 268(h) became
+  NXT-OBS-270 (`ACTIONABLE`). Nothing committed or pushed; BFF not restarted;
+  no APK or web publication. The live pair is still `7ea1ee8`.
+- Branches: zbet-mobile `claude/daily-coupons-flow` at 0cb454e + dirty tree;
+  zbet-cap `claude/daily-coupons-flow` at f28ac1d + dirty tree.
+- BFF: `GET /btb/daily-coupons/v2/evidence` (new route; the v2 strict
+  schema is unchanged) and `/btb/jinx/v1/*` in `srv/mobile-bff/jinx-insights.js`,
+  enabled only by `BTB_JINX_INSIGHTS_ENABLED=true` (+ the existing
+  `BTB_JINX_LLM_API_KEY`). They share the existing Gemini cascade unchanged
+  (owner 2026-12-03). `scripts/jinx-eval.cjs`: 37/37.
+- Client: Özet Günün özeti, `/jinx`, `/ai` (Daha Fazla → Jinx yapay zekâ),
+  redesigned coupon match detail, match story (RB1 matches), Toto reading,
+  Ctrl+K sentence search (web; Android uses /jinx).
+- Tooling fix: `scripts/web.mjs` verified whichever `index-*.js` sorted first,
+  which this batch's hashes made the Özet route chunk; it now verifies the
+  entry `index.html` loads.
+- Checks: client `npm run check` (919 + 33 tooling), doctor 20/20, zbet-cap
+  `npm test` 1182/1182, verified edge web export (27 files, secret scan clean),
+  Android Hermes bundle (pilot profile), mock browser smoke in both themes.
+  Not covered: device smoke, live BFF with a real model, the match story card
+  visually (no finished RB1 mock match).
+- Release needs: commit/push approval, BFF restart with
+  `BTB_JINX_INSIGHTS_ENABLED`, then the coordinated APK + web pair.
+
 ## Super fill current-odd rule release (2026-12-02, complete)
 
 - Owner request: "güncel oran varsa doldurması lazım yoksa doldurmaması

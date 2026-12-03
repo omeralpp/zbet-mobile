@@ -15,6 +15,7 @@ import {
   type NativeSyntheticEvent
 } from "react-native";
 import { DailyCouponsOverview } from "@/src/components/DailyCouponsOverview";
+import { JinxDailyBrief } from "@/src/components/JinxInsights";
 import { MatchCard } from "@/src/components/MatchCard";
 import { MetricStrip, MetricTile } from "@/src/components/MetricCard";
 import { RefreshToast } from "@/src/components/RefreshToast";
@@ -179,7 +180,8 @@ export default function DashboardScreen() {
   ] : [];
 
   const moduleNodes: Partial<Record<OverviewModuleId, ReactNode>> = {
-    metrics: dashboard ? (
+    // NXT-OBS-268 b: Jinx's Günün özeti sits under the counts it summarises.
+    metrics: dashboard ? (<View style={styles.metricsStack}>{
       wideWeb ? (
         <View style={styles.metricRow}>
           {/* One divided strip, as on the phone: two counts read as one
@@ -204,8 +206,9 @@ export default function DashboardScreen() {
             <TodayResultCard now={clock} />
           </TutorialTarget>
         </View>
-      )
-    ) : null,
+      )}
+      <JinxDailyBrief />
+    </View>) : null,
     // Always present (v40 board), with its own state while nothing is published.
     // Today's coupons with live and final scores; history is in Karar günlüğü.
     dailyCoupons: <DailyCouponsOverview active={focused} now={clock} />,
@@ -379,6 +382,7 @@ const styles = StyleSheet.create({
   content: {
     paddingTop: spacing.md
   },
+  metricsStack: { gap: spacing.md },
   metrics: {
     width: "100%",
     gap: spacing.md

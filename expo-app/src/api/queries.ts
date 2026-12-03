@@ -37,6 +37,21 @@ export function dailyCouponLatestOddsQuery(active: boolean) {
   });
 }
 
+/**
+ * Archive evidence and the coupon model's estimate of one published day.
+ * Frozen at publication, so it is read once; an older BFF without the route
+ * simply leaves the evidence card out (no retries).
+ */
+export function dailyCouponEvidenceQuery(date: string, enabled: boolean) {
+  return queryOptions({
+    queryKey: ["dailyCouponEvidence", "daily-coupon-evidence.v1", date],
+    queryFn: ({ signal }) => mobileApi.getDailyCouponEvidence(date, signal),
+    enabled,
+    staleTime: 30 * 60_000,
+    retry: false
+  });
+}
+
 export function dailyCouponMatchStatesQuery(keys: readonly string[], active: boolean) {
   return queryOptions({
     queryKey: ["dailyCouponMatchStates", keys],
@@ -108,6 +123,28 @@ export function jinxNotesQuery(key: string) {
 /** Mascot lines change only a few times a day. */
 export const jinxDailyLinesQuery = queryOptions({ queryKey: ["jinxDailyLines"], queryFn: ({ signal }) => mobileApi.getJinxDailyLines(signal),
   staleTime: 10 * 60_000, refetchInterval: 15 * 60_000, retry: false });
+/* Jinx insights (NXT-OBS-268). Each is stored server-side; reads are cheap and never retried. */
+export function jinxCouponReadingQuery(date: string, tier: "BANKO" | "DENGELI" | "RISKLI", fixtureId: string) {
+  return queryOptions({ queryKey: ["jinxCouponReading", date, tier, fixtureId], enabled: Boolean(date && fixtureId),
+    queryFn: ({ signal }) => mobileApi.getJinxCouponReading(date, tier, fixtureId, signal), staleTime: 10 * 60_000, retry: false });
+}
+export const jinxDailyBriefQuery = queryOptions({ queryKey: ["jinxDailyBrief"], queryFn: ({ signal }) => mobileApi.getJinxDailyBrief(signal),
+  staleTime: 10 * 60_000, refetchInterval: 20 * 60_000, retry: false });
+export function jinxMatchStoryQuery(key: string, enabled: boolean) {
+  return queryOptions({ queryKey: ["jinxMatchStory", key], enabled: Boolean(key) && enabled,
+    queryFn: ({ signal }) => mobileApi.getJinxMatchStory(key, signal), staleTime: 30 * 60_000, retry: false });
+}
+export function jinxTotoReadingQuery(gcNo: number, version: number) {
+  return queryOptions({ queryKey: ["jinxTotoReading", gcNo, version], enabled: gcNo > 0 && version > 0,
+    queryFn: ({ signal }) => mobileApi.getJinxTotoReading(gcNo, version, signal), staleTime: 15 * 60_000, retry: false });
+}
+export function jinxSearchQuery(query: string) {
+  return queryOptions({ queryKey: ["jinxSearch", query], enabled: query.trim().length >= 3,
+    queryFn: ({ signal }) => mobileApi.getJinxSearch(query.trim(), signal), staleTime: 60 * 60_000, retry: false });
+}
+export const jinxAiStatusQuery = queryOptions({ queryKey: ["jinxAiStatus"], queryFn: ({ signal }) => mobileApi.getJinxAiStatus(signal),
+  staleTime: 30_000, refetchInterval: 60_000, retry: false });
+
 export function rebuildMatchQuery(key: string) {
   return queryOptions({ queryKey: ["rebuildMatch", key], enabled: Boolean(key), queryFn: ({ signal }) => mobileApi.getRebuildMatch(key, signal),
     staleTime: 0, refetchInterval: 10_000, retry: false });

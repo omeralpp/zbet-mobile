@@ -34,6 +34,31 @@ export const dailyCouponLatestOddsSchema = z.strictObject({
 });
 export type DailyCouponLatestOdds = z.infer<typeof dailyCouponLatestOddsSchema>;
 
+/**
+ * daily-coupon-evidence.v1 (owner 2026-12-03, NXT-OBS-267): the archive count
+ * the publisher froze into each leg and the coupon model's estimate, per leg
+ * and per coupon. Display only; a value the BFF cannot validate is null. The
+ * estimate is the coupon model's own figure, never a calibrated probability.
+ */
+const estimate = z.number().gt(0).lt(1).nullable();
+export const dailyCouponEvidenceSchema = z.strictObject({
+  contractVersion: z.literal("daily-coupon-evidence.v1"),
+  bettingDate: z.iso.date(),
+  status: z.enum(["AVAILABLE", "UNAVAILABLE"]),
+  tiers: z.array(z.strictObject({
+    tier: z.enum(["BANKO", "DENGELI", "RISKLI"]),
+    estimatedProbability: estimate,
+    legs: z.array(z.strictObject({
+      fixtureId: z.string().trim().min(1),
+      archiveMatches: z.number().int().positive().nullable(),
+      archiveHits: z.number().int().min(0).nullable(),
+      estimatedProbability: estimate
+    }).refine((leg) => (leg.archiveMatches === null) === (leg.archiveHits === null)
+      && (leg.archiveMatches === null || leg.archiveHits! <= leg.archiveMatches), { message: "Archive hits belong to their match count" })).max(12)
+  })).max(3)
+});
+export type DailyCouponEvidence = z.infer<typeof dailyCouponEvidenceSchema>;
+
 const timestamp = z.iso.datetime({ offset: true });
 const tier = z.enum(["BANKO", "DENGELI", "RISKLI"]);
 const text = z.string().trim().min(1);

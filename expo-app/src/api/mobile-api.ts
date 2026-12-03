@@ -1,12 +1,13 @@
 import type { JinxRb1Explanation } from "./jinx-rb1-schema";
 import type { JinxNewsBrief } from "./jinx-news-schema";
 import type { JinxDailyLines, JinxNotes } from "./jinx-notes-schema";
+import type { JinxAiStatus, JinxAsk, JinxInsight, JinxSearch } from "./jinx-insights-schema";
 import type { AdaptationDeviations, DeviationBandChange } from "./adaptations-schema";
 import type { SelectionComparison } from "./selection-comparison-schema";
 import type { SelectionHistory } from "./selection-history-schema";
 import type { SelectionShadow } from "./selection-shadow-schema";
 import type { SelectionDecisions, SelectionRule } from "./selection-decisions-schema";
-import type { DailyCouponLatestOdds, DailyCouponMatchState, DailyCouponWindow, DailyCoupons } from "./daily-coupons-schema";
+import type { DailyCouponEvidence, DailyCouponLatestOdds, DailyCouponMatchState, DailyCouponWindow, DailyCoupons } from "./daily-coupons-schema";
 import type { BetslipFill, BetslipFillTarget, BetslipLegs } from "./betslip-fill-schema";
 import type {
   AnalysisContext,
@@ -35,6 +36,8 @@ export interface MobileApi {
   getDailyCouponMatchStates(keys: readonly string[], signal?: AbortSignal): Promise<DailyCouponMatchState[]>;
   /** Today's open legs with their current Bilyoner price (display only). */
   getDailyCouponLatestOdds(signal?: AbortSignal): Promise<DailyCouponLatestOdds>;
+  /** Archive evidence and the coupon model's estimate of one published day (display only). */
+  getDailyCouponEvidence(date: string, signal?: AbortSignal): Promise<DailyCouponEvidence>;
   /** Queues today's open coupon of one tier for the owner's Bilyoner betslip (fill only, never play). */
   createBetslipFill(target: BetslipFillTarget): Promise<BetslipFill>;
   getBetslipFill(id: string, signal?: AbortSignal): Promise<BetslipFill>;
@@ -61,6 +64,14 @@ export interface MobileApi {
   getJinxNotes(key: string, signal?: AbortSignal): Promise<JinxNotes>;
   /** Mascot line pool: neutral lines about today, for the mascot bubble. */
   getJinxDailyLines(signal?: AbortSignal): Promise<JinxDailyLines>;
+  /** Jinx insights (NXT-OBS-268): fact-cited readings, display only. */
+  getJinxCouponReading(date: string, tier: "BANKO" | "DENGELI" | "RISKLI", fixtureId: string, signal?: AbortSignal): Promise<JinxInsight>;
+  getJinxDailyBrief(signal?: AbortSignal): Promise<JinxInsight>;
+  getJinxMatchStory(key: string, signal?: AbortSignal): Promise<JinxInsight>;
+  getJinxTotoReading(gcNo: number, version: number, signal?: AbortSignal): Promise<JinxInsight>;
+  getJinxSearch(query: string, signal?: AbortSignal): Promise<JinxSearch>;
+  askJinx(question: string): Promise<JinxAsk>;
+  getJinxAiStatus(signal?: AbortSignal): Promise<JinxAiStatus>;
   getDashboard(signal?: AbortSignal): Promise<Dashboard>;
   getMatches(signal?: AbortSignal): Promise<MatchSummary[]>;
   /** Every loaded fixture, finished ones included, each with `predicted`. */

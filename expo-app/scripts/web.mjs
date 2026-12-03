@@ -12,7 +12,7 @@
  * environment's secret values and fails without printing any of them.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sourceIdentity, stampWeb } from "./client-release.mjs";
@@ -42,9 +42,14 @@ function runExpo(args) {
 /** Verifies an export in place: embedded mode, then the secret scan. */
 function verifyExport({ deleteOnFailure }) {
   const bundleDir = join(outDir, "_expo", "static", "js", "web");
-  const entry = existsSync(bundleDir)
-    ? readdirSync(bundleDir).find((name) => /^index-.*\.js$/.test(name))
+  // The entry is the index bundle index.html loads. Route chunks such as the
+  // Özet tab's (tabs)/index are also named index-<hash>.js, so the first
+  // match by name alone depends on hash order (NXT-OBS-268 batch, 2026-12-03).
+  const htmlPath = join(outDir, "index.html");
+  const loaded = existsSync(htmlPath)
+    ? readFileSync(htmlPath, "utf8").match(/_expo\/static\/js\/web\/(index-[^"'/]+\.js)/)?.[1]
     : undefined;
+  const entry = loaded && existsSync(join(bundleDir, loaded)) ? loaded : undefined;
   if (!entry) {
     console.error("Web export has no entry bundle.");
     process.exit(1);

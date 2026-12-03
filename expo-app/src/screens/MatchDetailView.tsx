@@ -56,6 +56,7 @@ import { backFallbackTarget } from "@/src/navigation/back-fallback";
 import { PressureChart } from "@/src/components/PressureChart";
 import { PressureTotalsChart } from "@/src/components/PressureTotalsChart";
 import { JinxNewsBrief } from "@/src/components/JinxNewsBrief";
+import { JinxMatchStory } from "@/src/components/JinxInsights";
 import { matchActivity } from "@/src/components/match-path-activity";
 import { RebuildStatisticsPanel } from "@/src/components/RebuildStatisticsPanel";
 import { HistoricalScoreDistribution } from "@/src/components/HistoricalScoreDistribution";
@@ -924,9 +925,11 @@ export function MatchDetailView({
             </Pressable>
           </View>
         </View> : null}
-        {/* While the published selection is still playable, its market is one
-            step away (owner decision, NXT-OBS-241), on its own full-width row. */}
-        {hero?.playable ? <BilyonerButton hint="Maçın Bilyoner sayfasını açar" onPress={() => { void openBilyoner(); }} style={styles.heroBilyoner} /> : null}
+        {/* The match's Bilyoner page is one step away on its own full-width
+            row (NXT-OBS-241), also while no selection is published
+            (owner 2026-12-03, NXT-OBS-266). The betslip fill below still
+            needs a playable selection. */}
+        <BilyonerButton hint="Maçın Bilyoner sayfasını açar" onPress={() => { void openBilyoner(); }} style={styles.heroBilyoner} />
         {/* Owner 2026-12-02: the active Super selection can also be put on the
             Bilyoner betslip, beside the plain "Bilyoner'de aç". */}
         {hero?.playable ? <BetslipFillPanel style={styles.heroBilyoner} target={{ matchKey: key }} /> : null}
@@ -962,6 +965,9 @@ export function MatchDetailView({
       {query.data?.rebuild ? <RebuildJinxCard matchKey={key} matchStatus={match.status} possession={possession}
         matchContext={context.data} refreshContext={() => context.refetch()} contextRefreshing={context.isFetching}
         onOpenEvidence={() => jumpToModule("decision")} /> : <JinxNewsBrief key={key} matchKey={key} finished={match.status === "FINISHED"} standalone />}
+
+      {/* NXT-OBS-268 g: after the final whistle, the story of BTB's decisions in this match. */}
+      {query.data?.rebuild ? <JinxMatchStory key={`story:${key}`} matchKey={key} finished={match.status === "FINISHED"} /> : null}
 
       {query.data?.rebuild || runtimeConfig.useMocks ? <SelectionLab key={`${key}:${isFocused}`} match={match} focused={isFocused} wide={wideWeb} /> : null}
 

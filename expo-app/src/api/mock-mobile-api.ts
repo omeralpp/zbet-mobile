@@ -2,6 +2,7 @@ import { adaptationDeviationsSchema, type AdaptationDeviations } from "./adaptat
 import { mockDailyCouponWindow, mockDailyCoupons } from "./mock-daily-coupons";
 import { mockBetslipLegs, mockCreateBetslipFill, mockGetBetslipFill } from "./mock-betslip-fill";
 import { mockJinxDailyLines, mockJinxNewsBrief, mockJinxNotes } from "./mock-jinx-news";
+import { mockJinxAiStatus, mockJinxAsk, mockJinxCouponReading, mockJinxDailyBrief, mockJinxMatchStory, mockJinxSearch, mockJinxTotoReading } from "./mock-jinx-insights";
 import { istanbulDay } from "@/src/utils/rebuild-log";
 import {
   analysisContextSchema,
@@ -112,6 +113,24 @@ export const mockMobileApi: MobileApi = {
       state: "OPEN" as const, observedAt: new Date().toISOString()
     })));
     return { contractVersion: "daily-coupon-latest-odds.v1", bettingDate: day.bettingDate, legs };
+  },
+  async getDailyCouponEvidence(date, signal) {
+    await mockDelay(signal);
+    // Preview only: plausible archive counts per leg, an estimate a little
+    // under the archive share, so every row of the evidence card renders.
+    const day = mockDailyCoupons(date, istanbulDay(Date.now()));
+    if (day.status !== "AVAILABLE") return { contractVersion: "daily-coupon-evidence.v1", bettingDate: date, status: "UNAVAILABLE", tiers: [] };
+    const tiers = day.tiers.flatMap((tier) => tier.status !== "AVAILABLE" ? [] : [{
+      tier: tier.tier,
+      estimatedProbability: Math.round(0.92 / tier.totalOdds * 10_000) / 10_000,
+      legs: tier.legs.map((leg, index) => {
+        const archiveMatches = 120 + index * 37;
+        const archiveHits = Math.round(archiveMatches * Math.min(0.9, 0.97 / leg.odds));
+        return { fixtureId: leg.fixtureId, archiveMatches, archiveHits,
+          estimatedProbability: Math.round(archiveHits / archiveMatches * 0.97 * 10_000) / 10_000 };
+      })
+    }]);
+    return { contractVersion: "daily-coupon-evidence.v1", bettingDate: date, status: "AVAILABLE", tiers };
   },
   async createBetslipFill(target) {
     await mockDelay();
@@ -242,6 +261,34 @@ export const mockMobileApi: MobileApi = {
   async getJinxDailyLines(signal) {
     await mockDelay(signal);
     return mockJinxDailyLines();
+  },
+  async getJinxCouponReading(date, tier, fixtureId, signal) {
+    await mockDelay(signal);
+    return mockJinxCouponReading(date, tier, fixtureId);
+  },
+  async getJinxDailyBrief(signal) {
+    await mockDelay(signal);
+    return mockJinxDailyBrief();
+  },
+  async getJinxMatchStory(key, signal) {
+    await mockDelay(signal);
+    return mockJinxMatchStory(key);
+  },
+  async getJinxTotoReading(gcNo, version, signal) {
+    await mockDelay(signal);
+    return mockJinxTotoReading(gcNo, version);
+  },
+  async getJinxSearch(query, signal) {
+    await mockDelay(signal);
+    return mockJinxSearch(query);
+  },
+  async askJinx(question) {
+    await mockDelay();
+    return mockJinxAsk(question);
+  },
+  async getJinxAiStatus(signal) {
+    await mockDelay(signal);
+    return mockJinxAiStatus();
   },
   async getDashboard(signal) {
     await mockDelay(signal);

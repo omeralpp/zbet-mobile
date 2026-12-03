@@ -23,6 +23,7 @@ import { FilterChip } from "@/src/components/FilterChip";
 import { Action } from "@/src/components/RebuildEvidencePanel";
 import { TotoProgressBar, totoStatusColor, useMinuteNow } from "@/src/components/TotoProgramCard";
 import { TotoCouponList } from "@/src/components/TotoCouponList";
+import { JinxTotoReading } from "@/src/components/JinxInsights";
 import { Screen } from "@/src/components/Screen";
 import { SurfaceMaterial } from "@/src/components/SurfaceMaterial";
 import { EmptyState, ErrorState, LoadingState } from "@/src/components/StateView";
@@ -297,6 +298,8 @@ export default function TotoProgramDetailScreen() {
       </View>
 
       <View style={desktop ? styles.couponColumn : undefined}>
+      {/* NXT-OBS-268 f: Jinx tells the program's coupon shape from its own facts. */}
+      {program.predictions.length ? <JinxTotoReading gcNo={program.gcNo} version={program.version} /> : null}
       <ModuleHeading
         eyebrow="KUPON"
         title={program.predictions.length ? program.status === "RESULTED" ? "Maç sonuçları" : "Tahminler" : "Aktif fikstür"}
