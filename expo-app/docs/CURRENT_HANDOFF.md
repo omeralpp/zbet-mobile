@@ -1,31 +1,38 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-03
-Mod: `VERIFIED_DIRTY_CHECKPOINT / OWNER_ONLY_DEV / RUNNING 57266EA`
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7CEC099`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Data-quality notices and dependency patches (2026-12-03, verified dirty checkpoint)
+## Data-quality notices and dependency release (2026-12-03, complete)
 
-- Scope: NXT-OBS-270 (READY) and TASK-0265/0266/0267 (IN_PROGRESS until
-  committed and released). NXT-OBS-269 and the DEFERRED rows stay out.
+- Scope: NXT-OBS-270 (archived in `observation_archive/cutover_2026-12-03.md`)
+  and TASK-0265/0266/0267 (DONE), from `mobile cutover start` ("Approved,
+  start"). NXT-OBS-269 and the DEFERRED rows stay out.
 - Client: `src/utils/data-quality.ts` (+ tests) and
-  `src/components/DataQualityNotice.tsx`, placed under the hero of
+  `src/components/DataQualityNotice.tsx` under the hero of
   `MatchDetailView.tsx` and `CouponMatchDetailView.tsx`. Same component on
   Android and web; no platform exception. Display only, no model call.
 - Dependencies: `package.json` overrides cross-spawn ^7.1.2, ws@^7 ^7.5.14,
-  @expo/fingerprint > minimatch ^11.0.10; lockfile refreshed.
-  `npm audit --omit=dev` 0 (was 5); the 7 remaining full-audit entries are
-  pre-existing dev-only ESLint chain findings.
-- Checks passed: `npm run check` (927 + 33 tests), doctor 20/20,
-  `expo install --check`, verified web export (edge, 27 files clean), Android
-  bundle export, mock web smoke in dark and light themes.
-- Not done: commit/push, APK build, coordinated APK + web release, each under
-  its own approval. The running pair stays 57266ea.
+  @expo/fingerprint > minimatch ^11.0.10. `npm audit --omit=dev` 0 (was 5);
+  the 7 remaining full-audit entries are pre-existing dev-only ESLint findings.
+- Pair COMPLETE: source `7cec099`, APK
+  `btb-mobile-next-7cec099-data-quality-arm64.apk` SHA-256
+  `81A641A3EB14A0CB1F9200C238B9F336B3B848054C38AD8A37A9585EDE136A21`
+  (Drive `1CC-GVudVMeOzu22sUdMmQb8LT1mQ8TFK`), web release
+  `20261203T161217Z-7cec099` (tree `2F8DFE0C…`), owner "Both passed"
+  (exercised: not stated).
+- Runtime: BFF `7f1e708` unchanged in code, now served from
+  `C:devtb-runtimeeleasesdata-quality-7cec099-bff-7f1e708`; the
+  `BTB Mobile BFF` task points there. The publisher refuses a BFF from
+  another release folder, so each pair gets its own isolated checkout.
+- Local APK retention: the 57266ea APK was removed; only the 7cec099 APK stays.
+- Receipts: `btb-codex/docs/evidence/data-quality-pilot-*-2026-12-03.json`.
 
-## Jinx AI and coupon detail release (2026-12-03, complete)
+## Jinx AI and coupon detail release (2026-12-03, superseded by 7cec099)
 
 - Scope: NXT-OBS-266 (Bilyoner link without a selection), 267 (coupon match
   detail redesign) and 268 a–g (AI waves 1–2), from `mobile cutover start`
