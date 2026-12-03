@@ -1,20 +1,23 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-12-02
+Son güncelleme: 2026-12-03
 Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7EA1EE8`
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Mobile cutover batch 2026-12-03 (local, verified dirty checkpoint)
+## Mobile cutover batch 2026-12-03 (closed, pushed, unreleased)
 
 - Scope approved by `mobile cutover start` → "Onaylı, başla": NXT-OBS-266,
   267 and 268 (AI waves 1–2). All three are `READY`; 268(h) became
-  NXT-OBS-270 (`ACTIONABLE`). Nothing committed or pushed; BFF not restarted;
-  no APK or web publication. The live pair is still `7ea1ee8`.
-- Branches: zbet-mobile `claude/daily-coupons-flow` at 0cb454e + dirty tree;
-  zbet-cap `claude/daily-coupons-flow` at f28ac1d + dirty tree.
+  NXT-OBS-270 (`ACTIONABLE`). Closed with `mobile cutover start sonlandı`;
+  the task is back in observation mode.
+- Pushed on owner approval ("Commit + push") to `claude/daily-coupons-flow`:
+  zbet-cap `382a0a8`, zbet-mobile `8a9c49e`, both verified on origin. Not
+  merged to `main`; BFF not restarted; no APK or web publication. The live
+  pair is still `7ea1ee8`. The zbet-cap commit title starts with a UTF-8 BOM
+  (message file written by PS 5.1); left as is, no force push.
 - BFF: `GET /btb/daily-coupons/v2/evidence` (new route; the v2 strict
   schema is unchanged) and `/btb/jinx/v1/*` in `srv/mobile-bff/jinx-insights.js`,
   enabled only by `BTB_JINX_INSIGHTS_ENABLED=true` (+ the existing
