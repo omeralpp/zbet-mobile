@@ -1,11 +1,87 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-12-03
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7CEC099`
+Son güncelleme: 2026-12-04
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7CEC099` + Jinx batch NXT-OBS-271 pushed, not deployed
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
+
+## Jinx AI review items 1–9 (2026-12-04, pushed, not deployed)
+
+- Scope: NXT-OBS-271. The owner said "ilk 9 maddeyi en iyi şekilde tamamla"
+  about `JINX_AI_CAPABILITY_REVIEW_2026-12-04.md`. On the owner's "Yes,
+  commit and push", both repos were committed and pushed on
+  `claude/daily-coupons-flow`: `zbet-cap` `fb12cb0` (from `7f1e708`), and
+  `zbet-mobile` in the commit that carries this entry (from `0946cf4`).
+  Not merged to main, the BFF is not restarted and no pair is released.
+- BFF (`zbet-cap`):
+  - `gemini-cascade.js`: per-feature model orders. REPHRASE goes lite-first;
+    ANALYST runs the strong models in the background. A TIMEOUT outcome
+    rests a model for 10 minutes, and a model is skipped when its slice no
+    longer fits in the remaining time.
+  - New `jinx-validate.js`: the one shared line check.
+  - New `jinx-ledger.js`: persisted Istanbul-day counts and flags. It stores
+    no text.
+  - `jinx-news.js`: number and name check on news bullets. Only checked
+    briefs feed the PRE note and the dossier.
+  - `jinx-insights.js`: Maç dosyası, Haftanın analizi, Karar incelemesi,
+    Canlı an, Ask v2 tools with one previous turn, and ai-status v2.
+  - `router.js`: the new routes, plus `POST /btb/jinx/v1/flags`.
+  - Retired: the RB1 explainer route, `jinx-outlook.js`,
+    `jinx-rb1-evidence.js`, and their tests and scripts.
+- Compatibility: every BFF addition is opt-in, so the installed 7cec099 pair
+  keeps parsing.
+
+  | Addition | How a client opts in |
+  | --- | --- |
+  | `pending` | `X-BTB-Jinx-Pending: 1` |
+  | Ask v2 | `X-BTB-Jinx-Ask: v2` |
+  | ai-status v2 | `/btb/jinx/v2/ai-status` |
+
+  Insight facts stay `{ id, text }`.
+- New env vars, all optional:
+  - `BTB_JINX_LEDGER_PATH`, which defaults to `jinx-ledger.json` beside
+    `BTB_JINX_NOTES_PATH`;
+  - `BTB_JINX_REPHRASE_MODELS` and `BTB_JINX_ANALYST_MODELS`, comma-separated
+    overrides of the two orders.
+  - The ledger file needs the same restart as any BFF change.
+- Client (`expo-app`). The same components run on Android and web; there is
+  no platform exception.
+  - Schemas and API methods for the four analyst kinds, `pending` polling
+    (8 s, at most 12 reads), Ask v2, ai-status v2 and flags.
+  - New `JinxFlagButton` ("Bu cümle yanlış"). It sends counts only.
+  - Placement:
+    - Maç dosyası on match detail before kickoff;
+    - Canlı an on match detail while live, read every 60 s;
+    - Haftanın analizi on Özet;
+    - Karar incelemesi in the KARAR section of a settled decision;
+    - the 7-day ledger and the quota time-zone note on `/ai`;
+    - the previous turn, "Yeni konu" and fact links that now resolve to
+      real routes (`src/utils/jinx-ask.ts`) on `/jinx`.
+  - Removed: the RB1 explainer client method, schema, tests,
+    `rebuild-jinx.ts`, `verify-jinx-contract.ts` and the OpenAPI path. The
+    deterministic `jinx-outlook.ts` stays.
+- Checks:
+  - BFF: `npm test` 1178/1178; `node scripts/jinx-eval.cjs` 57/57 across 9
+    guardrail groups.
+  - Client: `npm run check` passed (typecheck, lint, 932 tests, 33 tooling,
+    brand).
+  - Contract: 7 BFF responses recorded from the route test parse with the
+    client schemas.
+  - Mock web smoke in both themes covered Özet (weekly memo and flag), Maç
+    dosyası, Canlı an, `/ai` and the Jinx'e sor follow-up.
+  - Karar incelemesi was not seen in the browser: mock mode has no RB1
+    decision. It is covered by typecheck and the BFF route test.
+  - Verified web export (`node scripts/web.mjs export --out <scratch>`):
+    clean, 27 files scanned, edge mode. `dist-web` was not touched.
+  - Doctor (preview): 20/20.
+  - Android JS bundle: run in the preview (mock) profile with the pilot key
+    unset for that process. The User env's pilot key is refused outside the
+    pilot profile, by design. Result: exported, one Hermes bundle (7 MB).
+- Next, each behind its own approval: a BFF restart (when idle, from the refreshed User env, then check both
+  `/health`); a coordinated APK + web pair. After the restart, the ledger
+  answers "is Jinx getting better?" (`/ai`, `jinxLedgerToday` in `/health`).
 
 ## Data-quality notices and dependency release (2026-12-03, complete)
 
@@ -26,7 +102,8 @@ and the dated release reports/receipts.
   `20261203T161217Z-7cec099` (tree `2F8DFE0C…`), owner "Both passed"
   (exercised: not stated).
 - Runtime: BFF `7f1e708` unchanged in code, now served from
-  `C:devtb-runtimeeleasesdata-quality-7cec099-bff-7f1e708`; the
+  `C:devtb-runtime
+eleasesdata-quality-7cec099-bff-7f1e708`; the
   `BTB Mobile BFF` task points there. The publisher refuses a BFF from
   another release folder, so each pair gets its own isolated checkout.
 - Local APK retention: the 57266ea APK was removed; only the 7cec099 APK stays.

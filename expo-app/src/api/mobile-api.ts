@@ -1,7 +1,6 @@
-import type { JinxRb1Explanation } from "./jinx-rb1-schema";
 import type { JinxNewsBrief } from "./jinx-news-schema";
 import type { JinxDailyLines, JinxNotes } from "./jinx-notes-schema";
-import type { JinxAiStatus, JinxAsk, JinxInsight, JinxSearch } from "./jinx-insights-schema";
+import type { JinxAiStatusV2, JinxAsk, JinxAskPrevious, JinxFlag, JinxFlagFeature, JinxInsight, JinxSearch } from "./jinx-insights-schema";
 import type { AdaptationDeviations, DeviationBandChange } from "./adaptations-schema";
 import type { SelectionComparison } from "./selection-comparison-schema";
 import type { SelectionHistory } from "./selection-history-schema";
@@ -57,7 +56,6 @@ export interface MobileApi {
   getRebuildPressureHistory(key: string, signal?: AbortSignal): Promise<RebuildPressureHistory>;
   getRebuildPoolPath(key: string, signal?: AbortSignal): Promise<RebuildPoolPath>;
   getMatchAnalysisContext(key: string, signal?: AbortSignal): Promise<AnalysisContext>;
-  getRebuildJinxExplanation(key: string, decisionId?: string, signal?: AbortSignal): Promise<JinxRb1Explanation>;
   /** Jinx Maç gündemi: grounded, display-only news brief; `refresh` asks for a new one. */
   getJinxNewsBrief(key: string, refresh?: boolean, signal?: AbortSignal): Promise<JinxNewsBrief>;
   /** Jinx notes: stored one-sentence notes for a match moment (display only). */
@@ -69,9 +67,19 @@ export interface MobileApi {
   getJinxDailyBrief(signal?: AbortSignal): Promise<JinxInsight>;
   getJinxMatchStory(key: string, signal?: AbortSignal): Promise<JinxInsight>;
   getJinxTotoReading(gcNo: number, version: number, signal?: AbortSignal): Promise<JinxInsight>;
+  /* Owner 2026-12-04 (Jinx review items 4-8): analyst readings. Each may come
+     back `pending` with its facts while the model writes in the background. */
+  getJinxMatchDossier(key: string, signal?: AbortSignal): Promise<JinxInsight>;
+  getJinxWeeklyMemo(signal?: AbortSignal): Promise<JinxInsight>;
+  getJinxDecisionReview(key: string, decisionId: string, signal?: AbortSignal): Promise<JinxInsight>;
+  getJinxLiveMoment(key: string, signal?: AbortSignal): Promise<JinxInsight>;
   getJinxSearch(query: string, signal?: AbortSignal): Promise<JinxSearch>;
-  askJinx(question: string): Promise<JinxAsk>;
-  getJinxAiStatus(signal?: AbortSignal): Promise<JinxAiStatus>;
+  /** Jinx'e sor v2: wider tools; `previous` (one earlier turn) only resolves references. */
+  askJinx(question: string, previous?: JinxAskPrevious | null): Promise<JinxAsk>;
+  /** ai-status v2: models, features and the persisted 7-day ledger. */
+  getJinxAiStatus(signal?: AbortSignal): Promise<JinxAiStatusV2>;
+  /** "Bu cümle yanlış": counts one flag for a feature; no text leaves the device. */
+  flagJinxLine(feature: JinxFlagFeature, reason: "WRONG" | "UNCLEAR"): Promise<JinxFlag>;
   getDashboard(signal?: AbortSignal): Promise<Dashboard>;
   getMatches(signal?: AbortSignal): Promise<MatchSummary[]>;
   /** Every loaded fixture, finished ones included, each with `predicted`. */

@@ -56,7 +56,7 @@ import { backFallbackTarget } from "@/src/navigation/back-fallback";
 import { PressureChart } from "@/src/components/PressureChart";
 import { PressureTotalsChart } from "@/src/components/PressureTotalsChart";
 import { JinxNewsBrief } from "@/src/components/JinxNewsBrief";
-import { JinxMatchStory } from "@/src/components/JinxInsights";
+import { JinxLiveMoment, JinxMatchDossier, JinxMatchStory } from "@/src/components/JinxInsights";
 import { matchActivity } from "@/src/components/match-path-activity";
 import { RebuildStatisticsPanel } from "@/src/components/RebuildStatisticsPanel";
 import { HistoricalScoreDistribution } from "@/src/components/HistoricalScoreDistribution";
@@ -977,6 +977,10 @@ export function MatchDetailView({
       {query.data?.rebuild ? <RebuildJinxCard matchKey={key} matchStatus={match.status} possession={possession}
         matchContext={context.data} refreshContext={() => context.refetch()} contextRefreshing={context.isFetching}
         onOpenEvidence={() => jumpToModule("decision")} /> : <JinxNewsBrief key={key} matchKey={key} finished={match.status === "FINISHED"} standalone />}
+
+      {/* Owner 2026-12-04 (Jinx review items 4 and 8): Maç dosyası before kickoff, Canlı an while live. */}
+      {match.status === "NOT_STARTED" ? <JinxMatchDossier key={`dossier:${key}`} matchKey={key} notStarted /> : null}
+      {live ? <JinxLiveMoment key={`moment:${key}`} matchKey={key} live /> : null}
 
       {/* NXT-OBS-268 g: after the final whistle, the story of BTB's decisions in this match. */}
       {query.data?.rebuild ? <JinxMatchStory key={`story:${key}`} matchKey={key} finished={match.status === "FINISHED"} /> : null}

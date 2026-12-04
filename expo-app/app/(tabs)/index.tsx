@@ -15,7 +15,7 @@ import {
   type NativeSyntheticEvent
 } from "react-native";
 import { DailyCouponsOverview } from "@/src/components/DailyCouponsOverview";
-import { JinxDailyBrief } from "@/src/components/JinxInsights";
+import { JinxDailyBrief, JinxWeeklyMemo } from "@/src/components/JinxInsights";
 import { MatchCard } from "@/src/components/MatchCard";
 import { MetricStrip, MetricTile } from "@/src/components/MetricCard";
 import { RefreshToast } from "@/src/components/RefreshToast";
@@ -208,6 +208,8 @@ export default function DashboardScreen() {
         </View>
       )}
       <JinxDailyBrief />
+      {/* Owner 2026-12-04 (Jinx review item 5): the last full week against the one before. */}
+      <JinxWeeklyMemo />
     </View>) : null,
     // Always present (v40 board), with its own state while nothing is published.
     // Today's coupons with live and final scores; history is in Karar günlüğü.

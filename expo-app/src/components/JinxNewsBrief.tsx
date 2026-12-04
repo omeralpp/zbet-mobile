@@ -6,6 +6,7 @@ import { mobileApi } from "@/src/api";
 import { jinxNewsQuery } from "@/src/api/queries";
 import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { jinxNewsView } from "@/src/utils/jinx-news-view";
+import { JinxFlagButton } from "./JinxFlagButton";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 
 /**
@@ -75,6 +76,7 @@ export function JinxNewsBrief({ matchKey, finished = false, standalone = false }
       )}
       {refreshFailed ? <Text accessibilityLiveRegion="polite" style={styles.message}>Tarama yenilenemedi. Yeniden deneyebilirsin.</Text> : null}
       {view.kind === "AVAILABLE" ? <Text style={styles.note}>{[view.generated, "Google ve Bing Haberler · Kaynaklar her özetin altında"].filter(Boolean).join(" · ")}</Text> : null}
+      {view.kind === "AVAILABLE" ? <JinxFlagButton feature="NEWS" label="Özette yanlış bir cümle var" /> : null}
     </View>
   );
 }

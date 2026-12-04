@@ -1,8 +1,7 @@
 import { adaptationDeviationsSchema } from "./adaptations-schema";
-import { jinxRb1ExplanationSchema } from "./jinx-rb1-schema";
 import { jinxNewsBriefSchema } from "./jinx-news-schema";
 import { jinxDailyLinesSchema, jinxNotesSchema } from "./jinx-notes-schema";
-import { jinxAiStatusSchema, jinxAskSchema, jinxInsightSchema, jinxSearchSchema } from "./jinx-insights-schema";
+import { jinxAiStatusV2Schema, jinxAskSchema, jinxFlagSchema, jinxInsightSchema, jinxSearchSchema } from "./jinx-insights-schema";
 import { selectionComparisonSchema } from "./selection-comparison-schema";
 import { selectionHistorySchema } from "./selection-history-schema";
 import { selectionShadowSchema } from "./selection-shadow-schema";
@@ -49,6 +48,8 @@ import { settleTotoFromLive } from "@/src/utils/toto-live-settle";
 const requestTimeoutMs = 15_000;
 // Opts Toto reads into SAP coupon close, cost unit, best column and prize tiers.
 const totoDisplayHeaders = { "X-BTB-Toto-Display": "btb-toto-display.v1" };
+// This client reads `pending` (owner 2026-12-04): a reading still being written answers at once with its facts.
+const jinxPending = { headers: { "X-BTB-Jinx-Pending": "1" } };
 const decisionContextHeaders = { "X-BTB-Decision-Context": "decision-context.v3", "X-BTB-Rebuild": "btb-rebuild.v1", "X-BTB-Selection-Display": "btb-selection-display.v2", "X-BTB-Match-Clock":"match-clock.v1" };
 
 export function createHttpMobileApi(baseUrl: string): MobileApi {
@@ -308,11 +309,6 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
         ...(runtimeConfig.teamFormIntelligence === "LIVE" ? ["form"] : []),
         "standings"
       ].join(",") } }, signal),
-    getRebuildJinxExplanation: (key, decisionId, signal) =>
-      request("/v1/btb/matches/" + encodeURIComponent(key) + "/jinx-outlook",
-        jinxRb1ExplanationSchema, { headers: { ...decisionContextHeaders,
-          "X-BTB-Jinx-Version": "jinx-rb1-explainer.v1",
-          ...(decisionId ? { "X-BTB-Jinx-Decision": decisionId } : {}) } }, signal),
     getJinxNewsBrief: (key, refresh, signal) =>
       request("/v1/btb/matches/" + encodeURIComponent(key) + "/news-brief", jinxNewsBriefSchema,
         { headers: { "X-BTB-Jinx-News": "btb-jinx-news.v1", ...(refresh ? { "X-BTB-Jinx-News-Refresh": "1" } : {}) } }, signal, 70_000),
@@ -322,17 +318,27 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
     getJinxDailyLines: (signal) =>
       request("/v1/btb/jinx/daily-lines", jinxDailyLinesSchema, { headers: { "X-BTB-Jinx-Lines": "btb-jinx-lines.v1" } }, signal),
     getJinxCouponReading: (date, tier, fixtureId, signal) =>
-      request(`/v1/btb/jinx/v1/coupon-reading?date=${encodeURIComponent(date)}&tier=${tier}&fixture=${encodeURIComponent(fixtureId)}`, jinxInsightSchema, {}, signal, 30_000),
-    getJinxDailyBrief: (signal) => request("/v1/btb/jinx/v1/daily-brief", jinxInsightSchema, {}, signal, 30_000),
+      request(`/v1/btb/jinx/v1/coupon-reading?date=${encodeURIComponent(date)}&tier=${tier}&fixture=${encodeURIComponent(fixtureId)}`, jinxInsightSchema, jinxPending, signal, 30_000),
+    getJinxDailyBrief: (signal) => request("/v1/btb/jinx/v1/daily-brief", jinxInsightSchema, jinxPending, signal, 30_000),
     getJinxMatchStory: (key, signal) =>
-      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/story`, jinxInsightSchema, {}, signal, 30_000),
+      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/story`, jinxInsightSchema, jinxPending, signal, 30_000),
     getJinxTotoReading: (gcNo, version, signal) =>
-      request(`/v1/btb/jinx/v1/toto/${gcNo}/${version}`, jinxInsightSchema, {}, signal, 30_000),
+      request(`/v1/btb/jinx/v1/toto/${gcNo}/${version}`, jinxInsightSchema, jinxPending, signal, 30_000),
+    getJinxMatchDossier: (key, signal) =>
+      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/dossier`, jinxInsightSchema, jinxPending, signal, 30_000),
+    getJinxWeeklyMemo: (signal) => request("/v1/btb/jinx/v1/weekly", jinxInsightSchema, jinxPending, signal, 30_000),
+    getJinxDecisionReview: (key, decisionId, signal) =>
+      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/decisions/${encodeURIComponent(decisionId)}/review`, jinxInsightSchema, jinxPending, signal, 30_000),
+    getJinxLiveMoment: (key, signal) =>
+      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/moment`, jinxInsightSchema, jinxPending, signal, 30_000),
     getJinxSearch: (query, signal) =>
       request(`/v1/btb/jinx/v1/search?q=${encodeURIComponent(query)}`, jinxSearchSchema, {}, signal, 20_000),
-    askJinx: (question) =>
-      request("/v1/btb/jinx/v1/ask", jinxAskSchema, { method: "POST", body: JSON.stringify({ question }) }, undefined, 45_000),
-    getJinxAiStatus: (signal) => request("/v1/btb/jinx/v1/ai-status", jinxAiStatusSchema, {}, signal),
+    askJinx: (question, previous) =>
+      request("/v1/btb/jinx/v1/ask", jinxAskSchema, { method: "POST", headers: { "X-BTB-Jinx-Ask": "v2" },
+        body: JSON.stringify(previous ? { question, previous } : { question }) }, undefined, 45_000),
+    getJinxAiStatus: (signal) => request("/v1/btb/jinx/v2/ai-status", jinxAiStatusV2Schema, {}, signal),
+    flagJinxLine: (feature, reason) =>
+      request("/v1/btb/jinx/v1/flags", jinxFlagSchema, { method: "POST", body: JSON.stringify({ feature, reason }) }, undefined, 10_000),
 
     getMatchSuperLogs: (key, signal) =>
       request(

@@ -2,7 +2,8 @@ import { adaptationDeviationsSchema, type AdaptationDeviations } from "./adaptat
 import { mockDailyCouponWindow, mockDailyCoupons } from "./mock-daily-coupons";
 import { mockBetslipLegs, mockCreateBetslipFill, mockGetBetslipFill } from "./mock-betslip-fill";
 import { mockJinxDailyLines, mockJinxNewsBrief, mockJinxNotes } from "./mock-jinx-news";
-import { mockJinxAiStatus, mockJinxAsk, mockJinxCouponReading, mockJinxDailyBrief, mockJinxMatchStory, mockJinxSearch, mockJinxTotoReading } from "./mock-jinx-insights";
+import { mockJinxAiStatus, mockJinxAsk, mockJinxCouponReading, mockJinxDailyBrief, mockJinxDecisionReview, mockJinxLiveMoment, mockJinxMatchDossier, mockJinxMatchStory,
+  mockJinxSearch, mockJinxTotoReading, mockJinxWeeklyMemo } from "./mock-jinx-insights";
 import { istanbulDay } from "@/src/utils/rebuild-log";
 import {
   analysisContextSchema,
@@ -244,12 +245,6 @@ export const mockMobileApi: MobileApi = {
       valueEvidence: null });
     return packet;
   },
-  async getRebuildJinxExplanation(key, _decisionId, signal) {
-    await mockDelay(signal);
-    return { contractVersion: "jinx-rb1-explainer.v1", matchKey: key,
-      asOf: new Date().toISOString(), decisionId: null, evidenceKey: null, origin: "DETERMINISTIC",
-      availability: "UNAVAILABLE", reasonCode: "NO_DECISION", facts: [] };
-  },
   async getJinxNewsBrief(key, _refresh, signal) {
     await mockDelay(signal);
     return mockJinxNewsBrief(key);
@@ -278,13 +273,33 @@ export const mockMobileApi: MobileApi = {
     await mockDelay(signal);
     return mockJinxTotoReading(gcNo, version);
   },
+  async getJinxMatchDossier(key, signal) {
+    await mockDelay(signal);
+    return mockJinxMatchDossier(key);
+  },
+  async getJinxWeeklyMemo(signal) {
+    await mockDelay(signal);
+    return mockJinxWeeklyMemo();
+  },
+  async getJinxDecisionReview(key, decisionId, signal) {
+    await mockDelay(signal);
+    return mockJinxDecisionReview(key, decisionId);
+  },
+  async getJinxLiveMoment(key, signal) {
+    await mockDelay(signal);
+    return mockJinxLiveMoment(key);
+  },
   async getJinxSearch(query, signal) {
     await mockDelay(signal);
     return mockJinxSearch(query);
   },
-  async askJinx(question) {
+  async askJinx(question, previous) {
     await mockDelay();
-    return mockJinxAsk(question);
+    return mockJinxAsk(question, previous ?? null);
+  },
+  async flagJinxLine() {
+    await mockDelay();
+    return { contractVersion: "btb-jinx-flag.v1", recorded: true };
   },
   async getJinxAiStatus(signal) {
     await mockDelay(signal);

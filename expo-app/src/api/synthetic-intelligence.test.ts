@@ -71,7 +71,6 @@ function baseApi(): MobileApi {
     throw new Error(`${name} should have been passed through`);
   };
   return {
-    getRebuildJinxExplanation: unexpected("getRebuildJinxExplanation"),
     getDashboard: unexpected("getDashboard"),
     getMatches: unexpected("getMatches"),
     getAllMatches: unexpected("getAllMatches"),

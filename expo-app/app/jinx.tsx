@@ -4,8 +4,9 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { mobileApi } from "@/src/api";
-import type { JinxAsk } from "@/src/api/jinx-insights-schema";
+import type { JinxAsk, JinxAskPrevious } from "@/src/api/jinx-insights-schema";
 import { jinxSearchQuery } from "@/src/api/queries";
+import { JinxFlagButton } from "@/src/components/JinxFlagButton";
 import { Screen } from "@/src/components/Screen";
 import { SurfaceMaterial } from "@/src/components/SurfaceMaterial";
 import { describeUiError } from "@/src/components/ui-error";
@@ -14,6 +15,7 @@ import { useBreakpoint } from "@/src/layout/use-breakpoint";
 import { JinxAvatar } from "@/src/mascot/JinxAvatar";
 import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { intentTarget } from "@/src/utils/search-intent";
+import { factHref, previousTurn } from "@/src/utils/jinx-ask";
 
 /**
  * Jinx'e sor (NXT-OBS-268 a, d). One question goes two ways at once: the BFF
@@ -22,12 +24,18 @@ import { intentTarget } from "@/src/utils/search-intent";
  * is read into the app's filters so the matching screen can be opened. Both
  * surfaces reach this screen; on the web the Ctrl+K palette offers the search
  * half as well.
+ *
+ * v2 (owner 2026-12-04, Jinx review item 7): team form, standings, a team's
+ * decisions, 7/30-day reports and Toto history; a follow-up question carries
+ * the previous turn so "o maç" or "bu takım" resolve. "Yeni konu" drops it.
  */
 const examples = [
   "Bugün kaç Super kararı tuttu?",
   "Günün kuponları nasıl gidiyor?",
   "Şu an canlı kaç maç var?",
-  "Son 30 günde Banko kupon karnesi"
+  "Son 30 günde Banko kupon karnesi",
+  "Son 7 günde kararlar nasıldı?",
+  "Toto'da son programlar kaç maç tuttu?"
 ];
 
 const refusedText = "Bu soruya cevap vermiyorum: bahis tavsiyesi ya da tahmin isteyen soruları yanıtlamıyorum. Uygulamadaki kayıtlar hakkında sorabilirsin.";
@@ -37,16 +45,26 @@ export default function JinxAskScreen() {
   const wide = isAtLeast(useBreakpoint(), "wide");
   const [draft, setDraft] = useState("");
   const [asked, setAsked] = useState("");
-  const ask = useMutation({ mutationFn: (question: string) => mobileApi.askJinx(question) });
+  const [previous, setPrevious] = useState<JinxAskPrevious | null>(null);
+  const ask = useMutation({ mutationFn: ({ question, previous: turn }: { question: string; previous: JinxAskPrevious | null }) => mobileApi.askJinx(question, turn) });
   const search = useQuery(jinxSearchQuery(asked));
   const target = asked && !search.isError ? intentTarget(search.data?.intent) : null;
 
   const submit = (text = draft) => {
     const question = text.trim();
     if (question.length < 3 || ask.isPending) return;
+    // The answered turn on screen becomes the follow-up's context.
+    const turn = previousTurn(asked, ask.data) ?? null;
+    setPrevious(turn);
     setDraft(question);
     setAsked(question);
-    ask.mutate(question);
+    ask.mutate({ question, previous: turn });
+  };
+  const newTopic = () => {
+    setPrevious(null);
+    setAsked("");
+    setDraft("");
+    ask.reset();
   };
 
   return (
@@ -88,6 +106,14 @@ export default function JinxAskScreen() {
           ) : null}
         </View>
 
+        {previous ? (
+          <View style={styles.context}>
+            <Text numberOfLines={2} style={styles.caption}>Önceki soru bağlam olarak kullanıldı · {previous.question}</Text>
+            <Pressable accessibilityRole="button" onPress={newTopic} style={({ hovered, pressed }) => [styles.chip, (hovered || pressed) && styles.pressed]}>
+              <Text style={styles.chipText}>Yeni konu</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {ask.isPending ? <Text role="status" accessibilityLiveRegion="polite" style={styles.caption}>Jinx kayıtlara bakıyor…</Text> : null}
         {ask.isError ? <Text role="alert" style={styles.error}>{describeUiError(ask.error).message}</Text> : null}
         {ask.data ? <Answer answer={ask.data} onOpen={(href) => router.push(href as never)} /> : null}
@@ -139,8 +165,8 @@ function Answer({ answer, onOpen }: { answer: JinxAsk; onOpen: (href: string) =>
           {facts.map((fact) => (
             <View key={fact.id} style={styles.factRow}>
               <Text style={styles.fact}>{fact.text}</Text>
-              {fact.screen ? (
-                <Pressable accessibilityRole="link" accessibilityLabel={`${fact.text} ekranını aç`} onPress={() => onOpen(fact.screen as string)}
+              {fact.screen && factHref(fact.screen) ? (
+                <Pressable accessibilityRole="link" accessibilityLabel={`${fact.text} ekranını aç`} onPress={() => onOpen(factHref(fact.screen as string) as string)}
                   style={({ hovered, pressed }) => [styles.factLink, (hovered || pressed) && styles.pressed]}>
                   <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="open-in-app" size={iconSizes.inline} />
                 </Pressable>
@@ -149,6 +175,7 @@ function Answer({ answer, onOpen }: { answer: JinxAsk; onOpen: (href: string) =>
           ))}
         </View>
       ) : null}
+      {answer.source === "MODEL" ? <JinxFlagButton feature="ASK" label="Cevapta yanlış bir cümle var" /> : null}
     </View>
   );
 }
@@ -192,6 +219,7 @@ const styles = StyleSheet.create({
   notice: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface },
   noticeText: { flex: 1, ...typeScale.bodyCompact, color: colors.text },
   intent: { gap: spacing.xs },
+  context: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" },
   sectionTitle: { ...typeScale.moduleTitle, color: colors.text },
   open: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.md,
     borderRadius: radii.round, borderWidth: 1, borderColor: semantic.intelligence },

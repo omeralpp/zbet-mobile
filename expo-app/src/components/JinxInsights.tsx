@@ -3,7 +3,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 import { iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
-import { jinxCouponReadingQuery, jinxDailyBriefQuery, jinxMatchStoryQuery, jinxTotoReadingQuery } from "@/src/api/queries";
+import { jinxCouponReadingQuery, jinxDailyBriefQuery, jinxDecisionReviewQuery, jinxLiveMomentQuery, jinxMatchDossierQuery, jinxMatchStoryQuery,
+  jinxTotoReadingQuery, jinxWeeklyMemoQuery } from "@/src/api/queries";
 import { JinxInsightCard } from "./JinxInsightCard";
 
 /*
@@ -41,6 +42,33 @@ export function JinxMatchStory({ matchKey, finished }: { matchKey: string; finis
 export function JinxTotoReading({ gcNo, version }: { gcNo: number; version: number }) {
   const query = useQuery(jinxTotoReadingQuery(gcNo, version));
   return <JinxInsightCard insight={query.isError ? undefined : query.data} title="Jinx programı anlatıyor" />;
+}
+
+/* Owner 2026-12-04 (Jinx review items 4-8): analyst readings. Each shows its
+   facts at once while the model writes in the background (`pending`). */
+
+/** Maç dosyası: form, table and the checked news brief, before kickoff. */
+export function JinxMatchDossier({ matchKey, notStarted }: { matchKey: string; notStarted: boolean }) {
+  const query = useQuery(jinxMatchDossierQuery(matchKey, notStarted));
+  return <JinxInsightCard insight={query.isError ? undefined : query.data} title="Maç dosyası" />;
+}
+
+/** Haftanın analizi: the last full week against the one before it. */
+export function JinxWeeklyMemo({ style }: { style?: StyleProp<ViewStyle> }) {
+  const query = useQuery(jinxWeeklyMemoQuery);
+  return <JinxInsightCard insight={query.isError ? undefined : query.data} style={style} title="Haftanın analizi" />;
+}
+
+/** Karar incelemesi: what happened after one settled decision; it never grades the decision. */
+export function JinxDecisionReview({ matchKey, decisionId, settled }: { matchKey: string; decisionId: string; settled: boolean }) {
+  const query = useQuery(jinxDecisionReviewQuery(matchKey, decisionId, settled));
+  return <JinxInsightCard insight={query.isError ? undefined : query.data} standalone={false} title="Karar incelemesi" />;
+}
+
+/** Canlı an: the latest goal or red card of a live match, in one or two calm sentences. */
+export function JinxLiveMoment({ matchKey, live }: { matchKey: string; live: boolean }) {
+  const query = useQuery(jinxLiveMomentQuery(matchKey, live));
+  return <JinxInsightCard insight={query.isError || !live ? undefined : query.data} title="Canlı an" />;
 }
 
 const styles = StyleSheet.create({

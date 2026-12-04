@@ -38,6 +38,7 @@ import { decisionMatchState } from "@/src/utils/decision-match-state";
 import { formatDecimal, formatQuote, formatScore, formatSupport, formatUnits, resultPresentation, unitsTone } from "@/src/utils/rebuild-display";
 import { publishedParts } from "@/src/utils/rebuild-log";
 import { publishedExplanation } from "@/src/utils/rebuild-presentation";
+import { JinxDecisionReview } from "@/src/components/JinxInsights";
 
 const capLabel: Record<string, string> = { sample: "Havuz", direction: "Yön", timing: "Ölçüm zamanı", xg: "xG kapsamı", time_goals: "Dakika / gereken gol" };
 const sectionTitles: Record<SuperDetailModuleId, string> = {
@@ -253,6 +254,9 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
           <MaterialCommunityIcons color={semantic.intelligence} name="star-four-points-outline" size={iconSizes.small} />
           <Text style={styles.statementText}>{statement}</Text>
         </View>
+        {/* Owner 2026-12-04 (Jinx review item 6): what happened after a settled decision; it never grades it. */}
+        {matchKey && record.result.state !== "PENDING"
+          ? <JinxDecisionReview key={`review:${record.decisionId}`} matchKey={matchKey} decisionId={record.decisionId} settled /> : null}
       </Section>
     ),
     decisionField: (

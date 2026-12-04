@@ -4,12 +4,15 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import type { JinxInsight } from "@/src/api/jinx-insights-schema";
 import { JinxAvatar } from "@/src/mascot/JinxAvatar";
 import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
+import { JinxFlagButton } from "./JinxFlagButton";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 
 /**
  * One Jinx insight (NXT-OBS-268): Jinx's sentences, each resting on numbered
  * server facts the reader can open, and an honest source line: the model that
  * wrote them, or "olgu modu" when the facts are shown as they are.
+ * Owner 2026-12-04: a `pending` reading says Jinx is still writing (the query
+ * asks again), and an opened model reading can be flagged as wrong.
  */
 export function JinxInsightCard({ insight, title, standalone = true, style, footer }: {
   insight: JinxInsight | undefined;
@@ -29,7 +32,8 @@ export function JinxInsightCard({ insight, title, standalone = true, style, foot
         <JinxAvatar size={36} />
         <View style={styles.headCopy}>
           <Text accessibilityRole="header" aria-level={3} style={styles.title}>{title}</Text>
-          <Text style={styles.source}>{insight.source === "MODEL" ? `Yapay zekâ · ${insight.model ?? "model"}` : "Olgu modu · model kullanılmadı"}</Text>
+          <Text style={styles.source}>{insight.source === "MODEL" ? `Yapay zekâ · ${insight.model ?? "model"}`
+            : insight.pending ? "Olgular · Jinx yorumunu yazıyor…" : "Olgu modu · model kullanılmadı"}</Text>
         </View>
       </View>
       <View style={styles.lines}>
@@ -51,6 +55,7 @@ export function JinxInsightCard({ insight, title, standalone = true, style, foot
       {open ? (
         <View style={styles.facts}>
           {facts.map((fact) => <Text key={fact.id} style={styles.fact}>{fact.text}</Text>)}
+          <JinxFlagButton feature={insight.kind} label="Yanlış bir cümle var" />
         </View>
       ) : null}
       {footer}
