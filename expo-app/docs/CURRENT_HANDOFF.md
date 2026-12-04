@@ -1,20 +1,50 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-04
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7CEC099` + Jinx batch NXT-OBS-271 pushed, not deployed
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7CEC099` + BFF fb12cb0 live (NXT-OBS-271), client pair not released
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Jinx AI review items 1–9 (2026-12-04, pushed, not deployed)
+## Jinx AI review items 1–9 (2026-12-04, BFF live, client pair pending)
 
 - Scope: NXT-OBS-271. The owner said "ilk 9 maddeyi en iyi şekilde tamamla"
   about `JINX_AI_CAPABILITY_REVIEW_2026-12-04.md`. On the owner's "Yes,
   commit and push", both repos were committed and pushed on
   `claude/daily-coupons-flow`: `zbet-cap` `fb12cb0` (from `7f1e708`), and
   `zbet-mobile` in the commit that carries this entry (from `0946cf4`).
-  Not merged to main, the BFF is not restarted and no pair is released.
+  Not merged to main; no pair is released.
+- BFF restart (owner "restart the BFF", 2026-12-04 ~20:25Z):
+  - Release folder `C:/dev/btb-runtime/releases/jinx-analyst-bff-fb12cb0`
+    holds `zbet-cap` detached at `fb12cb0` (`npm ci --omit=dev`, 0
+    vulnerabilities) and `zbet-mobile` on `claude/daily-coupons-flow`
+    `f75564b`.
+  - Sequence: scheduler idle checked; the "BTB Mobile BFF" task was
+    re-registered there (`register-mobile-bff-startup.ps1 -Apply -AuthMode
+    pilot`); the old node was stopped and the task started. Healthy after
+    6 s, started by the task from the User env.
+  - After the restart:
+    - scheduler `/health` ok, with `RB1_PRODUCER_OK` and `TOTO_PRODUCER_OK`;
+    - BFF `/health` ok, with `BFF_RB1_PRODUCER_OK`, `jinxModels` and
+      `jinxLedgerToday`;
+    - the web bundle served is unchanged (`index-6755190a…`, release
+      `20261203T161217Z-7cec099`);
+    - v2 ai-status returns 200 with the ledger;
+    - the retired `jinx-outlook` route returns 404;
+    - the weekly memo answered `pending` from facts, then
+      `gemini-4-hydrogen` wrote it;
+    - the ledger file `jinx-ledger.json` was written beside
+      `BTB_JINX_NOTES_PATH`.
+  - The in-memory per-model counters restarted at 0; Google's own daily
+    quota did not. Expect some RATE_LIMITED outcomes until the Pacific
+    day resets.
+  - Rollback: run `register-mobile-bff-startup.ps1 -Apply -AuthMode pilot`
+    from `data-quality-7cec099-bff-7f1e708`, stop the node and start the
+    task.
+  - The installed 7cec099 APK and web client keep working against this
+    BFF. They will not show the new cards until a pair from `f75564b` is
+    released.
 - BFF (`zbet-cap`):
   - `gemini-cascade.js`: per-feature model orders. REPHRASE goes lite-first;
     ANALYST runs the strong models in the background. A TIMEOUT outcome
@@ -79,8 +109,9 @@ and the dated release reports/receipts.
   - Android JS bundle: run in the preview (mock) profile with the pilot key
     unset for that process. The User env's pilot key is refused outside the
     pilot profile, by design. Result: exported, one Hermes bundle (7 MB).
-- Next, each behind its own approval: a BFF restart (when idle, from the refreshed User env, then check both
-  `/health`); a coordinated APK + web pair. After the restart, the ledger
+- Next, behind its own approval: a coordinated APK + web pair from
+  `f75564b`. Its publisher must run from the `jinx-analyst-bff-fb12cb0`
+  folder, which now hosts the BFF. After the restart, the ledger
   answers "is Jinx getting better?" (`/ai`, `jinxLedgerToday` in `/health`).
 
 ## Data-quality notices and dependency release (2026-12-03, complete)
