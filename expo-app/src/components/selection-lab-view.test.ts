@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { emptySelectionComparison, selectionComparisonSchema, type SelectionComparison } from "@/src/api/selection-comparison-schema";
-import { emptySelectionShadow, selectionShadowSchema } from "@/src/api/selection-shadow-schema";
 import { mockMatches } from "@/src/api/mock-data";
 import type { MatchDetail } from "@/src/api/schemas";
-import { currentSelectionComparison, currentShadowForecast, selectionArmStatus, selectionLabReadStatus, selectionReason } from "./selection-lab-view";
+import { currentSelectionComparison, selectionArmStatus, selectionLabReadStatus, selectionReason } from "./selection-lab-view";
 
 const fixture = () => selectionComparisonSchema.parse(JSON.parse(readFileSync(new URL("../../contracts/selection-comparison.test-fixture.json", import.meta.url), "utf8")));
 function match(data: SelectionComparison): MatchDetail {
@@ -62,20 +61,4 @@ test("a failed read is never described as a pending publication (NXT-OBS-248)", 
   assert.deepEqual(selectionArmStatus(arm), { headline: "Yayın bekleniyor", note: selectionReason("NOT_PUBLISHED") });
   assert.equal(selectionArmStatus({ status: "ABSTAIN", reason: "NO_SELECTION" }).headline, "Seçim yapmadı");
   assert.equal(selectionArmStatus({ status: "STOPPED", reason: "TRIAL_STOPPED" }).headline, "Deney durduruldu");
-});
-
-test("shadow forecasts are separate research data and expire or hide when the match changes", () => {
-  const official = fixture(), current = match(official), now = Date.parse(official.asOf!);
-  const body = { ...emptySelectionShadow(current.key), availability: "AVAILABLE", reason: "FORECAST_RECORDED",
-    modelSha256: "a".repeat(64), sourceSnapshotId: "b".repeat(64), state: official.state,
-    asOf: official.asOf, recordedAt: official.asOf, expiresAt: official.expiresAt,
-    c2: { home: 0.46, draw: 0.27, away: 0.27 }, c3: { status: "ABSTAIN", reason: "UNCERTAINTY_NOT_REVIEWED" } };
-  const shadow = selectionShadowSchema.parse(body);
-  assert.equal(currentShadowForecast(shadow, current, now), shadow);
-  assert.equal(currentShadowForecast(shadow, { ...current, homeScore: current.homeScore + 1 }, now), null);
-  assert.equal(currentShadowForecast(shadow, { ...current, key: "different" }, now), null);
-  assert.equal(currentShadowForecast(shadow, current, now + 120000), null);
-  assert.equal(selectionShadowSchema.safeParse({ ...body, c3: { status: "SELECTED" } }).success, false);
-  assert.equal(selectionShadowSchema.safeParse({ ...body, result: "WIN" }).success, false);
-  assert.equal(selectionShadowSchema.safeParse({ ...body, probabilityValidated: true }).success, false);
 });

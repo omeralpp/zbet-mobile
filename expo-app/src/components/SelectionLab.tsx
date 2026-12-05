@@ -3,55 +3,19 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { selectionComparisonQuery, selectionHistoryQuery, selectionShadowQuery } from "@/src/api/queries";
+import { selectionComparisonQuery, selectionHistoryQuery } from "@/src/api/queries";
 import type { MatchDetail } from "@/src/api/schemas";
 import { emptySelectionComparison, type SelectionProposal } from "@/src/api/selection-comparison-schema";
 import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
-import { formatRate, formatSelection, formatSigned, formatTimestamp } from "@/src/utils/format";
+import { formatRate, formatSelection, formatSigned } from "@/src/utils/format";
 import { BtbIcon } from "./BtbIcon";
-import { currentSelectionComparison, currentShadowForecast, historicalSelection, selectionArmDescriptions, selectionArmLabels, selectionArmStatus, selectionLabReadStatus } from "./selection-lab-view";
+import { currentSelectionComparison, historicalSelection, selectionArmDescriptions, selectionArmLabels, selectionArmStatus, selectionLabReadStatus } from "./selection-lab-view";
+import { MatchC2Filter } from "./MatchC2Filter";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 
 function Chevron({ open }: { open: boolean }) {
   return <MaterialCommunityIcons aria-hidden color={semantic.intelligence}
     name={open ? "chevron-up" : "chevron-down"} size={iconSizes.control} />;
-}
-
-const shadowStatus = {
-  NO_SHADOW_CAPTURE: "Bu maç için deneysel tahmin kaydı yok.",
-  SHADOW_SOURCE_UNAVAILABLE: "Doğrulanmış maç verisi bekleniyor.",
-  NO_CURRENT_SHADOW_FORECAST: "Bu maç durumuna ait tahmin bekleniyor.",
-  SHADOW_RECEIPT_INVALID: "Tahmin kaydı doğrulanamadı.",
-  SHADOW_STATE_CHANGED: "Maç durumu değişti.",
-  SHADOW_EXPIRED: "Tahminin süresi doldu."
-};
-
-function ShadowForecast({ match, active, now }: { match: MatchDetail; active: boolean; now: number }) {
-  const query = useQuery({ ...selectionShadowQuery(active ? match.key : ""),
-    refetchInterval: active && match.status === "LIVE" ? 15000 : false });
-  const data = query.data;
-  if (!active || !data || data.reason === "SHADOW_NOT_CONFIGURED") return null;
-  const current = query.isError ? null : currentShadowForecast(data, match, now);
-  const reason = query.isError ? "Deneysel tahmin alınamadı."
-    : data.availability === "AVAILABLE" ? "Yeni maç durumu için tahmin bekleniyor." : shadowStatus[data.reason];
-  return (
-    <View style={styles.shadow}>
-      <Text accessibilityRole="header" style={styles.research}>Deneysel · doğrulanıyor</Text>
-      {current ? <>
-        <Text style={styles.methodTitle}>C2 · Maç sonucu</Text>
-        <View style={styles.forecastGrid}>
-          {([["Ev", current.c2.home], ["Beraberlik", current.c2.draw], ["Dep", current.c2.away]] as const).map(([label, value]) => (
-            <View key={label} style={styles.forecastCell}>
-              <Text style={styles.caption}>{label}</Text>
-              <Text style={styles.rate}>%{(100 * value).toFixed(1).replace(".", ",")}</Text>
-            </View>
-          ))}
-        </View>
-        <Text style={styles.caption}>{formatTimestamp(current.asOf)} · {current.state.elapsed}′ · {current.state.homeScore}–{current.state.awayScore}</Text>
-        <Text style={styles.caption}>C3 · Belirsizlik incelemesi bekleniyor.</Text>
-      </> : <Text style={styles.caption}>{reason}</Text>}
-    </View>
-  );
 }
 
 function Method({ arm, current, open, onPress, onResultsPress, wide }: {
@@ -170,9 +134,10 @@ export function SelectionLab({ match, focused, wide }: { match: MatchDetail; foc
           </View>
           {status.note ? <Text style={styles.caption}>{status.note}</Text> : null}
           <View style={[styles.methods, wide && styles.wideMethods]}>
-            {data.proposals.filter(arm => arm.id !== "C1").map(method)}
+            {/* C2 is the form filter below (2026-12-05); the retired C2 model arm is not listed. */}
+            {data.proposals.filter(arm => arm.id !== "C1" && arm.id !== "C2").map(method)}
           </View>
-          <ShadowForecast match={match} active={focused} now={now} />
+          <MatchC2Filter active={focused} match={match} />
           <View style={styles.method}>
             <Pressable accessibilityRole="button" accessibilityLabel="C1 karar geçmişi" accessibilityHint={historyStatus}
               accessibilityState={{ expanded: historyOpen }} aria-expanded={historyOpen}
@@ -242,9 +207,6 @@ const styles = StyleSheet.create({
   metric: { ...typeScale.bodyCompact, color: colors.text },
   historyBody: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.borderSoft, padding: spacing.md, gap: spacing.md },
   historyFacts: { gap: spacing.xs },
-  shadow: { alignItems: "flex-start", gap: spacing.sm, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.borderSoft },
-  forecastGrid: { alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  forecastCell: { gap: spacing.xs, flexGrow: 1, alignItems: "flex-start" },
   hover: { backgroundColor: colors.surfaceStrong },
   pressed: { opacity: 0.8 },
   focus: { outlineColor: semantic.intelligence, outlineWidth: 2, outlineStyle: "solid", outlineOffset: -2 },

@@ -2,6 +2,7 @@ import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import type { SelectionRule } from "@/src/api/selection-decisions-schema";
 import { dailyCouponDateSchema } from "@/src/api/daily-coupons-schema";
+import { C2VerdictLog } from "@/src/components/C2VerdictLog";
 import { DailyCouponLog } from "@/src/components/DailyCouponLog";
 import { SegmentedControl, ViewTabs } from "@/src/components/FilterControls";
 import { LocalTabPager } from "@/src/components/LocalTabPager";
@@ -57,6 +58,9 @@ export default function SuperScreen() {
             <View style={styles.page}>
               {page === "CHAMPION" ? <RebuildDecisionLog /> : page === "COUPONS" ? (
                 <DailyCouponLog active={focused && current === "COUPONS"} initialDay={linkedCouponDay} key={linkedCouponDay ?? "current"} />
+              ) : labRule === "C2" ? (
+                // C2 is the form filter on champion decisions (owner decision 2026-12-05).
+                <C2VerdictLog ruleControl={<SegmentedControl label="Araştırma kuralı" onChange={setLabRule} options={labRules} value={labRule} />} />
               ) : (
                 <SelectionRuleLog
                   rule={labRule}

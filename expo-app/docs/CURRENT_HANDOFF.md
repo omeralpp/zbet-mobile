@@ -7,6 +7,25 @@ Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
+## C2 form filter (2026-12-05, release in progress)
+
+- Owner decision: C2 is now a form and league-table filter on the champion's
+  decisions (BTB `BTB_C2_FORM_FILTER_V1`, TASK-0268). The single-fixture
+  selection shadow card, its query, schema and BFF route are removed.
+- Android and desktop web share both views, built from the same code:
+  **Karar günlüğü → Araştırma → C2** lists every champion decision of the chosen
+  period with its C2 verdict (Onay, Veto, Veri yok), form and average-team
+  probabilities, form effect and the champion's own result, and compares
+  approved and vetoed picks. The match **Seçim Laboratuvarı** shows the
+  match's C2 verdicts in place of the shadow card; the retired C2 model arm is
+  no longer listed. No platform exception.
+- Contract `c2-verdicts.v1` from BFF routes `/v1/btb/c2/v1/window/:through/:days`
+  and `/v1/btb/matches/:key/c2` (`zbet-cap/docs/mobile-bff-c2-verdicts-v1.md`).
+  Mock mode shows labelled sample verdicts only.
+- Checks: `npm run check` passed (typecheck, lint, 960 tests, tooling,
+  brand). Chrome mock smoke passed for both views at phone and desktop widths,
+  in dark and light themes, with no console errors.
+
 ## Notification review and fixes (2026-12-05, closed)
 
 - The Windows task now runs the clean pushed BFF `d4cd359` from

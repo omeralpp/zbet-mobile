@@ -4,7 +4,7 @@ import type { JinxAiStatusV2, JinxAsk, JinxAskPrevious, JinxFlag, JinxFlagFeatur
 import type { AdaptationDeviations, DeviationBandChange } from "./adaptations-schema";
 import type { SelectionComparison } from "./selection-comparison-schema";
 import type { SelectionHistory } from "./selection-history-schema";
-import type { SelectionShadow } from "./selection-shadow-schema";
+import type { C2Verdicts } from "./c2-verdicts-schema";
 import type { SelectionDecisions, SelectionRule } from "./selection-decisions-schema";
 import type { DailyCouponEvidence, DailyCouponLatestOdds, DailyCouponMatchState, DailyCouponWindow, DailyCoupons } from "./daily-coupons-schema";
 import type { BetslipFill, BetslipFillTarget, BetslipLegs } from "./betslip-fill-schema";
@@ -44,7 +44,8 @@ export interface MobileApi {
   getBetslipLegs(target: BetslipFillTarget, signal?: AbortSignal): Promise<BetslipLegs>;
   getMatchSelectionComparison(key: string, signal?: AbortSignal): Promise<SelectionComparison>;
   getMatchSelectionHistory(key: string, signal?: AbortSignal): Promise<SelectionHistory>;
-  getMatchSelectionShadow(key: string, signal?: AbortSignal): Promise<SelectionShadow>;
+  getMatchC2Verdicts(key: string, signal?: AbortSignal): Promise<C2Verdicts>;
+  getC2Verdicts(through: string, days: 1 | 7 | 30, signal?: AbortSignal): Promise<C2Verdicts>;
   /** Selection Lab rule decisions for 1, 7 or 30 Istanbul days ending on `through` (YYYY-MM-DD). */
   getSelectionDecisions(rule: SelectionRule, through: string, days: 1 | 7 | 30, signal?: AbortSignal): Promise<SelectionDecisions>;
   getRebuildMatch(key: string, signal?: AbortSignal): Promise<RebuildMatch>;

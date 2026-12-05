@@ -74,9 +74,15 @@ export function selectionHistoryQuery(key: string) {
     queryFn: ({ signal }) => mobileApi.getMatchSelectionHistory(key, signal), staleTime: 15000, retry: false });
 }
 
-export function selectionShadowQuery(key: string) {
-  return queryOptions({ queryKey: ["selectionShadow", "selection-shadow.v1", key], enabled: Boolean(key),
-    queryFn: ({ signal }) => mobileApi.getMatchSelectionShadow(key, signal), staleTime: 0, retry: false });
+export function matchC2Query(key: string) {
+  return queryOptions({ queryKey: ["c2Verdicts", "c2-verdicts.v1", "match", key], enabled: Boolean(key),
+    queryFn: ({ signal }) => mobileApi.getMatchC2Verdicts(key, signal), staleTime: 15_000, retry: false });
+}
+
+export function c2VerdictsQuery(through: string, days: 1 | 7 | 30, isCurrent: boolean) {
+  return queryOptions({ queryKey: ["c2Verdicts", "c2-verdicts.v1", through, days],
+    queryFn: ({ signal }) => mobileApi.getC2Verdicts(through, days, signal),
+    staleTime: 15_000, refetchInterval: isCurrent ? 60_000 : false, retry: false });
 }
 
 export function selectionDecisionsQuery(rule: SelectionRule, through: string, days: 1 | 7 | 30, isCurrent: boolean) {

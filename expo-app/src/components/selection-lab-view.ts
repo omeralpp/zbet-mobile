@@ -1,7 +1,6 @@
 import type { MatchDetail } from "@/src/api/schemas";
 import type { SelectionComparison } from "@/src/api/selection-comparison-schema";
 import type { SelectionHistory } from "@/src/api/selection-history-schema";
-import type { SelectionShadow } from "@/src/api/selection-shadow-schema";
 
 export const selectionArmLabels = { C0: "Mevcut BTB", C1: "Maç başına sınır", C2: "Form + canlı", C3: "Form + fiyat" } as const;
 export const selectionArmDescriptions = {
@@ -71,12 +70,4 @@ export function historicalSelection(data: SelectionHistory | undefined, matchKey
   if (!data || failed || data.matchKey !== matchKey || data.currentOffer !== false || data.availability !== "AVAILABLE" ||
     !data.firstDecision || !Number.isFinite(now) || Date.parse(data.firstDecision.recordedAt)>now) return null;
   return data.firstDecision;
-}
-
-export function currentShadowForecast(data: SelectionShadow | undefined, match: MatchDetail, now: number) {
-  if (!data || data.availability !== "AVAILABLE" || data.matchKey !== match.key || !Number.isFinite(now) ||
-    Date.parse(data.recordedAt) > now || Date.parse(data.expiresAt) <= now || match.status !== "LIVE" ||
-    match.clock?.period !== data.state.period) return null;
-  return (["homeScore", "awayScore", "elapsed", "homeRedCards", "awayRedCards"] as const)
-    .every(key => match[key] === data.state[key]) ? data : null;
 }

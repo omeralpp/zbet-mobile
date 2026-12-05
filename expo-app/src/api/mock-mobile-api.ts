@@ -25,7 +25,7 @@ import {
 } from "./schemas";
 import { emptySelectionComparison } from "./selection-comparison-schema";
 import { emptySelectionHistory } from "./selection-history-schema";
-import { emptySelectionShadow } from "./selection-shadow-schema";
+import { unavailableC2Verdicts, type C2VerdictRecord, type C2Verdicts } from "./c2-verdicts-schema";
 import { unpublishedSelectionDecisions, type SelectionDecisionRecord } from "./selection-decisions-schema";
 import {
   mockDashboard,
@@ -152,9 +152,16 @@ export const mockMobileApi: MobileApi = {
     signal?.throwIfAborted();
     return emptySelectionHistory(key);
   },
-  async getMatchSelectionShadow(key, signal) {
+  async getMatchC2Verdicts(key, signal) {
     signal?.throwIfAborted();
-    return emptySelectionShadow(key);
+    // Mock mode only: labelled sample verdicts so the populated card can be reviewed.
+    const fixture = key.split(":").slice(0, 2).join(":");
+    return mockC2Verdicts({ matchKey: key }, mockC2Records(fixture).slice(0, 2));
+  },
+  async getC2Verdicts(through, days, signal) {
+    await mockDelay(signal);
+    const from = new Date(Date.parse(`${through}T00:00:00Z`) - (days - 1) * 86400000).toISOString().slice(0, 10);
+    return mockC2Verdicts({ window: { days, from, through } }, mockC2Records(`${through}:900001`));
   },
   async getSelectionDecisions(rule, through, days, signal) {
     await mockDelay(signal);
@@ -561,4 +568,35 @@ function mockSelectionDecisions(through: string): SelectionDecisionRecord[] {
       market: "Ms1", quote: "1.18", stars: 3, minute: 58, homeScore: 1, awayScore: 0, live: true, decidedAt: at("21:23:30.000"),
       evaluatedAt: at("21:23:17.000"), result: { state: "PENDING", net: null, finalHome: null, finalAway: null } }
   ];
+}
+
+// Mock mode only: clearly labelled sample C2 verdicts. Never a live verdict.
+function mockC2Records(fixtureKey: string): C2VerdictRecord[] {
+  const day = fixtureKey.slice(0, 10);
+  const base = { fixtureKey, homeTeam: "Örnek Ev", awayTeam: "Örnek Dep", league: "Örnek lig", period: "2H", decidedAt: `${day}T15:05:00.000Z` };
+  return [
+    { ...base, decisionId: "C2A00000000000000000000000000001", market: "Ms25u", quote: "1.70", minute: 52, homeScore: 1, awayScore: 0,
+      verdict: "APPROVE", reason: null, probability: 0.7123, probabilityNeutral: 0.69, formEffect: 0.0223, implied: 0.5882,
+      result: { state: "WIN", net: "0.70", finalHome: 2, finalAway: 1 } },
+    { ...base, decisionId: "C2A00000000000000000000000000002", market: "Ms1", quote: "1.45", minute: 61, homeScore: 1, awayScore: 0,
+      decidedAt: `${day}T15:15:00.000Z`, verdict: "VETO", reason: null, probability: 0.6012, probabilityNeutral: 0.6544, formEffect: -0.0532, implied: 0.6897,
+      result: { state: "LOSS", net: "-1.00", finalHome: 1, finalAway: 1 } },
+    { ...base, decisionId: "C2A00000000000000000000000000003", fixtureKey: fixtureKey.replace(/:\d+$/, ":900002"), homeTeam: "Kupa Ev", awayTeam: "Kupa Dep",
+      league: "Örnek kupa", market: "Kgvar", quote: "1.62", minute: 30, period: "1H", homeScore: 0, awayScore: 1, verdict: "NO_DATA", reason: "NO_TABLE",
+      probability: null, probabilityNeutral: null, formEffect: null, implied: 0.6173, result: { state: "PENDING", net: null, finalHome: null, finalAway: null } }
+  ];
+}
+
+function mockC2Verdicts(extra: Partial<C2Verdicts>, records: C2VerdictRecord[]): C2Verdicts {
+  const stats = (rows: C2VerdictRecord[]) => {
+    const wins = rows.filter((r) => r.result.state === "WIN").length, losses = rows.filter((r) => r.result.state === "LOSS").length;
+    const net = rows.reduce((total, r) => total + Math.round(Number(r.result.net ?? 0) * 100), 0), settled = wins + losses;
+    return { decisions: rows.length, settled, wins, losses, pending: rows.filter((r) => r.result.state === "PENDING").length, unresolved: 0,
+      hitRate: settled ? (wins / settled).toFixed(4) : null, net: (net / 100).toFixed(2), roi: settled ? (net / settled / 100).toFixed(4) : null };
+  };
+  const by = (verdict: C2VerdictRecord["verdict"]) => stats(records.filter((r) => r.verdict === verdict));
+  return { ...unavailableC2Verdicts(extra), availability: "AVAILABLE", reason: null,
+    rule: { contract: "BTB_C2_FORM_FILTER_V1", configSha256: "0".repeat(64), delta: 0.03, horizon: 150 },
+    summary: { all: stats(records), approve: by("APPROVE"), veto: by("VETO"), noData: by("NO_DATA"), horizon: { target: 150, judged: 2, reached: false } },
+    records };
 }
