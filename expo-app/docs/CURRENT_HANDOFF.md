@@ -1,13 +1,13 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-05
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 89e2079`. Notification BFF `d4cd359` live.
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / d23c7c2`. C2 BFF `998357c` live.
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## C2 form filter (2026-12-05, release in progress)
+## C2 form filter (2026-12-05, released)
 
 - Owner decision: C2 is now a form and league-table filter on the champion's
   decisions (BTB `BTB_C2_FORM_FILTER_V1`, TASK-0268). The single-fixture
@@ -25,6 +25,21 @@ and the dated release reports/receipts.
 - Checks: `npm run check` passed (typecheck, lint, 960 tests, tooling,
   brand). Chrome mock smoke passed for both views at phone and desktop widths,
   in dark and light themes, with no console errors.
+- Released as one coordinated pair from the clean pushed `d23c7c2`, batch
+  `client-d23c7c2d0eb44992acd3a73b4ca9f2c26894c424-B2D34125E51E-20F1850494D5`: APK
+  `btb-mobile-next-d23c7c2-c2filter-arm64.apk` (`B2D34125…`, 39 285 696 bytes,
+  private Drive readback verified, owner installed it), then web
+  `20261205T191428Z-d23c7c2` on `app.surklase.com` (pair tree `20F18504…`, 79/79
+  served files verified, Access gate 302). Both owner smoke checks passed;
+  `client-release.mjs complete` returned `COMPLETE`. Receipts:
+  `btb-codex/docs/evidence/c2-filter-pilot-*-2026-12-05.json`.
+- Runtime: scheduler and BFF both run from
+  `C:/dev/btb-runtime/releases/c2-form-filter-d23c7c2-cap-998357c` (zbet-cap
+  `998357c`). Both `/health` endpoints and RB1/Toto guards passed after the
+  switch and after the publication's BFF replacement.
+- Only the d23c7c2 APK is kept locally; the 89e2079 APK was retired under the
+  2026-10-29 retention rule. Not yet observed: an APPROVE or VETO verdict in the
+  app, because capture started at 17:55Z and earlier decisions are `NO_DATA`.
 
 ## Notification review and fixes (2026-12-05, closed)
 
