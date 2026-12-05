@@ -1,11 +1,29 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-05
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7CEC099` + BFF f92f3d4 live (Karne series); pairs f7c461d and 49b9e7e INCOMPLETE (Android swipe-back crash); NXT-OBS-274 fix pushed, recovery pair in progress
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 52473CD` + BFF f92f3d4 live (Karne series); pairs f7c461d and 49b9e7e superseded and incomplete
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
+
+## Accepted pair 52473cd (2026-12-05)
+
+- COMPLETE: the owner replied "Installed, passed" for APK
+  `AF3E94BC…C703` (Drive file `1TQDo45uISdk6tH0lyXDAHldXVzljdlp_`) and
+  "Web passed" for web release `20261205T085919Z-52473cd` (tree
+  `C8E82047…F628`). Receipts:
+  `btb-codex/docs/evidence/swipefix-pilot-*-2026-12-05.json`.
+- It supersedes 7cec099 as the accepted pair and carries NXT-OBS-272, 273
+  and 274 (archived in
+  `observation_archive/nxt-obs-272-274_levelup_swipefix_release_2026-12-05.md`).
+- Runtime: the BFF still runs `f92f3d4` from
+  `C:/dev/btb-runtime/releases/karne-49b9e7e-bff-f92f3d4` (process replaced
+  by the web publish; both `/health` endpoints OK, Karne series AVAILABLE).
+- Platform exception kept: Android has no follow-the-finger swipe-back
+  (system back gesture and back button instead); web keeps it.
+- Open: NXT-OBS-275 (coupon match detail team-name wrap, cosmetic).
+  Not tested in this pair: Bilyoner fill.
 
 ## Android swipe-back crash, emulator diagnosis (2026-12-05, NXT-OBS-274)
 
