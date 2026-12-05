@@ -1,11 +1,41 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-05
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 8152859` + BFF f92f3d4 live (Karne series); pairs f7c461d and 49b9e7e superseded and incomplete
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 8152859` + BFF `f92f3d4` with Gemini and Groq live
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
+
+## Jinx Gemini and Groq routing (2026-12-05, pilot BFF active)
+
+- Local changes based on BFF `f92f3d4` and Mobile `dd80418`. Background
+  analysis starts with Gemini 4 Hydrogen, followed by GPT-OSS 120B.
+  Jinx'e sor answers start with GPT-OSS 120B. News and short rephrasing use
+  task-specific fast models with both providers available. Each response must
+  pass the feature's checks before use. Android and web share the BFF.
+- Full BFF and production build, Mobile checks and Expo doctor, Android JS
+  bundle, verified web export and Chrome mock AI-status smoke passed. The
+  unchanged planned-start timestamp test fails on PowerShell 7.6.9 in the
+  local timezone. Windows PowerShell 5.1 passed all launcher-process tests.
+- The Windows User key `BTB_JINX_GROQ_API_KEY` is set. Direct Groq smoke through
+  the local cascade returned HTTP 200 and validated JSON for GPT-OSS 120B,
+  Qwen 3.8 27B and GPT-OSS 20B with one synthetic prompt each.
+- Owner approved the BFF switch and restart. All 16 scheduler jobs were idle
+  at the stop. The Windows `BTB Mobile BFF` task now starts
+  `C:/dev/btb-runtime/releases/jinx-groq-bff-f92f3d4-20261205/zbet-cap`
+  with Node 24.18.0. Its base is `f92f3d4` plus eight verified local runtime
+  files that match BFF commit `564d001` (SHA-256 of the sorted path and file-hash list
+  `64741ffe66be45e255452c1c725284b545e5b1a1e5dda8501d03f3d565432223`).
+- BFF and scheduler `/health` passed after restart, including both scheduler
+  producer guards and the BFF RB1 guard. Authenticated pilot Jinx'e sor replied
+  `ANSWERED` with Groq `openai/gpt-oss-120b` and valid fact citations. The
+  v2 AI status ledger recorded one accepted GPT-OSS 120B response. Public API
+  callback returned HTTP 200, web remained behind Cloudflare Access, and all
+  79 served web files matched pair `8152859`. The updated AI-status copy is
+  in the local client source for a future paired release.
+- Previous BFF runtime retained at
+  `C:/dev/btb-runtime/releases/karne-49b9e7e-bff-f92f3d4/zbet-cap` for recovery.
 
 ## Accepted pair 8152859 (2026-12-05)
 
@@ -18,7 +48,7 @@ and the dated release reports/receipts.
   shrink (15 to 11 px, `src/utils/team-name-fit.ts`) until their widest
   word fits, up to three lines; the score block floor is 72 px. Archived in
   `observation_archive/nxt-obs-275_team_name_wrap_2026-12-05.md`.
-- Runtime unchanged: BFF `f92f3d4` from
+- At client acceptance, the BFF was `f92f3d4` from
   `C:/dev/btb-runtime/releases/karne-49b9e7e-bff-f92f3d4` (its zbet-mobile
   clone now at 8152859); both `/health` endpoints OK after the publish.
 - Not tested in this pair: Bilyoner fill. The other hero screens (match

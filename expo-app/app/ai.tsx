@@ -14,7 +14,7 @@ import { featureCounters, modelOutcome } from "@/src/utils/jinx-ai-status";
  * Yapay zekâ nasıl çalışıyor (NXT-OBS-268 e): the free model cascade, what
  * each Jinx feature has done today and the rules every line obeys. Owner
  * 2026-12-04 (Jinx review item 3): the persisted 7-day ledger (Istanbul days)
- * beside the quota (Google's Pacific day), timeouts per model and the owner's
+ * beside the shared budget (Pacific days), timeouts per model and the owner's
  * "Bu cümle yanlış" flags. Read only; it shows what the BFF reports.
  */
 const number = new Intl.NumberFormat("tr-TR");
@@ -79,10 +79,10 @@ function Status({ data, wide }: { data: JinxAiStatusV2; wide: boolean }) {
       <View style={[styles.column, wide && styles.columnWide]}>
         <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>Modeller</Text>
         <Text style={styles.caption}>
-          Kısa yeniden ifade işleri önce hızlı modelleri dener; maç dosyası, haftalık analiz ve karar incelemesi güçlü modelleri arka planda bekler.
+          Jinx&apos;e sor yanıtları ve analizler güçlü modelleri, kısa özetler hızlı modelleri önce dener.
           Kotası biten, zaman aşımına uğrayan ya da cevap vermeyen model bir süre dinlenir ve sıradaki denenir.
           {data.remainingToday !== null ? ` Bugün kalan ortak hak: ${number.format(data.remainingToday)}.` : ""}
-          {data.quotaTimeZone === "America/Los_Angeles" ? " Kota Google'ın Pasifik gününe göre sıfırlanır (İstanbul saatiyle 10:00 ya da 11:00)." : ""}
+          {data.quotaTimeZone === "America/Los_Angeles" ? " Ortak hak Pasifik gününe göre sıfırlanır (İstanbul saatiyle 10:00 ya da 11:00)." : ""}
         </Text>
         <View style={styles.panel}>
           {data.models.length ? data.models.map((model, index) => (
