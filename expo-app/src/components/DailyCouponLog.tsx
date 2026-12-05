@@ -48,10 +48,10 @@ const dayLabel = new Intl.DateTimeFormat("tr-TR", { timeZone: "UTC", weekday: "s
  * match that lost it and each final score. Filters narrow the list and the
  * summary together, so the figures always describe what is on screen.
  */
-export function DailyCouponLog({ active }: { active: boolean }) {
+export function DailyCouponLog({ active, initialDay }: { active: boolean; initialDay: string | undefined }) {
   const breakpoint = useBreakpoint();
   const wide = Platform.OS === "web" && isAtLeast(breakpoint, "wide");
-  const [choice, setChoice] = useState<LogPeriodChoice>({ kind: "today" });
+  const [choice, setChoice] = useState<LogPeriodChoice>(() => initialDay ? { kind: "day", date: initialDay } : { kind: "today" });
   const [periodOpen, setPeriodOpen] = useState(false);
   const [tier, setTier] = useState<CouponTierFilter>("ALL");
   const [result, setResult] = useState<CouponResultFilter>("ALL");

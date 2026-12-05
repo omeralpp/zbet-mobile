@@ -1,5 +1,24 @@
 export type NotificationData = Record<string, unknown>;
 
+type NotificationTap = {
+  actionIdentifier: string;
+  notification: { date: number; request: { identifier: string; content: { data?: NotificationData | null } } };
+};
+
+export function notificationTapKey({ actionIdentifier, notification }: NotificationTap): string {
+  return JSON.stringify([notification.request.identifier, notification.date, actionIdentifier]);
+}
+
+export function routeNotificationTap(tap: NotificationTap, handled: Set<string>, open: (path: string) => void): boolean {
+  const key = notificationTapKey(tap);
+  if (handled.has(key)) return false;
+  open(notificationDataToPath(tap.notification.request.content.data ?? {}));
+  handled.add(key);
+  const oldest = handled.values().next().value;
+  if (handled.size > 32 && oldest !== undefined) handled.delete(oldest);
+  return true;
+}
+
 function asString(value: unknown): string {
   return typeof value === "string" || typeof value === "number"
     ? String(value).trim()

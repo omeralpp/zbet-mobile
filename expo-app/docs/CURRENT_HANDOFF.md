@@ -7,6 +7,39 @@ Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
+## Notification review and fixes (2026-12-05, local validation)
+
+- Android and desktop web share the updated **Bugün neler oldu** feed. It
+  uses settlement update time for the last seven publication days, shows
+  revisions, and opens the coupon log on the linked publication date. It
+  also adds category filters, refresh, and a distinct incomplete-data state.
+  The PostgreSQL-backed Mobile BFF returned three results from the December 4
+  coupons recorded on December 5. The updated feed included all three.
+- The shared feed adds **Tutan** and **Yatan** across Super, Daily Coupons and
+  Toto. Coupon and Toto cards expand to named matches. Toto distinguishes a
+  main hit, a covered hit and a miss using recorded results. Recent Super
+  decisions use the timestamp of the verified settlement capture when it
+  falls today. The report date is opt-in through `X-BTB-Report-Settlements`.
+- The BFF contract and feed tests cover all three result sources. Chrome
+  passed expanding the Daily result list and both outcome filters on live
+  PostgreSQL-backed BFF data at phone and desktop widths.
+- The local web review used the verified candidate export and a read-only
+  PostgreSQL snapshot. Six Super settlements carried today's timestamps.
+  Archived Toto program 371 showed nine main hits, four covered hits and two
+  misses. The backend source for this notification batch is `d4cd359`.
+- Android consumes each notification tap once even if the listener and
+  startup lookup both see it. It clears the handled Expo response. Desktop
+  web uses the shared activity feed for in-app updates.
+- Super push copy contains one star rating. The BFF still supplies the
+  numeric rating to Android's threshold and widget. The live BFF reports
+  registration and notification delivery configured. Its recent log sample
+  recorded a request accepted by Firebase for two devices.
+- Full Mobile and BFF gates, BFF production build, Android JS bundle and
+  verified web export passed. Chrome mock smoke passed for filters and
+  coupon navigation at phone and desktop widths, plus a dated archive link.
+  Physical Android notification delivery and tap handling await the released
+  build. BFF activation and coordinated client delivery retain their approvals.
+
 ## Jinx Gemini and Groq routing (2026-12-05, pilot BFF active)
 
 - Local changes based on BFF `f92f3d4` and Mobile `dd80418`. Background

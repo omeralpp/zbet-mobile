@@ -1,11 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import * as Notifications from "expo-notifications";
 import type { useRouter } from "expo-router";
 import {
   ensureBackgroundNotificationTask,
   syncWidgetsAfterNotification
 } from "./background";
-import { notificationDataToPath } from "./routing";
+import { notificationTapKey, routeNotificationTap } from "./routing";
 import {
   ensureNotificationChannels,
   restorePushRegistration,
@@ -28,6 +28,7 @@ Notifications.setNotificationHandler({
  * (notification-runtime.web.ts) because v1 of the web client has no push.
  */
 export function useNotificationRuntime(router: ReturnType<typeof useRouter>): void {
+  const handledTaps = useRef(new Set<string>());
   useEffect(() => {
     Promise.all([
       ensureNotificationChannels(),
@@ -61,8 +62,16 @@ export function useNotificationRuntime(router: ReturnType<typeof useRouter>): vo
       if (!response) {
         return;
       }
-      const data = response.notification.request.content.data ?? {};
-      router.push(notificationDataToPath(data) as never);
+      try {
+        routeNotificationTap(response, handledTaps.current, (path) => router.push(path as never));
+        const latest = Notifications.getLastNotificationResponse();
+        // A newer tap may already be stored while the previous listener runs.
+        if (latest && notificationTapKey(latest) === notificationTapKey(response)) {
+          Notifications.clearLastNotificationResponse();
+        }
+      } catch {
+        console.warn("Bildirim yönlendirmesi tamamlanamadı.");
+      }
     };
 
     const responseSubscription =
@@ -70,13 +79,13 @@ export function useNotificationRuntime(router: ReturnType<typeof useRouter>): vo
         navigateFromResponse
       );
 
-    Notifications.getLastNotificationResponseAsync()
-      .then(navigateFromResponse)
-      .catch((error: unknown) => {
-        console.warn("Son bildirim yönlendirmesi okunamadı.", error);
-      });
+    const initialResponse = setTimeout(() => {
+      try { navigateFromResponse(Notifications.getLastNotificationResponse()); }
+      catch { console.warn("Son bildirim yönlendirmesi okunamadı."); }
+    }, 0);
 
     return () => {
+      clearTimeout(initialResponse);
       receivedSubscription.remove();
       pushTokenSubscription.remove();
       responseSubscription.remove();

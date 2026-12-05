@@ -1,6 +1,7 @@
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import type { SelectionRule } from "@/src/api/selection-decisions-schema";
+import { dailyCouponDateSchema } from "@/src/api/daily-coupons-schema";
 import { DailyCouponLog } from "@/src/components/DailyCouponLog";
 import { SegmentedControl, ViewTabs } from "@/src/components/FilterControls";
 import { LocalTabPager } from "@/src/components/LocalTabPager";
@@ -35,11 +36,13 @@ const labRules: readonly { id: SelectionRule; label: string }[] = [
  */
 export default function SuperScreen() {
   // The chosen view lives in the route, so Özet and a reload open the same one.
-  const { view, rule } = useLocalSearchParams<{ view?: string; rule?: string }>();
+  const { view, rule, couponDate } = useLocalSearchParams<{ view?: string; rule?: string; couponDate?: string }>();
   const router = useRouter();
   const focused = useIsFocused();
   const legacyRule = labRules.find((item) => item.id === view)?.id;
   const current: LogView = legacyRule ? "LAB" : views.find((item) => item.id === view)?.id ?? "CHAMPION";
+  const couponDay = dailyCouponDateSchema.safeParse(couponDate);
+  const linkedCouponDay = couponDay.success ? couponDay.data : undefined;
   const labRule: SelectionRule = labRules.find((item) => item.id === rule)?.id ?? legacyRule ?? "C1";
   const setView = (next: LogView) => router.setParams({ view: next === "CHAMPION" ? "" : next });
   const setLabRule = (next: SelectionRule) => router.setParams({ view: "LAB", rule: next });
@@ -52,7 +55,9 @@ export default function SuperScreen() {
           onSelect={setView}
           renderPage={(page) => (
             <View style={styles.page}>
-              {page === "CHAMPION" ? <RebuildDecisionLog /> : page === "COUPONS" ? <DailyCouponLog active={focused && current === "COUPONS"} /> : (
+              {page === "CHAMPION" ? <RebuildDecisionLog /> : page === "COUPONS" ? (
+                <DailyCouponLog active={focused && current === "COUPONS"} initialDay={linkedCouponDay} key={linkedCouponDay ?? "current"} />
+              ) : (
                 <SelectionRuleLog
                   rule={labRule}
                   ruleControl={<SegmentedControl label="Araştırma kuralı" onChange={setLabRule} options={labRules} value={labRule} />}

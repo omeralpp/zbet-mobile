@@ -74,7 +74,7 @@ export const rebuildCohortsReportSchema = z.strictObject({ contractVersion: z.li
   periods: z.array(reportPeriod), learning: reportLearning,
   cohorts: z.array(z.strictObject({ id: cohortId, label: z.string().min(1), current: z.boolean(), firstDecisionAt: timestamp.nullable(),
     periods: z.array(reportPeriod), learning: reportLearning })),
-  recommendations: z.array(rebuildRecommendationSchema.extend({ cohortId, match: rebuildMatchFactsSchema.optional() })) }).superRefine((value, ctx) => {
+  recommendations: z.array(rebuildRecommendationSchema.extend({ cohortId, match: rebuildMatchFactsSchema.optional(), settledAt: timestamp.nullish() })) }).superRefine((value, ctx) => {
   const ids = new Set(value.cohorts.map((c) => c.id));
   if (ids.size !== value.cohorts.length) ctx.addIssue({ code: "custom", message: "Duplicate report cohort" });
   if (value.cohorts.filter((c) => c.current).length > 1) ctx.addIssue({ code: "custom", message: "More than one current cohort" });

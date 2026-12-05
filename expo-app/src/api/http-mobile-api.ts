@@ -223,7 +223,7 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
     getRebuildReport: signal => request("/v1/btb/rebuild/v1/report", rebuildReportSchema,
       { headers: { "X-BTB-Rebuild": "btb-rebuild.v1" } }, signal),
     getRebuildCohortsReport: signal => request("/v1/btb/rebuild/v2/report", rebuildCohortsReportSchema,
-      { headers: { ...reportHeaders, "X-BTB-Report-Periods": "recent-days.v1" } }, signal),
+      { headers: { ...reportHeaders, "X-BTB-Report-Periods": "recent-days.v1", "X-BTB-Report-Settlements": "settlement-time.v1" } }, signal),
     getRebuildReportWindow: (days, through, signal) => request(`/v1/btb/rebuild/v2/report/window/${encodeURIComponent(through)}/${days}`,
       rebuildCohortsReportSchema, { headers: reportHeaders }, signal),
     getRebuildSeries: (signal) => request("/v1/btb/rebuild/v2/report/series", rebuildSeriesSchema, {}, signal),

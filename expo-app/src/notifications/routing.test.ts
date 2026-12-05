@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { notificationDataToPath } from "./routing";
+import { notificationDataToPath, routeNotificationTap } from "./routing";
 
 test("routes complete BTB match keys to the native match screen", () => {
   assert.equal(
@@ -31,4 +31,17 @@ test("keeps legacy Super and BTB route semantics", () => {
 
 test("falls back to the dashboard for unsupported payloads", () => {
   assert.equal(notificationDataToPath({ route: "unknown" }), "/");
+});
+
+test("the same startup and listener tap opens one route, then a newer tap can open another", () => {
+  const handled = new Set<string>();
+  const paths: string[] = [];
+  const open = (path: string) => { paths.push(path); };
+  const tap = { actionIdentifier: "default", notification: { date: 1,
+    request: { identifier: "message", content: { data: { route: "super" } } } } };
+  assert.equal(routeNotificationTap(tap, handled, open), true);
+  assert.equal(routeNotificationTap(structuredClone(tap), handled, open), false);
+  assert.equal(routeNotificationTap({ ...tap, notification: { ...tap.notification, date: 2,
+    request: { ...tap.notification.request, content: { data: { route: "toto" } } } } }, handled, open), true);
+  assert.deepEqual(paths, ["/super", "/toto"]);
 });
