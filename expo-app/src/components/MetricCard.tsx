@@ -69,7 +69,7 @@ export function MetricTile({
       </Text>
     </ChangeEmphasis>
   );
-  const chevron = onPress ? <MaterialCommunityIcons accessible={false} color={colors.textMuted} name="chevron-right" size={iconSizes.inline} /> : null;
+  const chevron = onPress ? <MaterialCommunityIcons aria-hidden color={colors.textMuted} name="chevron-right" size={iconSizes.inline} /> : null;
   const identity = (
     <>
       <MaterialCommunityIcons color={accent} name={icon} size={roomy ? iconSizes.inline : iconSizes.small} />

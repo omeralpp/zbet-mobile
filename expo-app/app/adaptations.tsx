@@ -215,7 +215,7 @@ export default function AdaptationsScreen() {
       <Pressable accessibilityLabel="Bantlar nasıl çalışır?" accessibilityRole="button" accessibilityState={{ expanded: helpOpen }} aria-expanded={helpOpen}
         onPress={() => setHelpOpen((open) => !open)} style={({ pressed }) => [styles.helpButton, pressed && styles.pressed]}>
         <Text style={styles.helpTitle}>Bantlar nasıl çalışır?</Text>
-        <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name={helpOpen ? "chevron-up" : "chevron-down"} size={iconSizes.control} />
+        <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={helpOpen ? "chevron-up" : "chevron-down"} size={iconSizes.control} />
       </Pressable>
       {helpOpen ? (
         <View style={styles.helpCopy}>
@@ -236,7 +236,7 @@ export default function AdaptationsScreen() {
         <View style={[styles.main, wide && styles.mainWide]}>
           {readOnly ? (
             <View style={styles.banner}>
-              <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name={isWeb ? "lock-outline" : "monitor"} size={iconSizes.inline} />
+              <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={isWeb ? "lock-outline" : "monitor"} size={iconSizes.inline} />
               <Text style={styles.bannerText}>{readOnly}</Text>
             </View>
           ) : null}

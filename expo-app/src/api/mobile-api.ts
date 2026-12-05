@@ -26,7 +26,7 @@ import type {
   TotoProgram
 } from "./schemas";
 
-import type { RebuildCohortsReport, RebuildMatch, RebuildReport, ReportWindowDays } from "./rebuild-schemas";
+import type { RebuildCohortsReport, RebuildMatch, RebuildReport, RebuildSeries, ReportWindowDays } from "./rebuild-schemas";
 import type { RebuildPressureHistory, RebuildStatistics, RebuildPoolPath } from "./rebuild-statistics-schemas";
 export interface MobileApi {
   getDailyCoupons(date: string, signal?: AbortSignal): Promise<DailyCoupons>;
@@ -52,6 +52,8 @@ export interface MobileApi {
   getRebuildCohortsReport(signal?: AbortSignal): Promise<RebuildCohortsReport>;
   /** One display window of 1, 7 or 30 Istanbul days ending on `through` (YYYY-MM-DD). */
   getRebuildReportWindow(days: ReportWindowDays, through: string, signal?: AbortSignal): Promise<RebuildCohortsReport>;
+  /** Karne: the RB1 regime's day series, star scale and markets. */
+  getRebuildSeries(signal?: AbortSignal): Promise<RebuildSeries>;
   getRebuildStatistics(key: string, signal?: AbortSignal): Promise<RebuildStatistics>;
   getRebuildPressureHistory(key: string, signal?: AbortSignal): Promise<RebuildPressureHistory>;
   getRebuildPoolPath(key: string, signal?: AbortSignal): Promise<RebuildPoolPath>;

@@ -8,6 +8,7 @@ import { ErrorState, LoadingState } from "@/src/components/StateView";
 import { isAtLeast } from "@/src/layout/breakpoints";
 import { useBreakpoint } from "@/src/layout/use-breakpoint";
 import { colors, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
+import { featureCounters, modelOutcome } from "@/src/utils/jinx-ai-status";
 
 /**
  * Yapay zekâ nasıl çalışıyor (NXT-OBS-268 e): the free model cascade, what
@@ -18,11 +19,6 @@ import { colors, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
  */
 const number = new Intl.NumberFormat("tr-TR");
 const time = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
-
-function counters(telemetry: Record<string, unknown> | null) {
-  if (!telemetry) return [];
-  return Object.entries(telemetry).filter(([, value]) => typeof value === "number").map(([key, value]) => `${key} ${number.format(value as number)}`);
-}
 
 export default function AiStatusScreen() {
   const router = useRouter();
@@ -80,7 +76,7 @@ function LedgerPanel({ ledger }: { ledger: JinxLedger }) {
 function Status({ data, wide }: { data: JinxAiStatusV2; wide: boolean }) {
   return (
     <View style={[styles.columns, wide && styles.columnsWide]}>
-      <View style={styles.column}>
+      <View style={[styles.column, wide && styles.columnWide]}>
         <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>Modeller</Text>
         <Text style={styles.caption}>
           Kısa yeniden ifade işleri önce hızlı modelleri dener; maç dosyası, haftalık analiz ve karar incelemesi güçlü modelleri arka planda bekler.
@@ -98,7 +94,7 @@ function Status({ data, wide }: { data: JinxAiStatusV2; wide: boolean }) {
                   Bugün {number.format(model.usedToday)} / {number.format(model.dailyLimit)}
                   {model.restingUntil ? ` · ${time.format(new Date(model.restingUntil))} saatine kadar dinleniyor` : ""}
                   {model.timeoutsToday ? ` · ${number.format(model.timeoutsToday)} zaman aşımı` : ""}
-                  {model.lastOutcome ? ` · son: ${model.lastOutcome}` : ""}
+                  {modelOutcome(model.lastOutcome) ? ` · son deneme: ${modelOutcome(model.lastOutcome)}` : ""}
                 </Text>
               </View>
               <View style={styles.meter}>
@@ -110,7 +106,7 @@ function Status({ data, wide }: { data: JinxAiStatusV2; wide: boolean }) {
         {data.ledger ? <LedgerPanel ledger={data.ledger} /> : null}
       </View>
 
-      <View style={styles.column}>
+      <View style={[styles.column, wide && styles.columnWide]}>
         <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>Özellikler</Text>
         <View style={styles.panel}>
           {data.features.map((feature, index) => (
@@ -118,7 +114,7 @@ function Status({ data, wide }: { data: JinxAiStatusV2; wide: boolean }) {
               <View style={[styles.dot, { backgroundColor: feature.enabled ? semantic.positive : colors.textSubtle }]} />
               <View style={styles.rowCopy}>
                 <Text style={styles.rowTitle}>{feature.name}</Text>
-                <Text style={styles.caption}>{feature.enabled ? counters(feature.telemetry).join(" · ") || "Açık" : "Kapalı"}</Text>
+                <Text style={styles.caption}>{feature.enabled ? featureCounters(feature.telemetry) || "Açık" : "Kapalı"}</Text>
               </View>
             </View>
           ))}
@@ -141,7 +137,11 @@ function Status({ data, wide }: { data: JinxAiStatusV2; wide: boolean }) {
 const styles = StyleSheet.create({
   columns: { gap: spacing.xl },
   columnsWide: { flexDirection: "row", alignItems: "flex-start" },
-  column: { flex: 1, minWidth: 0, gap: spacing.sm },
+  // Stacked on phones, side by side when wide. Only the wide columns flex: a
+  // flex: 1 column in the vertical scroll content can shrink under its rows
+  // and let the next section draw over them.
+  column: { minWidth: 0, gap: spacing.sm },
+  columnWide: { flex: 1 },
   sectionTitle: { ...typeScale.moduleTitle, color: colors.text, marginTop: spacing.sm },
   caption: { ...typeScale.meta, color: colors.textMuted },
   panel: { borderRadius: radii.lg, borderWidth: 1, borderColor: colors.borderSoft, backgroundColor: colors.surface, overflow: "hidden" },

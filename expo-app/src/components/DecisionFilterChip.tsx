@@ -142,7 +142,7 @@ export function DecisionFilterChip({
           />
         ) : null}
         <MaterialCommunityIcons
-          accessible={false}
+          aria-hidden
           color={active ? colors.onAction : colors.textMuted}
           name={open ? "chevron-up" : "chevron-down"}
           size={iconSizes.inline}
@@ -211,7 +211,7 @@ export function DecisionFilterChip({
                 >
                   {plainLabels ? option.accessibilityLabel : option.label}
                 </Text>
-                {value === option.value ? <MaterialCommunityIcons accessible={false} color={colors.onAction} name="check" size={iconSizes.small} /> : null}
+                {value === option.value ? <MaterialCommunityIcons aria-hidden color={colors.onAction} name="check" size={iconSizes.small} /> : null}
               </Pressable>
             ))}
           </View>

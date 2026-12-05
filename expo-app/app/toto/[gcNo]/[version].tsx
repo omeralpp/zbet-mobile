@@ -236,7 +236,7 @@ export default function TotoProgramDetailScreen() {
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: showHitGuide }} aria-expanded={showHitGuide}
               onPress={() => setShowHitGuide(!showHitGuide)} style={({ pressed }) => [styles.hitGuideButton, pressed && styles.pressed]}>
               <Text style={styles.hitGuideLabel}>İsabet ve kapsama nedir?</Text>
-              <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name={showHitGuide ? "chevron-up" : "chevron-down"} size={iconSizes.small} />
+              <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={showHitGuide ? "chevron-up" : "chevron-down"} size={iconSizes.small} />
             </Pressable>
             {showHitGuide ? <View style={styles.hitGuideCopy}>
               <Text style={styles.prizeDescription}>Ana isabet, ana tahmini doğru çıkan maçları sayar.</Text>

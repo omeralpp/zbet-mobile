@@ -126,7 +126,7 @@ function LiveListEmpty({ kind, filterLabel, hasLiveMatches, hasFixtures, alterna
   }[kind];
   return <View accessibilityLiveRegion="polite" style={styles.emptyCard}>
     <SurfaceMaterial radius={18} />
-    <MaterialCommunityIcons accessible={false} color={kind === "UNAVAILABLE" ? semantic.warning : colors.blue}
+    <MaterialCommunityIcons aria-hidden color={kind === "UNAVAILABLE" ? semantic.warning : colors.blue}
       name={kind === "SEARCH" ? "magnify" : kind === "UNAVAILABLE" ? "cloud-alert-outline" : "soccer-field"} size={iconSizes.control} />
     <Text accessibilityRole="header" aria-level={2} style={styles.emptyTitle}>{content.title}</Text>
     <Text style={styles.emptyMessage}>{content.message}</Text>
@@ -134,7 +134,7 @@ function LiveListEmpty({ kind, filterLabel, hasLiveMatches, hasFixtures, alterna
       <Pressable accessibilityRole="button" accessibilityLabel={content.action} onPress={content.onPress}
         style={({ pressed }) => [styles.emptyAction, pressed && styles.segmentPressed]}>
         <Text style={styles.emptyActionText}>{content.action}</Text>
-        <MaterialCommunityIcons accessible={false} color={colors.blue} name={kind === "UNAVAILABLE" ? "refresh" : "arrow-right"} size={iconSizes.inline} />
+        <MaterialCommunityIcons aria-hidden color={colors.blue} name={kind === "UNAVAILABLE" ? "refresh" : "arrow-right"} size={iconSizes.inline} />
       </Pressable>
       {kind === "SEARCH" && alternate ? <Pressable accessibilityRole="button" onPress={onClear} style={styles.emptySecondaryAction}>
         <Text style={styles.emptyActionText}>Aramayı temizle</Text>
@@ -392,14 +392,14 @@ export default function LiveScreen() {
       <View style={[styles.searchRow, splitLayout && styles.searchRowWide]}>
         <View style={[styles.searchField, searchFocused && styles.searchFieldFocused,
           Platform.OS === "web" && searchFocused && styles.searchFieldFocusedWeb]}>
-          <MaterialCommunityIcons accessible={false} color={colors.textMuted} name="magnify" size={iconSizes.inline} />
+          <MaterialCommunityIcons aria-hidden color={colors.textMuted} name="magnify" size={iconSizes.inline} />
           <TextInput accessibilityLabel="Takım veya lig ara" accessibilityHint={Platform.OS === "web" ? "Yalnız seçili kapsamın maçlarında arar. Escape aramayı temizler." : "Yalnız seçili kapsamın maçlarında arar."} placeholder={compactFilters ? "Takım / lig ara" : "Takım veya lig ara"}
             placeholderTextColor={colors.textMuted} value={search} onChangeText={setSearch}
             onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)}
             onKeyPress={event => { if (event.nativeEvent.key === "Escape" && search) { event.stopPropagation(); setSearch(""); } }}
             autoCorrect={false} autoCapitalize="none" style={[styles.search, Boolean(search) && styles.searchWithClear, Platform.OS === "web" && styles.searchWeb]} />
           {search ? <Pressable accessibilityRole="button" accessibilityLabel="Maç aramasını temizle" onPress={() => setSearch("")} style={styles.clearSearch}>
-            <MaterialCommunityIcons accessible={false} color={colors.blue} name="close" size={iconSizes.inline} />
+            <MaterialCommunityIcons aria-hidden color={colors.blue} name="close" size={iconSizes.inline} />
           </Pressable> : null}
         </View>
         {compactFilters ? (

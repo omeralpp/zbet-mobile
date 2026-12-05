@@ -154,7 +154,7 @@ export function CouponMatchDetailView({ fixture, day, tier: tierId, origin }: { 
           {latest !== undefined ? (
             <View accessibilityLabel={`Güncel Bilyoner oranı ${formatRate(latest)}${trend === "UP" ? ", yükseldi" : trend === "DOWN" ? ", düştü" : ", değişmedi"}`} accessible style={styles.price}>
               <View style={styles.latestRow}>
-                {trend === "UP" || trend === "DOWN" ? <MaterialCommunityIcons accessible={false} color={trend === "UP" ? semantic.positive : semantic.negative}
+                {trend === "UP" || trend === "DOWN" ? <MaterialCommunityIcons aria-hidden color={trend === "UP" ? semantic.positive : semantic.negative}
                   name={trend === "UP" ? "arrow-up-bold" : "arrow-down-bold"} size={iconSizes.small} /> : null}
                 <Text style={[styles.quoteLatest, trend === "UP" && { color: semantic.positive }, trend === "DOWN" && { color: semantic.negative }]}>{formatRate(latest)}</Text>
               </View>

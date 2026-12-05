@@ -56,7 +56,7 @@ import { backFallbackTarget } from "@/src/navigation/back-fallback";
 import { PressureChart } from "@/src/components/PressureChart";
 import { PressureTotalsChart } from "@/src/components/PressureTotalsChart";
 import { JinxNewsBrief } from "@/src/components/JinxNewsBrief";
-import { JinxLiveMoment, JinxMatchDossier, JinxMatchStory } from "@/src/components/JinxInsights";
+import { JinxAskLink, JinxLiveMoment, JinxMatchDossier, JinxMatchStory } from "@/src/components/JinxInsights";
 import { matchActivity } from "@/src/components/match-path-activity";
 import { RebuildStatisticsPanel } from "@/src/components/RebuildStatisticsPanel";
 import { HistoricalScoreDistribution } from "@/src/components/HistoricalScoreDistribution";
@@ -961,7 +961,7 @@ export function MatchDetailView({
             onPress={() => setSectionsOpen(!sectionsOpen)} style={({ pressed, hovered }) => [styles.sectionsToggle, hovered && styles.chipHover, pressed && styles.chipPressed]}>
             <BtbIcon color={semantic.intelligence} name="sections" size={iconSizes.control} />
             <Text style={styles.sectionsLabel}>Bölümlere git</Text>
-            <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name={sectionsOpen ? "chevron-up" : "chevron-down"} size={iconSizes.control} />
+            <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={sectionsOpen ? "chevron-up" : "chevron-down"} size={iconSizes.control} />
           </Pressable>
         )}
         {showAllShortcuts || sectionsOpen ? (
@@ -974,13 +974,19 @@ export function MatchDetailView({
       {/* The Daily Coupon this match is in, under its score (owner direction 2026-11-17). */}
       {embedded ? null : <MatchCouponCard matchKey={key} today={istanbulDay(now)} />}
 
+      {/* Owner 2026-12-04 (Jinx review item 8): while live, Canlı an reads the newest goal or red
+          card, so it sits next to the score, above the pre-match news it would otherwise follow. */}
+      {live ? <JinxLiveMoment key={`moment:${key}`} matchKey={key} live /> : null}
+
       {query.data?.rebuild ? <RebuildJinxCard matchKey={key} matchStatus={match.status} possession={possession}
         matchContext={context.data} refreshContext={() => context.refetch()} contextRefreshing={context.isFetching}
         onOpenEvidence={() => jumpToModule("decision")} /> : <JinxNewsBrief key={key} matchKey={key} finished={match.status === "FINISHED"} standalone />}
 
-      {/* Owner 2026-12-04 (Jinx review items 4 and 8): Maç dosyası before kickoff, Canlı an while live. */}
+      {/* Owner 2026-12-04 (Jinx review item 4): before kickoff, Maç dosyası sums up the news above it. */}
       {match.status === "NOT_STARTED" ? <JinxMatchDossier key={`dossier:${key}`} matchKey={key} notStarted /> : null}
-      {live ? <JinxLiveMoment key={`moment:${key}`} matchKey={key} live /> : null}
+
+      {/* Owner 2026-12-05 (P3): this match's questions, ready in Jinx'e sor. */}
+      <JinxAskLink label="Bu maçı Jinx'e sor" match={{ home: match.homeTeam, away: match.awayTeam }} />
 
       {/* NXT-OBS-268 g: after the final whistle, the story of BTB's decisions in this match. */}
       {query.data?.rebuild ? <JinxMatchStory key={`story:${key}`} matchKey={key} finished={match.status === "FINISHED"} /> : null}

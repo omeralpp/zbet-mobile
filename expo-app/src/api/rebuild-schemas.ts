@@ -94,3 +94,25 @@ export type RebuildLogRecord = RebuildRecommendation & { match?: RebuildMatchFac
 export type ReportWindowDays = 1 | 7 | 30;
 export type RebuildCohort = RebuildCohortsReport["cohorts"][number];
 export type RebuildReport = z.infer<typeof rebuildReportSchema>;
+
+/**
+ * Karne (owner 2026-12-05): every Istanbul day of the RB1 regime with zero
+ * days kept, the star scale beside the mean implied probability of the odds
+ * its settled decisions took, and the markets. Display only.
+ */
+const seriesCounts = z.strictObject({ recommendations: count, settled: count, wins: count, losses: count, voids: count, pending: count,
+  net: decimal, hitRate: z.number().min(0).max(1).nullable() });
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+export const rebuildSeriesSchema = z.discriminatedUnion("availability", [
+  z.strictObject({ contractVersion: z.literal("btb-rebuild-series.v1"), ...reportHead, availability: z.literal("AVAILABLE"),
+    cohorts: z.array(z.strictObject({ id: cohortId, label: z.string().min(1), current: z.boolean(), firstDecisionAt: timestamp.nullable() })),
+    from: isoDay.nullable(), through: isoDay, overall: aggregate,
+    days: z.array(seriesCounts.extend({ day: isoDay })).max(400),
+    byStar: z.array(seriesCounts.extend({ stars: z.number().int().min(1).max(5), quoted: count,
+      avgQuote: z.number().finite().nullable(), avgImpliedProbability: z.number().min(0).max(1).nullable() })).length(5),
+    byMarket: z.array(seriesCounts.extend({ market: z.string() })) }),
+  // An unavailable read answers in the report's own v2 shape, with nothing in it.
+  z.object({ ...reportHead, availability: z.literal("UNAVAILABLE") })
+]);
+export type RebuildSeries = z.infer<typeof rebuildSeriesSchema>;
+export type RebuildSeriesAvailable = Extract<RebuildSeries, { availability: "AVAILABLE" }>;

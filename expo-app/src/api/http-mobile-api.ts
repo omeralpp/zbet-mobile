@@ -41,7 +41,7 @@ import {
   totoProgramSchema
 } from "./schemas";
 import { MobileApiError, type MobileApi } from "./mobile-api";
-import { rebuildCohortsReportSchema, rebuildMatchSchema, rebuildReportSchema } from "./rebuild-schemas";
+import { rebuildCohortsReportSchema, rebuildMatchSchema, rebuildReportSchema, rebuildSeriesSchema } from "./rebuild-schemas";
 import { rebuildObservedPressureHistorySchema, rebuildStatisticsSchema, rebuildPoolPathSchema } from "./rebuild-statistics-schemas";
 import { settleTotoFromLive } from "@/src/utils/toto-live-settle";
 
@@ -226,6 +226,7 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
       { headers: { ...reportHeaders, "X-BTB-Report-Periods": "recent-days.v1" } }, signal),
     getRebuildReportWindow: (days, through, signal) => request(`/v1/btb/rebuild/v2/report/window/${encodeURIComponent(through)}/${days}`,
       rebuildCohortsReportSchema, { headers: reportHeaders }, signal),
+    getRebuildSeries: (signal) => request("/v1/btb/rebuild/v2/report/series", rebuildSeriesSchema, {}, signal),
     getRebuildStatistics: (key, signal) => request(`/v1/btb/rebuild/v1/matches/${encodeURIComponent(key)}/statistics`, rebuildStatisticsSchema,
       { headers: { "X-BTB-Rebuild": "btb-rebuild.v1", "X-BTB-Statistics-Fallback": "recorded-provider.v1" } }, signal),
     getRebuildPressureHistory: (key, signal) => request(`/v1/btb/rebuild/v1/matches/${encodeURIComponent(key)}/pressure-history`, rebuildObservedPressureHistorySchema,

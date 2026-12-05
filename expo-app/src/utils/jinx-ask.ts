@@ -19,3 +19,21 @@ export function previousTurn(question: string, answer: JinxAsk | undefined): Jin
   if (!question.trim() || !answer || answer.status !== "ANSWERED" || !answer.lines.length) return null;
   return { question: question.trim(), answer: answer.lines.map((line) => line.text).join(" ").slice(0, PREVIOUS_ANSWER_CHARS) };
 }
+
+/**
+ * "Bu maçı Jinx'e sor" (owner 2026-12-05, APP_LEVEL_UP_REVIEW P3): the
+ * questions match detail offers, naming the teams so the BFF's team tools
+ * (TEAM_MATCH, TEAM_FORM, STANDINGS, TEAM_DECISIONS) find this match. Only
+ * the question text is sent, as with any typed question.
+ */
+export function matchQuestions(home: string, away: string): string[] {
+  const h = home.trim(), a = away.trim();
+  if (!h || !a) return [];
+  return [
+    `${h} - ${a} maçı şu an nasıl?`,
+    `${h} son maçlarında nasıl?`,
+    `${a} son maçlarında nasıl?`,
+    `${h} ligde kaçıncı?`,
+    `${h} maçlarında BTB kararları nasıl gitti?`
+  ];
+}

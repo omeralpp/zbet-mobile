@@ -93,7 +93,7 @@ function SettingsIcon({ icon, color = colors.blue }: { icon: IconName; color?: s
   if (width / Math.max(1, fontScale) < 285) return null;
   return (
     <View style={styles.rowIcon}>
-      <MaterialCommunityIcons accessible={false} color={color} name={icon} size={iconSizes.control} />
+      <MaterialCommunityIcons aria-hidden color={color} name={icon} size={iconSizes.control} />
     </View>
   );
 }
@@ -178,7 +178,7 @@ function SettingsRow({
         {detail ? <Text nativeID={descriptionId} style={styles.rowDetail}>{detail}</Text> : null}
       </View>
       <MaterialCommunityIcons
-        accessible={false}
+        aria-hidden
         color={colors.textSubtle}
         name="chevron-right"
         size={iconSizes.control}
@@ -543,6 +543,16 @@ export default function MoreScreen() {
                 </View>
               );
             })}
+          </SettingsSection>
+
+          {/* Karne and Bugün neler oldu (owner 2026-12-05): both surfaces reach them here. */}
+          <SettingsSection title="Performans">
+            <SettingsRow icon="chart-line" title="Karne"
+              detail="Model başladığından beri birikimli net, yıldızların oranlara göre tutma payı, pazarlar, kuponlar ve Toto."
+              onPress={() => router.push("/karne" as never)} />
+            <SettingsRow icon="bell-outline" title="Bugün neler oldu"
+              detail="Bugün yayımlanan kararlar, sonuçlar, kuponlar ve Toto tek akışta."
+              onPress={() => router.push("/today" as never)} />
           </SettingsSection>
 
           {/* Jinx's AI (owner 2026-12-03, NXT-OBS-268): both surfaces reach it here. */}

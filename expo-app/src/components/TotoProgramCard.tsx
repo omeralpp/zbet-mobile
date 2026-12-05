@@ -126,7 +126,7 @@ export function TotoProgramCard({ program, showContextNote = true, compact = fal
             <Text style={styles.rowTitle}>Program {program.gcNo}</Text>
             <Text style={styles.week}>{span ?? program.weekText}</Text>
           </View>
-          <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="chevron-right" size={iconSizes.small} />
+          <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="chevron-right" size={iconSizes.small} />
         </View>
         <View style={styles.rowMetrics}>
           <View style={styles.metric}>

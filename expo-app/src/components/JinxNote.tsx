@@ -19,7 +19,7 @@ export function JinxNote({ matchKey, decisionId }: { matchKey: string; decisionI
   return (
     <View accessible accessibilityLabel={`Jinx notu, ${LABEL[note.kind]}: ${note.text}`} style={styles.note}>
       <View style={styles.head}>
-        <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="comment-quote-outline" size={iconSizes.inline} />
+        <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="comment-quote-outline" size={iconSizes.inline} />
         <Text style={styles.label}>Jinx notu · {LABEL[note.kind]}</Text>
       </View>
       <Text style={styles.text}>{note.text}</Text>

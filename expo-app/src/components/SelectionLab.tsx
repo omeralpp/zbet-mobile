@@ -13,7 +13,7 @@ import { currentSelectionComparison, currentShadowForecast, historicalSelection,
 import { SurfaceMaterial } from "./SurfaceMaterial";
 
 function Chevron({ open }: { open: boolean }) {
-  return <MaterialCommunityIcons accessible={false} color={semantic.intelligence}
+  return <MaterialCommunityIcons aria-hidden color={semantic.intelligence}
     name={open ? "chevron-up" : "chevron-down"} size={iconSizes.control} />;
 }
 
@@ -97,7 +97,7 @@ function Method({ arm, current, open, onPress, onResultsPress, wide }: {
             <Pressable accessibilityRole="link" accessibilityLabel="C3 sonuçlarını aç" onPress={onResultsPress}
               style={({ pressed, hovered }) => [styles.refresh, hovered && styles.hover, pressed && styles.pressed]}>
               <Text style={styles.refreshText}>C3 sonuçlarını aç</Text>
-              <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="arrow-right" size={iconSizes.inline} />
+              <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="arrow-right" size={iconSizes.inline} />
             </Pressable>
           ) : null}
         </View>
@@ -209,7 +209,7 @@ export function SelectionLab({ match, focused, wide }: { match: MatchDetail; foc
               disabled={query.isFetching || historyQuery.isFetching || !focused}
               onPress={() => { if (!current) void query.refetch(); if (historyQuery.isError) void historyQuery.refetch(); }}
               style={({ pressed, hovered }) => [styles.refresh, hovered && styles.hover, pressed && styles.pressed]}>
-              <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="refresh" size={iconSizes.inline} />
+              <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="refresh" size={iconSizes.inline} />
               <Text style={styles.refreshText}>{query.isFetching || historyQuery.isFetching ? "Yenileniyor…" : "Yenile"}</Text>
             </Pressable>
           ) : null}

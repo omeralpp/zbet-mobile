@@ -46,7 +46,7 @@ export function SectionHeader({
           ]}
         >
           <Text style={styles.action}>{actionLabel}</Text>
-          <MaterialCommunityIcons accessible={false} name="chevron-right" color={colors.blue} size={iconSizes.inline} />
+          <MaterialCommunityIcons aria-hidden name="chevron-right" color={colors.blue} size={iconSizes.inline} />
         </Pressable>
       ) : null}
     </View>

@@ -44,6 +44,7 @@ import {
 } from "./mock-data";
 import { MobileApiError, type MobileApi } from "./mobile-api";
 import { rebuildCohortsReportSchema, rebuildMatchSchema, rebuildReportSchema } from "./rebuild-schemas";
+import { mockRebuildSeries } from "./mock-karne";
 import { rebuildPressureHistorySchema, rebuildStatisticsSchema, rebuildPoolPathSchema } from "./rebuild-statistics-schemas";
 import { decisionContextSchema, type MatchJourney } from "./schemas";
 
@@ -191,6 +192,10 @@ export const mockMobileApi: MobileApi = {
   },
   async getRebuildReportWindow(_days, _through, signal) {
     return mockMobileApi.getRebuildCohortsReport(signal);
+  },
+  async getRebuildSeries(signal) {
+    await mockDelay(signal);
+    return mockRebuildSeries();
   },
   // Sample data publishes no RB1 facts, so both RB1 match reads are honestly
   // unavailable here, like the decision and report above.

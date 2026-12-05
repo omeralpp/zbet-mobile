@@ -49,7 +49,7 @@ export default function SignInScreen() {
       <Text accessibilityLiveRegion={unavailable ? "polite" : undefined} style={styles.description}>{description}</Text>
       {!unavailable && auth.error ? (
         <View accessibilityLiveRegion="polite" role="alert" style={styles.errorBox}>
-          <MaterialCommunityIcons accessible={false} color={semantic.warning} name="alert-circle-outline" size={iconSizes.control} />
+          <MaterialCommunityIcons aria-hidden color={semantic.warning} name="alert-circle-outline" size={iconSizes.control} />
           <Text style={styles.errorText}>{auth.error}</Text>
         </View>
       ) : null}
@@ -70,7 +70,7 @@ export default function SignInScreen() {
           {busy ? (
             reduceMotion ? null : <ActivityIndicator accessible={false} color={colors.onAction} />
           ) : (
-            <MaterialCommunityIcons accessible={false} color={colors.onAction} name={canRetry ? "refresh" : "arrow-right"} size={iconSizes.control} />
+            <MaterialCommunityIcons aria-hidden color={colors.onAction} name={canRetry ? "refresh" : "arrow-right"} size={iconSizes.control} />
           )}
         </Pressable>
       ) : null}

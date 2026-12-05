@@ -34,7 +34,7 @@ export function MatchCouponCard({ matchKey, today }: { matchKey: string; today: 
     <View style={styles.card}>
       <SurfaceMaterial accent={semantic.intelligence} radius={radii.lg} />
       <View style={styles.head}>
-        <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="ticket-confirmation-outline" size={iconSizes.control} />
+        <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="ticket-confirmation-outline" size={iconSizes.control} />
         <View style={styles.headCopy}>
           <Text style={styles.eyebrow}>GÜNLÜK KUPON{demo ? " · ÖRNEK VERİ" : ""}</Text>
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
@@ -63,7 +63,7 @@ export function MatchCouponCard({ matchKey, today }: { matchKey: string; today: 
         onPress={() => router.push({ pathname: "/super", params: { view: "COUPONS" } } as never)}
         style={({ hovered, pressed }) => [styles.action, (hovered || pressed) && styles.actionPressed]}>
         <Text style={styles.actionText}>Kuponun tüm maçları</Text>
-        <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="chevron-right" size={iconSizes.small} />
+        <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="chevron-right" size={iconSizes.small} />
       </Pressable>
     </View>
   );

@@ -6,6 +6,7 @@ import { SegmentedControl, ViewTabs } from "@/src/components/FilterControls";
 import { LocalTabPager } from "@/src/components/LocalTabPager";
 import { RebuildDecisionLog } from "@/src/components/RebuildDecisionLog";
 import { Screen } from "@/src/components/Screen";
+import { KarneLink } from "@/src/components/KarneLink";
 import { SelectionRuleLog } from "@/src/components/SelectionRuleLog";
 import { spacing } from "@/src/theme/theme";
 
@@ -43,7 +44,7 @@ export default function SuperScreen() {
   const setView = (next: LogView) => router.setParams({ view: next === "CHAMPION" ? "" : next });
   const setLabRule = (next: SelectionRule) => router.setParams({ view: "LAB", rule: next });
   return (
-    <Screen brand contentStyle={styles.screen} eyebrow="BTB SUPER" scroll={false} title="Karar günlüğü" wide>
+    <Screen action={<KarneLink />} brand contentStyle={styles.screen} eyebrow="BTB SUPER" scroll={false} title="Karar günlüğü" wide>
       <View style={styles.body}>
         <ViewTabs label="Karar günlüğü görünümü" onChange={setView} options={views} panelIdPrefix={viewPanelPrefix} value={current} />
         <LocalTabPager

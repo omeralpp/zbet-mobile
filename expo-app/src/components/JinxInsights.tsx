@@ -2,10 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
-import { iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
+import { iconSizes, interaction, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { jinxCouponReadingQuery, jinxDailyBriefQuery, jinxDecisionReviewQuery, jinxLiveMomentQuery, jinxMatchDossierQuery, jinxMatchStoryQuery,
   jinxTotoReadingQuery, jinxWeeklyMemoQuery } from "@/src/api/queries";
 import { JinxInsightCard } from "./JinxInsightCard";
+import { KarneLink } from "./KarneLink";
 
 /*
  * The four Jinx readings (NXT-OBS-268). Each hides itself while loading, on
@@ -18,18 +19,26 @@ export function JinxCouponReading({ day, tier, fixtureId }: { day: string; tier:
   return <JinxInsightCard insight={query.isError ? undefined : query.data} standalone={false} title="Jinx'in okuması" />;
 }
 
+/**
+ * The way into Jinx'e sor, in Jinx's colour. Match detail (owner 2026-12-05,
+ * P3) passes the teams so the screen offers that match's questions.
+ */
+export function JinxAskLink({ label = "Jinx'e sor", match }: { label?: string; match?: { home: string; away: string } }) {
+  const router = useRouter();
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={label}
+      onPress={() => router.push((match ? { pathname: "/jinx", params: match } : "/jinx") as never)}
+      style={({ hovered, pressed }) => [styles.ask, (hovered || pressed) && styles.pressed]}>
+      <Text style={styles.askText}>{label}</Text>
+      <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="arrow-right" size={iconSizes.inline} />
+    </Pressable>
+  );
+}
+
 /** (b) Özet: "Günün özeti" across BTB decisions, Daily Coupons and Toto. */
 export function JinxDailyBrief({ style }: { style?: StyleProp<ViewStyle> }) {
   const query = useQuery(jinxDailyBriefQuery);
-  const router = useRouter();
-  const ask = (
-    <Pressable accessibilityRole="link" onPress={() => router.push("/jinx" as never)}
-      style={({ hovered, pressed }) => [styles.ask, (hovered || pressed) && styles.pressed]}>
-      <Text style={styles.askText}>{"Jinx'e sor"}</Text>
-      <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="arrow-right" size={iconSizes.inline} />
-    </Pressable>
-  );
-  return <JinxInsightCard footer={ask} insight={query.isError ? undefined : query.data} style={style} title="Günün özeti" />;
+  return <JinxInsightCard footer={<JinxAskLink />} insight={query.isError ? undefined : query.data} style={style} title="Günün özeti" />;
 }
 
 /** (g) Match detail after the final whistle: the match's story for BTB's decisions. */
@@ -53,10 +62,15 @@ export function JinxMatchDossier({ matchKey, notStarted }: { matchKey: string; n
   return <JinxInsightCard insight={query.isError ? undefined : query.data} title="Maç dosyası" />;
 }
 
-/** Haftanın analizi: the last full week against the one before it. */
-export function JinxWeeklyMemo({ style }: { style?: StyleProp<ViewStyle> }) {
+/**
+ * Haftanın analizi: the last full week against the one before it. Owner
+ * 2026-12-05 (D3): on Özet's phone layout it is a one-line teaser, and the
+ * whole week opens with Karne; Karne itself shows it in full.
+ */
+export function JinxWeeklyMemo({ style, teaser = false, karneLink = true }: { style?: StyleProp<ViewStyle>; teaser?: boolean; karneLink?: boolean }) {
   const query = useQuery(jinxWeeklyMemoQuery);
-  return <JinxInsightCard insight={query.isError ? undefined : query.data} style={style} title="Haftanın analizi" />;
+  return <JinxInsightCard footer={karneLink ? <KarneLink label={teaser ? "Haftanın tamamı ve Karne" : "Karne"} /> : undefined}
+    insight={query.isError ? undefined : query.data} lineLimit={teaser ? 1 : undefined} style={style} title="Haftanın analizi" />;
 }
 
 /** Karar incelemesi: what happened after one settled decision; it never grades the decision. */
@@ -72,7 +86,7 @@ export function JinxLiveMoment({ matchKey, live }: { matchKey: string; live: boo
 }
 
 const styles = StyleSheet.create({
-  ask: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, minHeight: 40, paddingHorizontal: spacing.md,
+  ask: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, minHeight: interaction.minTouchTarget, paddingHorizontal: spacing.md,
     borderRadius: radii.round, borderWidth: 1, borderColor: semantic.intelligence },
   pressed: { opacity: 0.8 },
   askText: { ...typeScale.bodyCompact, color: semantic.intelligence, fontWeight: "700" }

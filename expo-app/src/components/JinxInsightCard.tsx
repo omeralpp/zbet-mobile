@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import type { JinxInsight } from "@/src/api/jinx-insights-schema";
 import { JinxAvatar } from "@/src/mascot/JinxAvatar";
-import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
+import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { JinxFlagButton } from "./JinxFlagButton";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 
@@ -14,16 +14,20 @@ import { SurfaceMaterial } from "./SurfaceMaterial";
  * Owner 2026-12-04: a `pending` reading says Jinx is still writing (the query
  * asks again), and an opened model reading can be flagged as wrong.
  */
-export function JinxInsightCard({ insight, title, standalone = true, style, footer }: {
+export function JinxInsightCard({ insight, title, standalone = true, style, footer, lineLimit }: {
   insight: JinxInsight | undefined;
   title: string;
   standalone?: boolean;
   style?: StyleProp<ViewStyle>;
-  footer?: ReactNode;
+  footer?: ReactNode | undefined;
+  /** A teaser shows its first lines only; the footer leads to the rest. */
+  lineLimit?: number | undefined;
 }) {
   const [open, setOpen] = useState(false);
   if (!insight || insight.status !== "AVAILABLE" || !insight.lines.length) return null;
-  const cited = new Set(insight.lines.flatMap((line) => line.facts));
+  const teaser = lineLimit !== undefined && insight.lines.length > lineLimit;
+  const lines = teaser ? insight.lines.slice(0, lineLimit) : insight.lines;
+  const cited = new Set(lines.flatMap((line) => line.facts));
   const facts = insight.facts.filter((fact) => cited.has(fact.id));
   return (
     <View style={[styles.card, standalone && styles.standalone, style]}>
@@ -37,19 +41,19 @@ export function JinxInsightCard({ insight, title, standalone = true, style, foot
         </View>
       </View>
       <View style={styles.lines}>
-        {insight.lines.map((line) => (
+        {lines.map((line) => (
           <View key={line.text} style={styles.line}>
             <View style={styles.bullet} />
             <Text style={styles.text}>{line.text}</Text>
           </View>
         ))}
       </View>
-      {insight.source === "MODEL" && facts.length ? (
+      {insight.source === "MODEL" && facts.length && !teaser ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
-          accessibilityLabel={open ? "Dayanakları gizle" : "Dayanakları gör"} onPress={() => setOpen(!open)}
+          accessibilityLabel={open ? "Dayanakları gizle" : "Dayanakları gör"} hitSlop={TOGGLE_SLOP} onPress={() => setOpen(!open)}
           style={({ hovered, pressed }) => [styles.toggle, (hovered || pressed) && styles.togglePressed]}>
           <Text style={styles.toggleText}>{open ? "Dayanakları gizle" : `Dayanakları gör · ${facts.length}`}</Text>
-          <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name={open ? "chevron-up" : "chevron-down"} size={iconSizes.inline} />
+          <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={open ? "chevron-up" : "chevron-down"} size={iconSizes.inline} />
         </Pressable>
       ) : null}
       {open ? (
@@ -63,6 +67,10 @@ export function JinxInsightCard({ insight, title, standalone = true, style, foot
   );
 }
 
+// The toggle stays a compact text link; its slop reaches the app's 44 pt touch target.
+const TOGGLE_HEIGHT = 26;
+const TOGGLE_SLOP = { top: (interaction.minTouchTarget - TOGGLE_HEIGHT) / 2, bottom: (interaction.minTouchTarget - TOGGLE_HEIGHT) / 2, left: 8, right: 8 };
+
 const styles = StyleSheet.create({
   card: { gap: spacing.sm },
   standalone: { padding: spacing.lg, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.borderSoft, overflow: "hidden" },
@@ -74,7 +82,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
   bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 8, backgroundColor: semantic.intelligence },
   text: { flex: 1, ...typeScale.body, color: colors.text },
-  toggle: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, paddingVertical: 4 },
+  toggle: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, minHeight: TOGGLE_HEIGHT },
   togglePressed: { opacity: 0.75 },
   toggleText: { ...typeScale.label, color: semantic.intelligence, fontWeight: "700" },
   facts: { gap: 4, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.sm, borderLeftWidth: 3,

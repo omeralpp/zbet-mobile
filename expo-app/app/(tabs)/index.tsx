@@ -207,9 +207,20 @@ export default function DashboardScreen() {
           </TutorialTarget>
         </View>
       )}
-      <JinxDailyBrief />
-      {/* Owner 2026-12-04 (Jinx review item 5): the last full week against the one before. */}
-      <JinxWeeklyMemo />
+      {/* Owner 2026-12-04 (Jinx review item 5): the last full week against the one before.
+          Wide web pairs the day and the week, as the counts above are paired,
+          so their short lines do not stretch across the whole page. */}
+      {wideWeb ? (
+        <View style={styles.jinxRow}>
+          <JinxDailyBrief style={styles.jinxColumn} />
+          <JinxWeeklyMemo style={styles.jinxColumn} />
+        </View>
+      ) : (
+        <>
+          <JinxDailyBrief />
+          <JinxWeeklyMemo teaser />
+        </>
+      )}
     </View>) : null,
     // Always present (v40 board), with its own state while nothing is published.
     // Today's coupons with live and final scores; history is in Karar günlüğü.
@@ -263,7 +274,7 @@ export default function DashboardScreen() {
                 onPress={() => router.push({pathname:"/live",params:{scope:hasLiveMatches || selectionUnavailable ? "LIVE" : "FIXTURE"}} as never)}
                 style={({ pressed, hovered }) => [styles.stateAction, wideWeb && styles.stateActionRow, hovered && styles.stateActionHover, pressed && { opacity: 0.78 }]}>
                 <Text style={styles.stateActionText}>{hasLiveMatches || selectionUnavailable ? "Tüm canlı maçları gör" : "Fikstürü gör"}</Text>
-                <MaterialCommunityIcons accessible={false} color={colors.blue} name="arrow-right" size={iconSizes.inline} />
+                <MaterialCommunityIcons aria-hidden color={colors.blue} name="arrow-right" size={iconSizes.inline} />
               </Pressable>
             )}
           </View>
@@ -385,6 +396,8 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md
   },
   metricsStack: { gap: spacing.md },
+  jinxRow: { flexDirection: "row", alignItems: "stretch", gap: spacing.md },
+  jinxColumn: { flex: 1, minWidth: 0 },
   metrics: {
     width: "100%",
     gap: spacing.md

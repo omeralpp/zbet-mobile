@@ -108,7 +108,7 @@ export function TodayResultCard({ now, variant = "row" }: { now: number; variant
           {active ? <Text style={styles.message}>{accountingNote}</Text> : null}
           {refreshStatus ? <Text accessibilityLiveRegion="polite" style={[styles.message, { color: colors.gold }]}>{refreshStatus}</Text> : null}
         </View>
-        <MaterialCommunityIcons accessible={false} color={colors.textMuted} name="chevron-right" size={iconSizes.control} />
+        <MaterialCommunityIcons aria-hidden color={colors.textMuted} name="chevron-right" size={iconSizes.control} />
       </Pressable>
       {/* Outside the card's own button, so two controls are never nested. */}
       {unavailable || refreshStatus ? (
@@ -121,7 +121,7 @@ export function TodayResultCard({ now, variant = "row" }: { now: number; variant
           onPress={() => { void query.refetch(); }}
           style={({ pressed }) => [styles.retry, jinx && (roomy ? styles.retryIndented : styles.retryIndentedNarrow), pressed && styles.retryPressed]}
         >
-          <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="refresh" size={iconSizes.small} />
+          <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="refresh" size={iconSizes.small} />
           <Text style={styles.retryText}>{query.isFetching ? "Deneniyor…" : "Tekrar dene"}</Text>
         </Pressable>
       ) : null}

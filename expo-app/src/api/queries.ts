@@ -93,6 +93,15 @@ export const rebuildCohortsReportQuery = queryOptions({ queryKey: ["rebuildCohor
 // 30-day view from sending thirty verifications to SAP at once.
 const windowReads = createRequestLimiter(3);
 /**
+ * Karne: the whole regime's day series. It moves only when a decision is
+ * published or settles, so it is read on each visit and every five minutes.
+ */
+export const rebuildSeriesQuery = queryOptions({
+  queryKey: ["rebuildSeries"],
+  queryFn: ({ signal }) => mobileApi.getRebuildSeries(signal),
+  staleTime: 120_000, refetchInterval: 300_000, retry: 1
+});
+/**
  * Karar günlüğü beyond today and yesterday: a window read only while the log
  * shows it. The log reads single days (7/30-day views are composed from them,
  * NXT-OBS-244). A window that includes today still settles, so it refreshes

@@ -1,11 +1,149 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-12-04
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7CEC099` + BFF fb12cb0 live (NXT-OBS-271), client pair not released
+Son güncelleme: 2026-12-05
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7CEC099` + BFF fb12cb0 live; pair f7c461d INCOMPLETE (Android crash, NXT-OBS-272); crash fix + level-up batch (NXT-OBS-273) pushed (cap 85b4d26), pair pending
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
+
+## App level-up batch (2026-12-05, pushed, pair pending)
+
+- Scope: NXT-OBS-273. Owner: "uygulamayı bütünsel olarak inceleyip ... nasıl
+  seviye atlatabiliriz ... en son commit push ve yayın yaparız". Review:
+  [APP_LEVEL_UP_REVIEW_2026-12-05.md](APP_LEVEL_UP_REVIEW_2026-12-05.md).
+  The owner picked P1, P2, P3 and D1-D3.
+- Owner approved the whole chain ("Evet, hepsini yap"): commit/push, BFF
+  restart, coordinated APK + web pair. Pushed on `claude/daily-coupons-flow`:
+  `zbet-cap` `85b4d26`, `zbet-mobile` in the commit carrying this entry.
+- BFF (`zbet-cap` `85b4d26`):
+  - new `GET /btb/rebuild/v2/report/series` (`btb-rebuild-series.v1`):
+    every Istanbul day since the regime's first decision with zero days
+    kept, `byStar` with the mean implied probability (1/quote) of settled
+    decisions, `byMarket`, the overall aggregate with its interval, and the
+    cohorts;
+  - `buildSeries` in `rebuild-report.js`; the provider's
+    `getCohortsReport` answers it under `{ series: true }` from the same
+    full read as the default report;
+  - read-only, display only; `test/rebuild-report-series.test.js`.
+- Client (`expo-app`), the same components on Android and web:
+  - **Karne** (`/karne`): overall summary with the 95 % interval and the
+    pilot caveat; the full Haftanın analizi; cumulative net curve with daily
+    bars (`KarneCurve`); "Yıldız sözünü tutuyor mu?" (hit rate beside the
+    odds' implied probability, no verdict under 20 settled); markets;
+    30-day coupon tiers; resulted Toto programs. Figures in
+    `src/utils/karne.ts` (tested).
+  - **Bugün neler oldu** (`/today`): today's decisions, coupon
+    publications and results, and Toto changes, newest first, from the
+    queries Özet already runs (`src/utils/today-feed.ts`, tested). A bell
+    in the brand bar opens it; on the web it stands in for push.
+  - **Bu maçı Jinx'e sor**: match detail opens `/jinx?home=&away=` with
+    five questions naming the teams (`matchQuestions`, tested).
+  - Entry points: Karne beside the Karar günlüğü title, the Özet week
+    card, Daha Fazla → Performans, and both pages in the Ctrl+K palette.
+  - D1: every icon's `accessible={false}` became `aria-hidden` (also the
+    two `Svg` roots); the web "non-boolean attribute" warning is gone.
+  - D2 narrowed: mock mode deliberately keeps the RB1 report unavailable,
+    so only the Karne series got sample data (`src/api/mock-karne.ts`).
+  - D3: on phones Özet shows the first line of Haftanın analizi and
+    "Haftanın tamamı ve Karne".
+- Checks:
+  - BFF `npm test` 1182/1182; a fixture series response parses with the
+    client `rebuildSeriesSchema`;
+  - client `npm run check` passed (typecheck, lint, 946 tests, 33 tooling,
+    brand);
+  - Android JS bundle (preview profile, pilot key unset): one Hermes bundle;
+  - verified web export: clean, 29 files, edge mode;
+  - mock web smoke: Karne (phone dark, desktop light), the feed, the bell,
+    the Karar günlüğü link, the Özet teaser and the match Ask flow.
+- Not covered: Karne with real data (the mock series is generated), and
+  the feed's decision rows (the mock report is unavailable; covered by
+  tests). The OpenAPI file does not list the window or series routes.
+- Next, each behind its own approval: commit/push `zbet-cap`, `zbet-mobile`
+  and the `btb-codex` receipts; a BFF restart from a new release folder
+  (the series route needs it; the f7c461d web client and older APKs keep
+  working); a coordinated pair carrying both this batch and the
+  NXT-OBS-272 crash fix.
+
+## Android gesture crash and Jinx design pass (2026-12-05, pushed with NXT-OBS-273)
+
+- Pair f7c461d (owner "Evet, ikisini de yayınla"):
+  - APK `87C99A92…A484` was delivered privately (Drive) and the owner
+    installed it.
+  - Web release `20261204T205534Z-f7c461d` is live on `app.surklase.com`.
+  - The Android smoke then failed. The owner sent four screenshots of a
+    crash in `react-native-gesture-handler` 3.3.0 (NXT-OBS-272).
+  - The batch stays `AWAITING_BOTH_CLIENT_SMOKE` with
+    `releaseComplete=false`. Receipt:
+    `btb-codex/docs/evidence/jinx-analyst-pilot-SMOKE-FAILED-2026-12-04.json`.
+  - Recovery is a new coordinated pair. Pair 7cec099 stays the rollback:
+    APK `81A641A3…`, web `20261203T161217Z-7cec099`.
+- Cause (confirmed from the RNGH 3.3.0 sources):
+  1. When a ScrollView claims a touch, RNGH calls
+     `cancelAllLegacyHandlers()` from `requestDisallowInterceptTouchEvent`.
+  2. That cancels a handler that was `reset()` (its orchestrator is null)
+     while it is still UNDETERMINED.
+  3. `moveToState` then throws on
+     `check(hostDetectorView != null || orchestrator != null)`.
+  4. Handlers get reset when a memoized gesture is rebuilt. `Screen`'s
+     edge-swipe gesture depended on the screen's new `onEdgeSwipeBack` each
+     render, and `MatchPathCard`'s depended on `pickAt`, which changes with
+     the data.
+  5. The new Jinx polling (8 s pending reads, 60 s Canlı an) re-renders
+     those screens more often, which made the crash likely.
+  - Expo SDK 58 pins `~3.3.0`, and no 3.3.x patch exists, so the fix is in
+    the app.
+- Fix:
+  - New `src/utils/use-latest-callback.ts`: a stable callback that calls the
+    latest function.
+  - `Screen` reads `onEdgeSwipeBack` through it, and the width through a
+    shared value.
+  - `MatchPathCard` reads `pickAt` through it.
+  - Both gestures now keep one identity while data refreshes.
+  - Guard: `src/components/gesture-identity.test.ts` fails when a memoized
+    gesture depends on a `useCallback` result or an `on…` prop. It would
+    have flagged both old patterns.
+  - Not proven on a device. Proof needs the new APK and the owner's
+    Android smoke.
+- Design pass on the Jinx surfaces. Each change rests on the app's own
+  rules, and each was rendered in both themes on phone and desktop web.
+  - `/ai`:
+    - The stacked phone layout let "Özellikler" draw over the last ledger
+      row, because each column had `flex: 1` inside the scroll content.
+      The columns now flex only when wide.
+    - Feature counters showed raw BFF code names ("generated 8") and model
+      rows showed raw outcomes ("son: TIMEOUT"). They now read in Turkish
+      through `src/utils/jinx-ai-status.ts` (tested). Zeros and unknown
+      names are left out.
+  - Touch targets now meet the app's 44 pt `interaction.minTouchTarget`:
+    - "Dayanakları gör" was 26 pt tall; hit slop fixes it.
+    - "Jinx'e sor" was 40 pt.
+    - The Ask chips were 36 pt.
+    - The fact links were 36 pt.
+  - Match detail: while live, Canlı an now sits under the coupon card,
+    next to the score, instead of below the pre-match news. Maç dosyası
+    stays under the news it sums up.
+  - Özet on wide web: Günün özeti and Haftanın analizi are paired side by
+    side, as the counts above them are, instead of two full-width cards
+    with short lines.
+  - Mock `NEWS` telemetry now uses the BFF's real counter names.
+- Client parity: the same components run on both surfaces, with no platform
+  exception.
+- Checks:
+  - typecheck and lint clean;
+  - 936/936 tests;
+  - Android JS bundle in the preview profile, with the pilot key unset for
+    that process: exported, one Hermes bundle;
+  - verified web export: clean, 27 files scanned, edge mode. It rewrote
+    the workspace `dist-web`; the published f7c461d release is unaffected.
+- Next, each behind its own approval:
+  1. commit and push `zbet-mobile`, plus the uncommitted `btb-codex`
+     receipts;
+  2. a new coordinated APK + web pair from that commit, run from
+     `jinx-analyst-bff-fb12cb0`. Its Android smoke must cover match detail
+     scrolling and Maçın yolu scrubbing while Jinx cards are polling.
+  - Until then, pair 7cec099 is the rollback. The f7c461d APK on the phone
+    crashes.
 
 ## Jinx AI review items 1–9 (2026-12-04, BFF live, client pair pending)
 

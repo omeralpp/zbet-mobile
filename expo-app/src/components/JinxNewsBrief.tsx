@@ -39,13 +39,13 @@ export function JinxNewsBrief({ matchKey, finished = false, standalone = false }
       {standalone ? <SurfaceMaterial radius={radii.lg} /> : null}
       <View style={styles.head}>
         <View style={styles.titleRow}>
-          <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="newspaper-variant-outline" size={iconSizes.small} />
+          <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="newspaper-variant-outline" size={iconSizes.small} />
           <Text accessibilityRole="header" aria-level={3} style={styles.title}>Maç gündemi</Text>
         </View>
         {!finished && (view.canRefresh || refreshing) ? (
           <Pressable accessibilityRole="button" accessibilityState={{ busy: refreshing }} disabled={refreshing} onPress={() => { void refresh(); }}
             style={({ pressed, hovered }) => [styles.refresh, hovered && styles.hover, pressed && styles.pressed]}>
-            <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="refresh" size={iconSizes.inline} />
+            <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="refresh" size={iconSizes.inline} />
             <Text style={styles.refreshText}>{refreshing ? "Taranıyor…" : "Yeniden tara"}</Text>
           </Pressable>
         ) : null}
@@ -63,7 +63,7 @@ export function JinxNewsBrief({ matchKey, finished = false, standalone = false }
                       key={`${item.key}-${source.number}`} onPress={() => { void Linking.openURL(source.url); }}
                       style={({ pressed, hovered }) => [styles.source, hovered && styles.hover, pressed && styles.pressed]}>
                       <Text numberOfLines={1} style={styles.sourceText}>{source.number} · {source.title}</Text>
-                      <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="open-in-new" size={12} />
+                      <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="open-in-new" size={12} />
                     </Pressable>
                   ))}
                 </View>

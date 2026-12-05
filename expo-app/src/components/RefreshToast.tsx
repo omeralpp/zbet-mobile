@@ -49,7 +49,7 @@ export function RefreshToast({ token }: { token: number | null }) {
         transform: [{ translateY: presence.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }]
       }]}
     >
-      <MaterialCommunityIcons accessible={false} color={semantic.positive} name="check-circle-outline" size={iconSizes.small} />
+      <MaterialCommunityIcons aria-hidden color={semantic.positive} name="check-circle-outline" size={iconSizes.small} />
       <Text style={styles.text}>Yenilendi</Text>
     </Animated.View>
   );

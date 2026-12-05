@@ -96,7 +96,10 @@ export function buildPaletteItems({
   // Jinx's own pages (NXT-OBS-268), reachable from the palette like any page.
   pages.push(
     item("page:jinx", "page", "Jinx'e sor", "Sayfa · yapay zekâ asistanı", { pathname: "/jinx" }, false, "jinx sor soru asistan yapay zeka ai"),
-    item("page:ai", "page", "Yapay zekâ nasıl çalışıyor", "Sayfa · modeller ve kurallar", { pathname: "/ai" }, false, "yapay zeka ai model seffaflik kurallar")
+    item("page:ai", "page", "Yapay zekâ nasıl çalışıyor", "Sayfa · modeller ve kurallar", { pathname: "/ai" }, false, "yapay zeka ai model seffaflik kurallar"),
+    // Owner 2026-12-05: the performance screen and today's feed.
+    item("page:karne", "page", "Karne", "Sayfa · model başladığından beri performans", { pathname: "/karne" }, false, "karne performans getiri yildiz kalibrasyon birim"),
+    item("page:today", "page", "Bugün neler oldu", "Sayfa · bugünün kararları, kuponları ve Toto'su", { pathname: "/today" }, false, "bugun akis bildirim olay")
   );
   const matchItems = matches.map((match) => {
     const live = match.status === "LIVE" || match.status === "HALF_TIME";

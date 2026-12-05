@@ -107,7 +107,7 @@ export function ReportTable({ title, groups, value, wide, sort, keepOrder = fals
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showFew }} aria-expanded={showFew}
             onPress={() => setShowFew(!showFew)} style={({ pressed, hovered }) => [styles.fewToggle, hovered && styles.hover, pressed && styles.pressed]}>
             <Text style={styles.fewText}>{fewText}</Text>
-            <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name={showFew ? "chevron-up" : "chevron-down"} size={iconSizes.inline} />
+            <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={showFew ? "chevron-up" : "chevron-down"} size={iconSizes.inline} />
           </Pressable>
           {showFew ? view.few.groups.map((group) => <Row group={group} key={group.key} label={labelFor?.(group)} scale={view.scale} sort={sort} value={value} wide={wide} />) : null}
         </>
@@ -137,7 +137,7 @@ export function ReportDetailsCard({ caption, scope, wide, children, notes }: {
           <Text style={styles.title}>Rapor ayrıntısı</Text>
           <Text style={styles.caption}>{caption}</Text>
         </View>
-        <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name={open ? "chevron-up" : "chevron-down"} size={iconSizes.control} />
+        <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={open ? "chevron-up" : "chevron-down"} size={iconSizes.control} />
       </Pressable>
       {open ? (
         <View nativeID={bodyId} style={styles.body}>

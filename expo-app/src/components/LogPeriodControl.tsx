@@ -86,7 +86,7 @@ export function LogPeriodControl({ align, choice, period, today, open, onOpenCha
           style={({ pressed }) => [styles.periodOption, selected && styles.periodOptionSelected, pressed && styles.pressed]}
         >
           <Text style={[styles.periodOptionText, selected && styles.periodOptionTextSelected]}>{option.label}</Text>
-          {selected ? <MaterialCommunityIcons accessible={false} color={colors.onAction} name="check" size={iconSizes.inline} /> : null}
+          {selected ? <MaterialCommunityIcons aria-hidden color={colors.onAction} name="check" size={iconSizes.inline} /> : null}
         </Pressable>
       );
   });

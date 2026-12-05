@@ -57,7 +57,7 @@ function glyph({ name, color, selected }: BtbIconProps) {
 
 export function BtbIcon(props: BtbIconProps) {
   return (
-    <Svg accessible={false} aria-hidden width={props.size} height={props.size} viewBox="0 0 24 24">
+    <Svg aria-hidden width={props.size} height={props.size} viewBox="0 0 24 24">
       {glyph(props)}
     </Svg>
   );

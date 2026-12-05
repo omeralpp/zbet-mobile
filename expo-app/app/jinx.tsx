@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { mobileApi } from "@/src/api";
 import type { JinxAsk, JinxAskPrevious } from "@/src/api/jinx-insights-schema";
@@ -13,9 +13,9 @@ import { describeUiError } from "@/src/components/ui-error";
 import { isAtLeast } from "@/src/layout/breakpoints";
 import { useBreakpoint } from "@/src/layout/use-breakpoint";
 import { JinxAvatar } from "@/src/mascot/JinxAvatar";
-import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
+import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { intentTarget } from "@/src/utils/search-intent";
-import { factHref, previousTurn } from "@/src/utils/jinx-ask";
+import { factHref, matchQuestions, previousTurn } from "@/src/utils/jinx-ask";
 
 /**
  * Jinx'e sor (NXT-OBS-268 a, d). One question goes two ways at once: the BFF
@@ -43,6 +43,10 @@ const refusedText = "Bu soruya cevap vermiyorum: bahis tavsiyesi ya da tahmin is
 export default function JinxAskScreen() {
   const router = useRouter();
   const wide = isAtLeast(useBreakpoint(), "wide");
+  // From match detail (owner 2026-12-05, P3): the match's own questions replace the general examples.
+  const { home, away } = useLocalSearchParams<{ home?: string; away?: string }>();
+  const forMatch = matchQuestions(home ?? "", away ?? "");
+  const suggestions = forMatch.length ? forMatch : examples;
   const [draft, setDraft] = useState("");
   const [asked, setAsked] = useState("");
   const [previous, setPrevious] = useState<JinxAskPrevious | null>(null);
@@ -91,12 +95,13 @@ export default function JinxAskScreen() {
             <Pressable accessibilityRole="button" accessibilityLabel="Sor" accessibilityState={{ disabled: draft.trim().length < 3 || ask.isPending }}
               disabled={draft.trim().length < 3 || ask.isPending} onPress={() => submit()}
               style={({ hovered, pressed }) => [styles.send, (hovered || pressed) && styles.pressed, (draft.trim().length < 3 || ask.isPending) && styles.disabled]}>
-              <MaterialCommunityIcons accessible={false} color={colors.background} name="send" size={iconSizes.control} />
+              <MaterialCommunityIcons aria-hidden color={colors.background} name="send" size={iconSizes.control} />
             </Pressable>
           </View>
+          {!asked && forMatch.length ? <Text style={styles.matchContext}>{home} – {away} maçı için:</Text> : null}
           {!asked ? (
             <View style={styles.examples}>
-              {examples.map((example) => (
+              {suggestions.map((example) => (
                 <Pressable key={example} accessibilityRole="button" onPress={() => submit(example)}
                   style={({ hovered, pressed }) => [styles.chip, (hovered || pressed) && styles.pressed]}>
                   <Text style={styles.chipText}>{example}</Text>
@@ -128,7 +133,7 @@ export default function JinxAskScreen() {
             <Pressable accessibilityRole="button" onPress={() => router.push(target.href as never)}
               style={({ hovered, pressed }) => [styles.open, (hovered || pressed) && styles.pressed]}>
               <Text style={styles.openText}>{target.label} · aç</Text>
-              <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="arrow-right" size={iconSizes.inline} />
+              <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="arrow-right" size={iconSizes.inline} />
             </Pressable>
           </View>
         ) : null}
@@ -168,7 +173,7 @@ function Answer({ answer, onOpen }: { answer: JinxAsk; onOpen: (href: string) =>
               {fact.screen && factHref(fact.screen) ? (
                 <Pressable accessibilityRole="link" accessibilityLabel={`${fact.text} ekranını aç`} onPress={() => onOpen(factHref(fact.screen as string) as string)}
                   style={({ hovered, pressed }) => [styles.factLink, (hovered || pressed) && styles.pressed]}>
-                  <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="open-in-app" size={iconSizes.inline} />
+                  <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="open-in-app" size={iconSizes.inline} />
                 </Pressable>
               ) : null}
             </View>
@@ -200,7 +205,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   disabled: { opacity: 0.4 },
   examples: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  chip: { minHeight: 36, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radii.round, borderWidth: 1, borderColor: colors.border },
+  matchContext: { ...typeScale.meta, color: colors.textMuted, fontWeight: "700" },
+  chip: { minHeight: interaction.minTouchTarget, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radii.round, borderWidth: 1, borderColor: colors.border },
   chipText: { ...typeScale.bodyCompact, color: colors.text },
   caption: { ...typeScale.meta, color: colors.textMuted },
   error: { ...typeScale.bodyCompact, color: semantic.negative },
@@ -215,7 +221,7 @@ const styles = StyleSheet.create({
   factsTitle: { ...typeScale.label, color: colors.textMuted, fontWeight: "700" },
   factRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   fact: { flex: 1, ...typeScale.bodyCompact, color: colors.textMuted },
-  factLink: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  factLink: { width: interaction.minTouchTarget, height: interaction.minTouchTarget, alignItems: "center", justifyContent: "center" },
   notice: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface },
   noticeText: { flex: 1, ...typeScale.bodyCompact, color: colors.text },
   intent: { gap: spacing.xs },

@@ -9,6 +9,7 @@ import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop, Text as S
 import type { MatchDetail } from "@/src/api/schemas";
 import { colors, fontFamilies, iconSizes, numericFont, radii, semantic, spacing, textFont, typeScale } from "@/src/theme/theme";
 import { formatSelection } from "@/src/utils/format";
+import { useLatestCallback } from "@/src/utils/use-latest-callback";
 import { formatQuote, formatUnits, resultPresentation, unitsTone } from "@/src/utils/rebuild-display";
 import { ResultPill, toneColor } from "./DecisionTicket";
 import { JourneyEventGlyph, journeySvgAccessibility } from "./JourneyEventIcon";
@@ -262,6 +263,9 @@ export const MatchPathCard = memo(function MatchPathCard({ match, model, synthet
 
   // One gesture canvas owns physical input: a horizontal drag walks the
   // moments, a tap picks the mark under it; vertical movement scrolls the page.
+  // The gesture keeps one identity while data refreshes: it calls the latest
+  // pickAt through a stable callback (see use-latest-callback.ts).
+  const pickLatest = useLatestCallback(pickAt);
   const startX = useSharedValue(0);
   const startY = useSharedValue(0);
   const dragging = useSharedValue(false);
@@ -280,11 +284,11 @@ export const MatchPathCard = memo(function MatchPathCard({ match, model, synthet
       })
       .onTouchesUp((_event, manager) => { "worklet"; if (!dragging.get()) manager.fail(); })
       .onTouchesCancelled((_event, manager) => { "worklet"; manager.fail(); })
-      .onUpdate((event) => { "worklet"; scheduleOnRN(pickAt, event.x, null); })
+      .onUpdate((event) => { "worklet"; scheduleOnRN(pickLatest, event.x, null); })
       .onFinalize(() => { "worklet"; dragging.set(false); });
-    const tap = Gesture.Tap().maxDistance(8).runOnJS(true).onEnd((event, success) => { if (success) pickAt(event.x, event.y); });
+    const tap = Gesture.Tap().maxDistance(8).runOnJS(true).onEnd((event, success) => { if (success) pickLatest(event.x, event.y); });
     return Gesture.Exclusive(pan, tap);
-  }, [dragging, pickAt, startX, startY]);
+  }, [dragging, pickLatest, startX, startY]);
 
   const chart = (
     <View style={styles.chartBox} onLayout={(event) => setWidth(Math.max(240, event.nativeEvent.layout.width))}>

@@ -151,7 +151,7 @@ export function ViewTabs<T extends Key>({ label, options, value, onChange, panel
               hovered && !selected && styles.tabHover, selected && styles.tabSelected,
               focusedOption === option.id && styles.segmentFocused, pressed && styles.pressed]}
           >
-            {option.icon && showIcons ? <MaterialCommunityIcons accessible={false} color={selected ? colors.actionFill : colors.textMuted} name={option.icon} size={iconSizes.small} /> : null}
+            {option.icon && showIcons ? <MaterialCommunityIcons aria-hidden color={selected ? colors.actionFill : colors.textMuted} name={option.icon} size={iconSizes.small} /> : null}
             <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{option.label}</Text>
             {option.note ? <Text numberOfLines={1} style={styles.tabNote}>{option.note}</Text> : null}
           </Pressable>

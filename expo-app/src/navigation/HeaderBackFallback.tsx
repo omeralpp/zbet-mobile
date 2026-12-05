@@ -16,7 +16,7 @@ export function HeaderBackFallback({ routeName }: { routeName: string }) {
       onPress={() => router.replace(backFallbackTarget(routeName, from))}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <MaterialCommunityIcons accessible={false} color={colors.text} name="arrow-left" size={iconSizes.control} />
+      <MaterialCommunityIcons aria-hidden color={colors.text} name="arrow-left" size={iconSizes.control} />
     </Pressable>
   );
 }

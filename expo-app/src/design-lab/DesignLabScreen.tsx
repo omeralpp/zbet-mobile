@@ -341,14 +341,14 @@ export default function DesignLabScreen({ onExit }: { onExit: () => void }) {
       <View style={styles.headerInner}>
         <View style={styles.headerRow}>
           <Button label="Atölyeden çık" onPress={onExit} style={styles.headerButton}>
-            <MaterialCommunityIcons accessible={false} name="arrow-left" size={20} color={p.text} />
+            <MaterialCommunityIcons aria-hidden name="arrow-left" size={20} color={p.text} />
           </Button>
           <View style={styles.flex}>
             <Text accessibilityRole="header" role="heading" aria-level={1} style={[roomy ? typeScale.pageTitle : typeScale.moduleTitle, { color: p.text }]}>Tasarım atölyesi</Text>
             <Text style={[typeScale.meta, { color: p.warning }]}>Örnek veri</Text>
           </View>
           <Button label={dark ? "Açık önizleme temasına geç" : "Koyu önizleme temasına geç"} onPress={() => setDark(value => !value)} style={styles.headerButton}>
-            <MaterialCommunityIcons accessible={false} name={dark ? "weather-sunny" : "weather-night"} size={20} color={p.text} />
+            <MaterialCommunityIcons aria-hidden name={dark ? "weather-sunny" : "weather-night"} size={20} color={p.text} />
           </Button>
         </View>
         <LabTabs label="Atölye bölümleri" prefix="lab-mode" options={modes} value={mode} onChange={changeLabMode} grow={!roomy} />

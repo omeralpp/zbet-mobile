@@ -63,6 +63,8 @@ test("an empty query lists the pages and the live matches only", () => {
     "Daha Fazla",
     "Jinx'e sor",
     "Yapay zekâ nasıl çalışıyor",
+    "Karne",
+    "Bugün neler oldu",
     "Yukatel Adana Demirspor - Fatih Karagümrük Spor Kulübü"
   ]);
 });

@@ -99,7 +99,7 @@ export function AppShell({ children, signedIn, immersive = false }: PropsWithChi
         {signedIn && recoveryNeeded ? (
           <View style={styles.recovery}>
             <View role="alert" style={styles.recoveryMessage}>
-              <MaterialCommunityIcons accessible={false} color={semantic.warning} name="lock-clock" size={iconSizes.control} />
+              <MaterialCommunityIcons aria-hidden color={semantic.warning} name="lock-clock" size={iconSizes.control} />
               <View style={styles.recoveryCopy}>
                 <Text style={styles.recoveryTitle}>Oturumu yenile</Text>
                 <Text style={styles.recoveryText}>Girişten sonra bu sayfaya döneceksin.</Text>

@@ -494,7 +494,7 @@ export function RebuildDecisionLog() {
   const searchField = (
     <View style={styles.searchGroup}>
       <View style={[styles.searchField, searchFocused && styles.searchFieldFocused, searchFocused && Platform.OS === "web" && styles.searchFieldFocusedWeb]}>
-        <MaterialCommunityIcons accessible={false} color={colors.textMuted} name="magnify" size={iconSizes.inline} />
+        <MaterialCommunityIcons aria-hidden color={colors.textMuted} name="magnify" size={iconSizes.inline} />
         <TextInput
           ref={searchInput}
           accessibilityLabel="Karar günlüğünde takım veya lig ara"
@@ -518,7 +518,7 @@ export function RebuildDecisionLog() {
         />
         {search ? (
           <Pressable accessibilityLabel="Karar aramasını temizle" accessibilityRole="button" onPress={clearSearch} style={styles.clearSearch}>
-            <MaterialCommunityIcons accessible={false} color={colors.blue} name="close" size={iconSizes.inline} />
+            <MaterialCommunityIcons aria-hidden color={colors.blue} name="close" size={iconSizes.inline} />
           </Pressable>
         ) : null}
       </View>

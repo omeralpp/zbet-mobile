@@ -34,7 +34,7 @@ function OddsChange({ first, latest, onlyLatest = false }: { first: number; late
   return (
     <View style={styles.oddsChange}>
       {onlyLatest ? null : <Text style={styles.oddsFirst}>{formatRate(first)}</Text>}
-      <MaterialCommunityIcons accessible={false} color={color} name={trend === "UP" ? "arrow-up-bold" : "arrow-down-bold"} size={iconSizes.inline} />
+      <MaterialCommunityIcons aria-hidden color={color} name={trend === "UP" ? "arrow-up-bold" : "arrow-down-bold"} size={iconSizes.inline} />
       <Text style={[styles.odds, { color }]}>{formatRate(latest)}</Text>
     </View>
   );
@@ -71,7 +71,7 @@ function LegRow({ leg, live, onOpen, now, latest }: { leg: DailyCouponLeg; live:
         </View>
         {upcoming ? null : <Text style={[styles.meta, lost && styles.lostText]}>{lost ? "Kuponu yatıran maç" : status}</Text>}
       </View>
-      {onOpen ? <MaterialCommunityIcons accessible={false} color={colors.textMuted} name="chevron-right" size={iconSizes.small} /> : null}
+      {onOpen ? <MaterialCommunityIcons aria-hidden color={colors.textMuted} name="chevron-right" size={iconSizes.small} /> : null}
     </>
   );
   if (!onOpen) return <View accessibilityLabel={label} accessible style={[styles.leg, lost && styles.legLost]}>{body}</View>;

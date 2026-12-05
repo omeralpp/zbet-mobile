@@ -164,7 +164,7 @@ export function mockJinxAiStatus(): JinxAiStatusV2 {
     ],
     ledger: mockLedger(),
     features: [
-      { id: "NEWS", name: "Maç gündemi", enabled: true, telemetry: { generated: 8 } },
+      { id: "NEWS", name: "Maç gündemi", enabled: true, telemetry: { requests: 12, generations: 8, cacheHits: 3 } },
       { id: "NOTES", name: "Jinx notları ve maskot cümleleri", enabled: true, telemetry: { notesGenerated: 5 } },
       { id: "COUPON", name: "Kupon yorumu", enabled: true, telemetry: { model: 3, facts: 1, rejected: 0, refused: 0 } },
       { id: "DAILY", name: "Günün özeti", enabled: true, telemetry: { model: 1, facts: 0, rejected: 0, refused: 0 } },

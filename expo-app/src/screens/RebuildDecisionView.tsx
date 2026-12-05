@@ -238,7 +238,7 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
           style={({ pressed }) => [styles.disclosure, pressed && styles.pressed]}
         >
           <Text style={styles.disclosureText}>{showDetail ? "Ayrıntıyı gizle" : "Kanıt ayrıntısı"}</Text>
-          <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name={showDetail ? "chevron-up" : "chevron-down"} size={iconSizes.small} />
+          <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={showDetail ? "chevron-up" : "chevron-down"} size={iconSizes.small} />
         </Pressable>
         {showDetail ? (
           <View style={styles.rows}>
@@ -446,7 +446,7 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
           style={({ hovered, pressed }) => [styles.outcomeAction, hovered && styles.hover, pressed && styles.pressed]}
         >
           <Text style={styles.disclosureText}>Maç detayını aç</Text>
-          <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="chevron-right" size={iconSizes.control} />
+          <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="chevron-right" size={iconSizes.control} />
         </Pressable>
       ) : null}
     </View>
@@ -512,9 +512,9 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
               onPress={() => setShowSections((visible) => !visible)}
               style={({ hovered, pressed }) => [styles.sectionShortcut, hovered && styles.hover, pressed && styles.pressed]}
             >
-              <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="format-list-bulleted" size={iconSizes.small} />
+              <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="format-list-bulleted" size={iconSizes.small} />
               <Text style={styles.disclosureText}>Bölümlere git</Text>
-              <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name={showSections ? "chevron-up" : "chevron-down"} size={iconSizes.small} />
+              <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={showSections ? "chevron-up" : "chevron-down"} size={iconSizes.small} />
             </Pressable>
           ) : null}
           {wide || showSections ? (
@@ -523,7 +523,7 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
                 <Pressable key={id} accessibilityLabel={sectionTitles[id]} accessibilityRole="button" onPress={() => jumpToModule(id)}
                   style={({ hovered, pressed }) => [styles.sectionShortcut, hovered && styles.hover, pressed && styles.pressed]}>
                   <Text style={styles.disclosureText}>{sectionTitles[id]}</Text>
-                  <MaterialCommunityIcons accessible={false} color={semantic.intelligence} name="arrow-down" size={iconSizes.small} />
+                  <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="arrow-down" size={iconSizes.small} />
                 </Pressable>
               ))}
             </View>

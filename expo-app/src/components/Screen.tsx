@@ -1,5 +1,5 @@
 import {
-  useCallback,
+  useEffect,
   useMemo,
   type PropsWithChildren,
   type ReactNode,
@@ -28,6 +28,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { isAtLeast, resolveBreakpoint, wideContentMaxWidth } from "@/src/layout/breakpoints";
 import { btbCompactMark } from "@/src/theme/brand-mark";
+import { useLatestCallback } from "@/src/utils/use-latest-callback";
+import { TodayButton } from "./TodayButton";
 import { RefreshDataButton } from "@/src/web/RefreshDataButton";
 import {
   edgeSwipe,
@@ -92,6 +94,7 @@ function BrandBar() {
       <Image accessibilityIgnoresInvertColors accessible={false} aria-hidden source={btbCompactMark} style={styles.brandMark} />
       <Text accessibilityRole="header" style={styles.brandName}>BTB</Text>
       <View style={styles.flex} />
+      <TodayButton />
       <RefreshDataButton variant="icon" />
       <View style={styles.mascotDock} />
     </View>
@@ -130,9 +133,11 @@ export function Screen({
   const gestureStartY = useSharedValue(0);
   const gestureActivated = useSharedValue(false);
 
-  const commitEdgeSwipe = useCallback(() => {
-    onEdgeSwipeBack?.();
-  }, [onEdgeSwipeBack]);
+  // Screens pass a new onEdgeSwipeBack on every render; the gesture must not
+  // follow it (see use-latest-callback.ts), so it reads the latest one.
+  const commitEdgeSwipe = useLatestCallback(onEdgeSwipeBack);
+  const swipeWidth = useSharedValue(width);
+  useEffect(() => { swipeWidth.set(width); }, [swipeWidth, width]);
 
   // Main and page-local tabs use native pagers. `Screen` owns only the detail
   // screen's leading-edge back gesture, so no competing pan handler sits above
@@ -202,7 +207,7 @@ export function Screen({
         stateManager.fail();
       })
       .onUpdate((event) => {
-        swipeX.set(Math.max(0, Math.min(width, event.translationX)));
+        swipeX.set(Math.max(0, Math.min(swipeWidth.get(), event.translationX)));
       })
       .onEnd((event) => {
         const shouldCommit = shouldCommitEdgeSwipe(
@@ -230,7 +235,7 @@ export function Screen({
     gestureStartY,
     reduceMotion,
     swipeX,
-    width
+    swipeWidth
   ]);
   const gestureEnabled = edgeSwipeBack;
   const gestureStyle = useAnimatedStyle(() => ({

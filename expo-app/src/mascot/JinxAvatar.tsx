@@ -38,7 +38,7 @@ export function JinxAvatar({ size, frame = 0, style }: { size: number; frame?: J
   const shell = `${id}-shell`;
   const face = `${id}-face`;
   return (
-    <Svg accessible={false} aria-hidden width={size} height={size} viewBox="0 0 100 100" style={style}>
+    <Svg aria-hidden width={size} height={size} viewBox="0 0 100 100" style={style}>
       <Defs>
         <LinearGradient id={rim} x1="0%" y1="18%" x2="100%" y2="84%">
           <Stop offset="0" stopColor={brand.sky} />

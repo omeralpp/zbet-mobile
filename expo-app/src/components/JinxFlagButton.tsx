@@ -26,7 +26,7 @@ export function JinxFlagButton({ feature, label = "Bu cümle yanlış" }: { feat
     <Pressable accessibilityHint="Yanlış bir cümle olduğunu Jinx'in kalite sayacına bildirir; metin gönderilmez" accessibilityLabel={label}
       accessibilityRole="button" accessibilityState={{ busy: state === "SENDING" }} disabled={state === "SENDING"} hitSlop={8}
       onPress={() => { void send(); }} style={({ hovered, pressed }) => [styles.button, hovered && styles.hover, pressed && styles.pressed]}>
-      <MaterialCommunityIcons accessible={false} color={colors.textSubtle} name="flag-outline" size={14} />
+      <MaterialCommunityIcons aria-hidden color={colors.textSubtle} name="flag-outline" size={14} />
       <Text style={styles.text}>{state === "FAILED" ? "Gönderilemedi, yeniden dene" : label}</Text>
     </Pressable>
   );
