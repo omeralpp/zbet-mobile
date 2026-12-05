@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { dailyCouponWindowQuery, rebuildSeriesQuery, totoProgramsQuery } from "@/src/api/queries";
-import type { RebuildSeriesAvailable } from "@/src/api/rebuild-schemas";
+import { isSeriesPreparing, type RebuildSeriesAvailable } from "@/src/api/rebuild-schemas";
 import { couponEntries, filterCoupons, summarizeCoupons, tierNames, tierOrder } from "@/src/components/daily-coupon-view";
 import { JinxWeeklyMemo } from "@/src/components/JinxInsights";
 import { KarneCurve } from "@/src/components/KarneCurve";
@@ -36,6 +36,7 @@ export default function KarneScreen() {
       else router.replace("/");
     }} title="Karne" subtitle="RB1 modeli başladığından beri; her karar bir varsayımsal birimle." wide={wide}>
       {series.data?.availability === "AVAILABLE" ? <Report data={series.data} wide={wide} />
+        : isSeriesPreparing(series.data) ? <LoadingState label="Karne hazırlanıyor: model başladığından beri her gün tek tek doğrulanıyor" />
         : series.data ? <ErrorState error={new Error("Karne şu an doğrulanamadı.")} onRetry={() => { void series.refetch(); }} />
           : series.isError ? <ErrorState error={series.error} onRetry={() => { void series.refetch(); }} />
             : <LoadingState label="Karne yükleniyor" />}

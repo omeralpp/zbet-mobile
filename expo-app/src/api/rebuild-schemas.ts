@@ -116,3 +116,5 @@ export const rebuildSeriesSchema = z.discriminatedUnion("availability", [
 ]);
 export type RebuildSeries = z.infer<typeof rebuildSeriesSchema>;
 export type RebuildSeriesAvailable = Extract<RebuildSeries, { availability: "AVAILABLE" }>;
+/** The BFF is still verifying the regime day by day; the answer follows shortly. */
+export const isSeriesPreparing = (series: RebuildSeries | undefined) => series?.availability === "UNAVAILABLE" && series.reason === "SERIES_PREPARING";

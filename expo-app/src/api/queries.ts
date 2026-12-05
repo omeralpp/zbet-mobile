@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { mobileApi } from "./index";
 import type { JinxInsight } from "./jinx-insights-schema";
-import type { ReportWindowDays } from "./rebuild-schemas";
+import { isSeriesPreparing, type ReportWindowDays } from "./rebuild-schemas";
 import type { SelectionRule } from "./selection-decisions-schema";
 import { createRequestLimiter } from "./request-limiter";
 import { totoInPlay } from "@/src/utils/toto-lifecycle";
@@ -99,7 +99,10 @@ const windowReads = createRequestLimiter(3);
 export const rebuildSeriesQuery = queryOptions({
   queryKey: ["rebuildSeries"],
   queryFn: ({ signal }) => mobileApi.getRebuildSeries(signal),
-  staleTime: 120_000, refetchInterval: 300_000, retry: 1
+  // The BFF builds the series from single verified days; while a cold build
+  // runs it answers SERIES_PREPARING, so the screen asks again shortly.
+  staleTime: 120_000, retry: 1,
+  refetchInterval: (query) => isSeriesPreparing(query.state.data) ? 4_000 : 300_000
 });
 /**
  * Karar günlüğü beyond today and yesterday: a window read only while the log
