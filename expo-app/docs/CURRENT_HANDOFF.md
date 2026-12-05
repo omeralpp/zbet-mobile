@@ -1,13 +1,30 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-05
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 8152859` + BFF `f92f3d4` with Gemini and Groq live
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 89e2079`. Notification BFF `d4cd359` live.
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Notification review and fixes (2026-12-05, local validation)
+## Notification review and fixes (2026-12-05, closed)
+
+- The Windows task now runs the clean pushed BFF `d4cd359` from
+  `C:/dev/btb-runtime/releases/notification-outcomes-89e2079-bff-d4cd359`.
+  All 16 scheduler jobs were idle at the stop. Both health endpoints passed,
+  the opt-in live report carried timestamps for 14 settled Super records,
+  and the installed report contract passed its compatibility check.
+- The accepted pair is built from clean pushed Mobile commit `89e2079`.
+  The signed ARM64 APK (`EDF08824FAE4…1FF66`, 39,267,412 bytes) was uploaded
+  to the existing owner-only `BTB APK` folder. Permissions, signature, ABI
+  and authenticated SHA-256 readback passed. The owner confirmed “APK installed
+  properly and works.” The matching web release `20261205T132436Z-89e2079`
+  (tree `18E1325DE1E2…D20CC`) then passed all 79 served-file checks, the public
+  Cloudflare Access probe and both runtime health checks. The owner confirmed
+  the published client in Chrome. The paired verifier returned `COMPLETE`.
+  The accepted APK is retained locally. The previous `8152859` APK was
+  removed locally after verifying its archived delivery and the new APK hash.
+  Receipts are under `btb-codex/docs/evidence/notification-outcomes-pilot-*-2026-12-05.json`.
 
 - Android and desktop web share the updated **Bugün neler oldu** feed. It
   uses settlement update time for the last seven publication days, shows
@@ -37,8 +54,9 @@ and the dated release reports/receipts.
 - Full Mobile and BFF gates, BFF production build, Android JS bundle and
   verified web export passed. Chrome mock smoke passed for filters and
   coupon navigation at phone and desktop widths, plus a dated archive link.
-  Physical Android notification delivery and tap handling await the released
-  build. BFF activation and coordinated client delivery retain their approvals.
+  The owner confirmed that tapping a notification works on the installed
+  Android APK. The Android tap receipt records the final owner check and closes
+  the notification release task.
 
 ## Jinx Gemini and Groq routing (2026-12-05, pilot BFF active)
 
