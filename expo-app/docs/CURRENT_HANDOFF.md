@@ -1,11 +1,29 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-05
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 52473CD` + BFF f92f3d4 live (Karne series); pairs f7c461d and 49b9e7e superseded and incomplete
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 8152859` + BFF f92f3d4 live (Karne series); pairs f7c461d and 49b9e7e superseded and incomplete
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
+
+## Accepted pair 8152859 (2026-12-05)
+
+- COMPLETE: the owner replied "Installed, passed" for APK
+  `0C888993…C561` (Drive file `1fJjRJXnVcvAawezOa121GAsuoAYFJ_83`) and
+  "Web passed" for web release `20261205T092640Z-8152859` (tree
+  `28CE0A42…1416`). Receipts:
+  `btb-codex/docs/evidence/teamname-pilot-*-2026-12-05.json`.
+- It supersedes 52473cd and adds only NXT-OBS-275: coupon match hero names
+  shrink (15 to 11 px, `src/utils/team-name-fit.ts`) until their widest
+  word fits, up to three lines; the score block floor is 72 px. Archived in
+  `observation_archive/nxt-obs-275_team_name_wrap_2026-12-05.md`.
+- Runtime unchanged: BFF `f92f3d4` from
+  `C:/dev/btb-runtime/releases/karne-49b9e7e-bff-f92f3d4` (its zbet-mobile
+  clone now at 8152859); both `/health` endpoints OK after the publish.
+- Not tested in this pair: Bilyoner fill. The other hero screens (match
+  detail, Super decision) were not changed; no mid-word break was observed
+  there.
 
 ## Accepted pair 52473cd (2026-12-05)
 
