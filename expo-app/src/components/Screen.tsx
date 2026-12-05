@@ -144,7 +144,15 @@ export function Screen({
   // vertical lists or pager content.
   const panGesture = useMemo(() => {
     return Gesture.Pan()
-      .enabled(edgeSwipeBack)
+      // Android has its own back gesture from the same edge and a back
+      // button, so the handler stays disabled there (owner 2026-12-05,
+      // NXT-OBS-274). An enabled handler on Android crashed the app when a
+      // touch stopped a scroll fling: the ScrollView took the touch and
+      // gesture-handler 3.3.0 (3.5.1 is the same) cancelled the pending
+      // handler and threw "Manually handled gesture had not been assigned to
+      // any detector". Reproduced on the emulator on every swipe-back screen;
+      // a disabled handler is never recorded, as on the tab screens.
+      .enabled(edgeSwipeBack && Platform.OS !== "android")
       .manualActivation(true)
       .maxPointers(1)
       .onTouchesDown((event) => {

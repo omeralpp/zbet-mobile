@@ -60,7 +60,9 @@ test("live uses one switch, pins, and keeps the native star-filter page", () => 
 test("the shared screen no longer installs a competing main-tab pan", () => {
   const screen = source("src/components/Screen.tsx");
   assert.doesNotMatch(screen, /tabSwipe/);
-  assert.match(screen, /\.enabled\(edgeSwipeBack\)/);
+  // Android uses its own back gesture; an enabled pan there crashed when a
+  // touch stopped a scroll fling (NXT-OBS-274), so only web enables it.
+  assert.match(screen, /\.enabled\(edgeSwipeBack && Platform\.OS !== "android"\)/);
 });
 
 test("no screen opens the retired Fiori web view", () => {

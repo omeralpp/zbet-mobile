@@ -1,11 +1,34 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-05
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7CEC099` + BFF fb12cb0 live; pair f7c461d INCOMPLETE (Android crash, NXT-OBS-272); crash fix + level-up batch (NXT-OBS-273) pushed (cap 85b4d26), pair pending
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 7CEC099` + BFF f92f3d4 live (Karne series); pairs f7c461d and 49b9e7e INCOMPLETE (Android swipe-back crash); NXT-OBS-274 fix pushed, recovery pair in progress
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
+
+## Android swipe-back crash, emulator diagnosis (2026-12-05, NXT-OBS-274)
+
+- Pair 49b9e7e (level-up batch + Karne series fix) was released: BFF
+  `f92f3d4` from `C:/dev/btb-runtime/releases/karne-49b9e7e-bff-f92f3d4`
+  (series built from single verified days; a whole-regime read exceeded the
+  32 MiB proof budget), APK `2DF65A78…0B4D` to Drive, web
+  `20261205T064827Z-49b9e7e`. The owner then reported an Android crash on
+  Karne; the batch is INCOMPLETE (receipts
+  `btb-codex/docs/evidence/karne-pilot-*-2026-12-05.json`).
+- Diagnosis on the emulator (AVD `BTB_Mobile_API_35`, x86_64 pilot build via
+  `build-pilot-apk.ps1 -Architecture x86_64`; the arm64 APK does not load
+  under ARM translation): a touch that stops a scroll fling on any
+  swipe-back screen throws "Manually handled gesture had not been assigned
+  to any detector" (gesture-handler 3.3.0; 3.5.1 has the same code). This
+  is also the f7c461d crash; the stable-callback change did not reach it.
+- Fix: `Screen` enables its edge pan only off Android. Platform exception:
+  Android has no follow-the-finger swipe-back; its system back gesture and
+  back button remain. Web is unchanged.
+- Emulator pass with the fix: 15 screens, 0 crashes (details in
+  NXT-OBS-274). Not tested: Bilyoner fill. Open cosmetic finding: coupon
+  match detail breaks team names mid-word.
+- Owner approved commit/push and the recovery pair ("Approve both").
 
 ## App level-up batch (2026-12-05, pushed, pair pending)
 
