@@ -26,6 +26,8 @@ import { backFallbackTarget } from "@/src/navigation/back-fallback";
 import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { formatRate } from "@/src/utils/format";
 import { istanbulDay } from "@/src/utils/rebuild-log";
+import { fitTeamNameSize } from "@/src/utils/team-name-fit";
+import { useState } from "react";
 
 const dateTime = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const dayLabel = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long" });
@@ -124,18 +126,12 @@ export function CouponMatchDetailView({ fixture, day, tier: tierId, origin }: { 
       </View>
 
       <View style={styles.teams}>
-        <View style={styles.team}>
-          <TeamLogo name={leg.home} participantId={match.data?.homeParticipantId ?? null} size="hero" />
-          <Text accessibilityRole="header" aria-level={1} numberOfLines={2} style={styles.teamName}>{leg.home}</Text>
-        </View>
+        <HeroTeam heading name={leg.home} participantId={match.data?.homeParticipantId ?? null} />
         <View accessibilityLabel={score ? `Skor ${score}` : `Başlama ${clock.format(new Date(leg.kickoffAt))}`} accessible style={styles.center}>
           <Text style={[styles.score, !score && styles.kickoff]}>{score ?? clock.format(new Date(leg.kickoffAt))}</Text>
           <Text style={styles.meta}>{score ? phase.kind === "FINISHED" ? "Maç sonucu" : "Canlı skor" : "Başlama"}</Text>
         </View>
-        <View style={[styles.team, styles.teamAway]}>
-          <TeamLogo name={leg.away} participantId={match.data?.awayParticipantId ?? null} size="hero" />
-          <Text numberOfLines={2} style={[styles.teamName, styles.teamNameAway]}>{leg.away}</Text>
-        </View>
+        <HeroTeam name={leg.away} participantId={match.data?.awayParticipantId ?? null} />
       </View>
 
       <View style={styles.seam}><TicketSeam inset={0} orientation="horizontal" /></View>
@@ -254,6 +250,26 @@ export function CouponMatchDetailView({ fixture, day, tier: tierId, origin }: { 
   </Screen>;
 }
 
+// The name shrinks until its longest word fits the measured column, so a
+// single long word ("Grenoble", "Guingamp") is not cut mid-word (NXT-OBS-275).
+function HeroTeam({ name, participantId, heading = false }: { name: string; participantId: string | null; heading?: boolean }) {
+  const [columnWidth, setColumnWidth] = useState(0);
+  const fontSize = fitTeamNameSize(name, columnWidth, { maxSize: typeScale.identity.fontSize, minSize: 11 });
+  const lineHeight = Math.round(fontSize * (typeScale.identity.lineHeight / typeScale.identity.fontSize));
+  return (
+    <View onLayout={(event) => setColumnWidth(event.nativeEvent.layout.width)} style={styles.team}>
+      <TeamLogo name={name} participantId={participantId} size="hero" />
+      <Text
+        {...(heading ? { accessibilityRole: "header" as const, "aria-level": 1 } : {})}
+        numberOfLines={3}
+        style={[styles.teamName, { fontSize, lineHeight }]}
+      >
+        {name}
+      </Text>
+    </View>
+  );
+}
+
 function EvidenceRow({ bar }: { bar: EvidenceBar }) {
   const width = `${Math.max(2, Math.min(100, bar.share * 100))}%` as const;
   return (
@@ -300,12 +316,10 @@ const styles = StyleSheet.create({
   phase: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radii.round, borderWidth: 1 },
   phaseDot: { width: 8, height: 8, borderRadius: 4 },
   phaseText: { ...typeScale.label, fontWeight: "700" },
-  teams: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  teams: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   team: { flex: 1, minWidth: 0, alignItems: "center", gap: spacing.sm },
-  teamAway: {},
-  teamName: { ...typeScale.identity, color: colors.text, fontWeight: "800", textAlign: "center" },
-  teamNameAway: {},
-  center: { alignItems: "center", minWidth: 96, gap: 2 },
+  teamName: { ...typeScale.identity, color: colors.text, fontWeight: "800", textAlign: "center", alignSelf: "stretch" },
+  center: { alignItems: "center", minWidth: 72, gap: 2 },
   score: { ...typeScale.score, color: colors.text },
   kickoff: { color: semantic.intelligence },
   seam: { minHeight: 2 },
