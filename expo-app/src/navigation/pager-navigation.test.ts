@@ -31,6 +31,17 @@ test("pager scene and stack share the BTB background token", () => {
   assert.equal(/scene:\s*\{\s*backgroundColor:\s*["'#]/.test(tabs), false);
 });
 
+test("report gestures stay in the nested report pagers at the main tab boundary", () => {
+  const nativeTabs = source("app/(tabs)/_layout.tsx");
+  const reports = source("app/(tabs)/super.tsx");
+  const webTabs = source("app/(tabs)/_layout.web.tsx");
+
+  assert.match(nativeTabs, /name="super" options=\{\{ title: "Raporlar", swipeEnabled: false \}\}/);
+  assert.equal(nativeTabs.match(/swipeEnabled: false/g)?.length, 1);
+  assert.match(reports, /<LocalTabPager\s+activeKey=\{current\}\s+onSelect=\{setView\}/);
+  assert.match(webTabs, /swipeEnabled: false/);
+});
+
 test("the web pager keeps inactive scenes mounted outside keyboard navigation", () => {
   const layout = source("app/(tabs)/_layout.web.tsx");
   assert.match(layout, /lazy: false/);

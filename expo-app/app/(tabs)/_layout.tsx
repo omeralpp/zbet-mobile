@@ -29,7 +29,9 @@ export default function TabLayout() {
     >
       <TopTabs.Screen name="index" options={{ title: "Özet" }} />
       <TopTabs.Screen name="live" options={{ title: "Canlı" }} />
-      <TopTabs.Screen name="super" options={{ title: "Raporlar" }} />
+      {/* Raporlar has nested native pagers. Their boundary drags otherwise
+          hand off immediately to the neighbouring main tab on Android. */}
+      <TopTabs.Screen name="super" options={{ title: "Raporlar", swipeEnabled: false }} />
       <TopTabs.Screen name="toto" options={{ title: "Toto" }} />
       <TopTabs.Screen name="more" options={{ title: "Daha Fazla" }} />
     </TopTabs>

@@ -33,9 +33,8 @@ const labRules: readonly { id: SelectionRule; label: string }[] = [
  * Raporlar groups published decisions, Daily Coupons and Selection Lab.
  * Each log owns its scrolling (native pages on the phone, a table on desktop).
  * Three views (owner direction 2026-11-17): the champion, Daily Coupons and
- * Lab, where C1, C2 and C3 are a filter of one Selection Lab view. On a phone
- * the views are swipeable sibling pages; past the last one the swipe carries
- * on to the neighbouring app tab, as the native pager hands it upwards.
+ * Lab, where C1, C2 and C3 are a filter of one Selection Lab view. On a phone,
+ * swipes switch views inside Raporlar. The bottom bar changes main tabs.
  * Özet opens `view=COUPONS`; an older `view=C1` link opens Lab on C1.
  */
 export default function SuperScreen() {
