@@ -81,6 +81,8 @@ type ScreenProps = PropsWithChildren<{
    * and the shell carries the refresh.
    */
   brand?: boolean;
+  brandMascotDock?: boolean;
+  brandRefresh?: boolean;
   showPreviewNotice?: boolean;
 }>;
 
@@ -88,15 +90,15 @@ type ScreenProps = PropsWithChildren<{
  * Mark, name and refresh, with the right end left clear for Jinx, whose
  * overlay docks in that corner by default.
  */
-function BrandBar() {
+function BrandBar({ mascotDock, refresh }: { mascotDock: boolean; refresh: boolean }) {
   return (
     <View style={styles.brandBar}>
       <Image accessibilityIgnoresInvertColors accessible={false} aria-hidden source={btbCompactMark} style={styles.brandMark} />
       <Text accessibilityRole="header" style={styles.brandName}>BTB</Text>
       <View style={styles.flex} />
       <TodayButton />
-      <RefreshDataButton variant="icon" />
-      <View style={styles.mascotDock} />
+      {refresh ? <RefreshDataButton variant="icon" /> : null}
+      {mascotDock ? <View style={styles.mascotDock} /> : null}
     </View>
   );
 }
@@ -118,6 +120,8 @@ export function Screen({
   wide = false,
   fixedHeader,
   brand = false,
+  brandMascotDock = true,
+  brandRefresh = true,
   showPreviewNotice = true
 }: ScreenProps) {
   const { width } = useWindowDimensions();
@@ -288,7 +292,7 @@ export function Screen({
     // which already clears the status bar; insetting it again left an empty
     // band between the header and the content on Android.
     <SafeAreaView edges={edgeSwipeBack ? [] : ["top"]} style={styles.safeArea}>
-      {showsBrandBar ? <BrandBar /> : null}
+      {showsBrandBar ? <BrandBar mascotDock={brandMascotDock} refresh={brandRefresh} /> : null}
       {showPreviewNotice && runtimeConfig.useMocks ? <View style={styles.previewNotice}><Text style={styles.previewText}>Örnek veriler · canlı veri değil</Text></View> : null}
       <GestureDetector gesture={panGesture}>
         <Animated.View

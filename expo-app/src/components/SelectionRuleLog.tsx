@@ -153,18 +153,18 @@ export function SelectionRuleLog({ rule, ruleControl }: { rule: SelectionRule; r
     : <EmptyState kind="NO_DECISION" message="Başka bir dönem seçerek bu kuralın geçmiş kararlarını görebilirsin." title="Bu dönemde kural kararı yok" />;
   const header = (
     <View style={styles.listHead}>
-      <LogOutcomeSummary counts={summary} hitRate={formatRatio(ratio(summary.hitRate))} net={summary.net}
+      <LogOutcomeSummary context={{ title: value.ruleLabel, detail: `${summary.decisions} karar · ${summary.settled} sonuçlandı${result !== "ALL" ? ` · listede ${visible.length} karar` : ""}` }}
+        counts={summary} hitRate={formatRatio(ratio(summary.hitRate))} net={summary.net}
         netLabel="Net birim" roi={formatRatio(ratio(summary.roi))} wide={wide} />
       {coverage ? (
         <View style={styles.coverage}>
-          <Text style={styles.ruleName}>{value.ruleLabel}</Text>
           <Text style={styles.scopeText}>
             {`${coverage.fixtures} maç · ${coverage.decided} karar · ${coverage.tracking} izleniyor · ${coverage.notEnrolled} kapsam dışı${coverage.stopped ? ` · ${coverage.stopped} durdu` : ""}`}
           </Text>
         </View>
       ) : null}
       <Text style={styles.scopeText}>
-        {`${visible.length} / ${summary.decisions} karar · ort. oran ${formatQuote(summary.averageQuote)}${summary.live ? ` · ${summary.live} canlı kayıt` : ""}`}
+        {`Ort. oran ${formatQuote(summary.averageQuote)}${summary.live ? ` · ${summary.live} canlı kayıt` : ""}`}
       </Text>
       <Text style={styles.note}>{`${note}${result === "ALL" ? "" : " · Özet seçili dönemin tüm kararlarını gösterir"}`}</Text>
     </View>
@@ -230,7 +230,6 @@ const styles = StyleSheet.create({
   stack: { flex: 1, gap: spacing.md, width: "100%" },
   listHead: { gap: spacing.sm, marginBottom: spacing.md },
   coverage: { gap: 2 },
-  ruleName: { color: colors.text, ...typeScale.bodyCompact, fontWeight: "700" },
   scopeText: { color: colors.textMuted, ...typeScale.meta },
   note: { color: colors.textMuted, ...typeScale.label, letterSpacing: 0 },
   waiting: { gap: spacing.sm, alignItems: "flex-start" },

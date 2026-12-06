@@ -7,7 +7,7 @@ const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
 const screens = [
   "../screens/MatchDetailView.tsx",
   "../../app/toto/[gcNo]/[version].tsx",
-  "./TotoCouponList.tsx"
+  "../../app/toto/[gcNo]/[version]/match/[matchNo].tsx"
 ];
 
 test("every Bilyoner button is the shared component", async () => {
@@ -33,7 +33,7 @@ test("the shared button is the theme turquoise, spans its column like Maç detay
   assert.match(source, /borderRadius: 18/);
   assert.match(source, /alignSelf: "stretch"/);
   assert.match(source, /justifyContent: "center"/);
-  assert.doesNotMatch(source, /primary/);
+  assert.match(source, /variant = "primary"/);
   // A link by default; only the betslip fill, which stays in the app, is a button.
   assert.match(source, /role = "link"/);
   assert.match(source, /accessibilityRole=\{role\}/);
@@ -45,7 +45,8 @@ test("match detail offers its Bilyoner page with or without a selection, the fil
   const source = await read("../screens/MatchDetailView.tsx");
   assert.match(source, /\n\s*<BilyonerButton hint="Maçın Bilyoner sayfasını açar"/);
   assert.doesNotMatch(source, /hero\?\.playable \? <BilyonerButton/);
-  assert.match(source, /hero\?\.playable \? <BetslipFillPanel/);
+  assert.match(source, /allowFill = Boolean\(hero\?\.playable && !linkedEarlier && !scoreStatus && currentScore\)/);
+  assert.match(source, /allowFill \? [^\n]*<BetslipFillPanel/);
 });
 
 test("no screen asks for a separate outlined or primary Bilyoner form", async () => {

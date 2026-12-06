@@ -261,6 +261,11 @@ export const mockMobileApi: MobileApi = {
     await mockDelay(signal);
     return mockJinxNewsBrief(key);
   },
+  async getJinxSuperNews(signal) {
+    await mockDelay(signal);
+    return mockMatches.filter((match) => (match.status === "LIVE" || match.status === "HALF_TIME") && match.rating > 0 && match.selectedOdd)
+      .map((match) => mockJinxNewsBrief(match.key));
+  },
   async getJinxNotes(key, signal) {
     await mockDelay(signal);
     return mockJinxNotes(key);
@@ -273,9 +278,11 @@ export const mockMobileApi: MobileApi = {
     await mockDelay(signal);
     return mockJinxCouponReading(date, tier, fixtureId);
   },
-  async getJinxDailyBrief(signal) {
+  async getJinxDailyBrief(signal, generate) {
     await mockDelay(signal);
-    return mockJinxDailyBrief();
+    const brief = mockJinxDailyBrief();
+    return generate ? brief : { ...brief, source: "FACTS", model: null, generatedAt: null,
+      lines: brief.facts.map(fact => ({ text: fact.text, facts: [fact.id] })) };
   },
   async getJinxMatchStory(key, signal) {
     await mockDelay(signal);
@@ -289,9 +296,11 @@ export const mockMobileApi: MobileApi = {
     await mockDelay(signal);
     return mockJinxMatchDossier(key);
   },
-  async getJinxWeeklyMemo(signal) {
+  async getJinxWeeklyMemo(signal, generate) {
     await mockDelay(signal);
-    return mockJinxWeeklyMemo();
+    const memo = mockJinxWeeklyMemo();
+    return generate ? memo : { ...memo, source: "FACTS", model: null, generatedAt: null,
+      lines: memo.facts.map(fact => ({ text: fact.text, facts: [fact.id] })) };
   },
   async getJinxDecisionReview(key, decisionId, signal) {
     await mockDelay(signal);

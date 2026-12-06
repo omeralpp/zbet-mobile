@@ -11,7 +11,7 @@ export function BottomTabBar({ emitter, navigateToTab, state }: Pick<MaterialTop
   const { width, fontScale } = useWindowDimensions();
   const bottomPadding = Math.max(insets.bottom, 8);
   const liveCount = useLiveMatchCount();
-  const needsWideSuperLabel = width / Math.max(1, fontScale) < 180;
+  const needsWideReportsLabel = width / Math.max(1, fontScale) < 260;
 
   return (
     <View
@@ -55,7 +55,7 @@ export function BottomTabBar({ emitter, navigateToTab, state }: Pick<MaterialTop
             }}
             style={({ pressed }) => [
               styles.tabItem,
-              needsWideSuperLabel && route.name === "super" && styles.wideTabItem,
+              needsWideReportsLabel && route.name === "super" && styles.wideTabItem,
               pressed && styles.tabItemPressed
             ]}
           >

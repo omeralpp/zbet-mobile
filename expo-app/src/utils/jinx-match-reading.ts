@@ -1,4 +1,3 @@
-import type { AnalysisContext } from "../api/schemas";
 import type { RebuildMatch, RebuildRecommendation } from "../api/rebuild-schemas";
 import { latestPublished } from "./rebuild-hero";
 import { currentRebuild } from "./rebuild-current";
@@ -6,6 +5,7 @@ import { resultPresentation } from "./rebuild-display";
 import { formatSelection } from "./format";
 import { jinxInsight, jinxQualityLimit } from "./jinx-insight";
 import { jinxScoreCondition } from "./jinx-score-condition";
+import { verifiedDecisionScore, type DecisionScoreContext } from "./match-decision-status";
 
 export type JinxReading = {
   title: string; text: string; tone: "neutral" | "warning";
@@ -13,7 +13,6 @@ export type JinxReading = {
   comparison?: { label: string; before: string; after: string };
   sources: { label: string; value: string }[];
 };
-type MatchContext = Pick<AnalysisContext, "matchKey" | "acquiredAt" | "expiresAt" | "sources" | "sourceAvailability">;
 const fixture = (key: string) => key.split(":").slice(0, 2).join(":");
 const fresh = (at: string, now: number, age: number) => Number.isFinite(Date.parse(at))
   && now >= Date.parse(at) && now - Date.parse(at) <= age;
@@ -31,7 +30,7 @@ const failedReasons: Record<string, string> = {
  * Current fields never replace the frozen decision or its native result. */
 export function jinxMatchReading({ record, data, matchKey, context, now, sourceFailed = false }: {
   record: RebuildRecommendation; data: RebuildMatch; matchKey: string;
-  context?: MatchContext | undefined; now: number; sourceFailed?: boolean;
+  context?: DecisionScoreContext | undefined; now: number; sourceFailed?: boolean;
 }): JinxReading {
   const initialScore = score(record.homeScore, record.awayScore);
   const sources = [{ label: "İlk karar", value: `${record.minute}′ · ${initialScore} · baskı ${ratio(record.votesSupport, record.votesUsed)}` }];
@@ -43,14 +42,10 @@ export function jinxMatchReading({ record, data, matchKey, context, now, sourceF
     || Date.parse(record.publishedAt) > Date.parse(data.asOf) || !fresh(data.asOf, now, 30_000)) return view("Güncel kontrol bekleniyor",
     "Son karar kaydı korunuyor; güncel değişim karşılaştırılamıyor.", undefined, true);
 
-  const match = context?.sources.matchDetail;
   // Acquisition bounds our read of the current row; it is not a provider
   // measurement timestamp. Pressure changes use actual interval endpoints.
-  const usableContext = context && match && match.currentMatchRecord && fixture(context.matchKey) === fixture(matchKey)
-    && ["OK", "AVAILABLE", "SYNTHETIC"].includes(context.sourceAvailability.matchDetail ?? "")
-    && fixture(match.key) === fixture(matchKey) && fresh(context.acquiredAt, now, 120_000)
-    && Date.parse(context.acquiredAt) >= Date.parse(record.publishedAt) && Date.parse(context.expiresAt) >= now
-    && Math.abs(Date.parse(context.acquiredAt) - Date.parse(data.asOf)) <= 30_000;
+  const match = verifiedDecisionScore(context, record, matchKey, now);
+  const usableContext = context && match && Math.abs(Date.parse(context.acquiredAt) - Date.parse(data.asOf)) <= 30_000;
   const condition = usableContext ? jinxScoreCondition(record.market, match.homeScore, match.awayScore) : null;
   const currentScore = usableContext ? score(match.homeScore, match.awayScore) : null;
   if (usableContext) sources.push({ label: "Saha kontrolü", value: `${match.status === "FINISHED" ? "MS" : `${match.elapsed}′`} · ${currentScore} · ${time(context.acquiredAt)}` });

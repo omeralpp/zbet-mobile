@@ -138,6 +138,7 @@ function RootNavigator() {
               name="toto/[gcNo]/[version]"
               options={{ title: "Toto programı" }}
             />
+            <Stack.Screen name="toto/[gcNo]/[version]/match/[matchNo]" options={{ title: "Toto seçim ayrıntısı" }} />
             <Stack.Screen name="adaptations" options={{ title: "Uyarlamalar", headerShown: Platform.OS !== "web" || breakpoint === "compact" }} />
         <Stack.Screen name="jinx" options={{ title: "Jinx'e sor", headerShown: Platform.OS !== "web" || breakpoint === "compact" }} />
         <Stack.Screen name="ai" options={{ title: "Yapay zekâ", headerShown: Platform.OS !== "web" || breakpoint === "compact" }} />

@@ -152,7 +152,7 @@ export function ViewTabs<T extends Key>({ label, options, value, onChange, panel
               focusedOption === option.id && styles.segmentFocused, pressed && styles.pressed]}
           >
             {option.icon && showIcons ? <MaterialCommunityIcons aria-hidden color={selected ? colors.actionFill : colors.textMuted} name={option.icon} size={iconSizes.small} /> : null}
-            <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{option.label}</Text>
+            <Text textBreakStrategy="simple" style={[styles.tabText, selected && styles.tabTextSelected]}>{option.label}</Text>
             {option.note ? <Text numberOfLines={1} style={styles.tabNote}>{option.note}</Text> : null}
           </Pressable>
         );
@@ -197,7 +197,8 @@ export function SegmentedControl<T extends Key>({ label, options, value, onChang
               hovered && !selected && styles.segmentHover, selected && styles.segmentSelected,
               focusedOption === option.id && styles.segmentFocused, pressed && styles.pressed]}
           >
-            <Text numberOfLines={roomy || wraps ? undefined : 1} style={[styles.segmentText, selected && styles.segmentTextSelected]}>{option.label}</Text>
+            <Text numberOfLines={roomy ? undefined : 1} textBreakStrategy="simple"
+              style={[styles.segmentText, selected && styles.segmentTextSelected]}>{option.label}</Text>
             {showCounts && option.count !== undefined ? (
               <Text style={[styles.segmentCount, selected && styles.segmentTextSelected]}>{option.count}</Text>
             ) : null}
@@ -304,7 +305,7 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: radii.round
   },
-  tabFill: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, paddingHorizontal: spacing.sm },
+  tabFill: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, paddingHorizontal: spacing.xs },
   tabHug: { minWidth: 96, paddingHorizontal: spacing.lg },
   optionHalf: { flexBasis: "46%" },
   optionFull: { flexBasis: "100%" },

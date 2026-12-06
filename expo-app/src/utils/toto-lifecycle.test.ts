@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { TotoFixture, TotoPrediction, TotoProgram } from "@/src/api/schemas";
-import { couponStructure, coverageTrend, dayRange, fixtureInstant, formatCost, formatTotoPrize, kickoffCountdown, kickoffLabel, kickoffText, nextMatchLine, outOf, payoutRows, programAction, totoInPlay, totoProgress } from "./toto-lifecycle";
+import { couponStructure, dayRange, fixtureInstant, formatCost, formatTotoPrize, kickoffCountdown, kickoffLabel, kickoffText, nextMatchLine, outOf, payoutRows, programAction, totoInPlay, totoProgress } from "./toto-lifecycle";
 
 const at = (date: string, time: string) => Date.parse(`${date}T${time}:00+03:00`);
 const fixture = (matchNo: number, matchDate: string, matchTime: string, actualResult: TotoFixture["actualResult"] = null): TotoFixture =>
@@ -46,16 +46,12 @@ test("a program without predictions reads its fixtures and claims no plan or cei
   assert.equal(progress.firstKickoff, at("2026-11-03", "17:00")); assert.equal(progress.next?.matchNo, 2); assert.equal(progress.structure, null);
 });
 
-test("structure, date span, trend and action labels read only existing fields", () => {
+test("structure, date span and action labels read only existing fields", () => {
   assert.equal(couponStructure({ singleCount: 8, doubleCount: 0, tripleCount: 7 }), "8 tek · 7 üçlü");
   assert.equal(couponStructure({ singleCount: 6, doubleCount: 2, tripleCount: 7 }), "6 tek · 2 çift · 7 üçlü");
   assert.equal(dayRange(at("2026-10-23", "19:00"), at("2026-10-25", "21:00")), "23–25 Eki");
   assert.equal(dayRange(at("2026-10-30", "19:00"), at("2026-11-02", "21:00")), "30 Eki – 2 Kas");
   assert.equal(dayRange(at("2026-10-30", "13:00"), at("2026-10-30", "21:00")), "30 Eki");
-  const programs = [{ gcNo: 363, status: "RESULTED", coverageHits: 12 }, { gcNo: 366, status: "WAITING_RESULT", coverageHits: 7 },
-    { gcNo: 365, status: "RESULTED", coverageHits: 12 }, { gcNo: 364, status: "RESULTED", coverageHits: 10 }, { gcNo: 362, status: "RESULTED", coverageHits: null },
-    { gcNo: 361, status: "RESULTED", coverageHits: 9 }] as const;
-  assert.deepEqual(coverageTrend(programs), [12, 10, 12], "newest resulted first; running counts of a waiting program are excluded");
   assert.deepEqual(["ACTIVE", "WAITING_RESULT", "RESULTED", "ERROR"].map(status => programAction(status as TotoProgram["status"])),
     ["Kuponu incele", "Sonuç takibini aç", "Sonuçları incele", "Programı incele"]);
   assert.equal(programAction("ACTIVE", false), "Fikstürü incele", "no coupon exists before the plan");

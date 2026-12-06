@@ -19,8 +19,8 @@ export const overviewModules = [
 
 export const liveDetailModules = [
   "matchPath",
-  "pressure",
   "decision",
+  "pressure",
   "teamForm",
   "standings",
   "odds",
@@ -35,8 +35,8 @@ export const liveDetailModules = [
  */
 export const liveDetailLiveModules: readonly LiveDetailModuleId[] = [
   "matchPath",
-  "pressure",
   "decision",
+  "pressure",
   "statistics",
   "odds",
   "teamForm",

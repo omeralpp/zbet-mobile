@@ -58,7 +58,7 @@ test("an empty query lists the pages and the live matches only", () => {
   assert.deepEqual(titles, [
     "Özet",
     "Canlı",
-    "Super",
+    "Raporlar",
     "Toto",
     "Daha Fazla",
     "Jinx'e sor",

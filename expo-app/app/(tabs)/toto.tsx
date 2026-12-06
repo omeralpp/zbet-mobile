@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { FlatList, Platform, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { totoProgramsQuery } from "@/src/api/queries";
 import type { TotoProgram } from "@/src/api/schemas";
 import { FilterChip } from "@/src/components/FilterChip";
@@ -10,20 +10,22 @@ import {
   ErrorState,
   LoadingState
 } from "@/src/components/StateView";
-import { TotoProgramCard, totoStatusColor } from "@/src/components/TotoProgramCard";
-import { useCardGrid } from "@/src/layout/use-card-grid";
+import { TotoArchiveColumns, TotoProgramCard, totoStatusColor } from "@/src/components/TotoProgramCard";
+import { isAtLeast } from "@/src/layout/breakpoints";
+import { useBreakpoint } from "@/src/layout/use-breakpoint";
 import { colors, spacing, typeScale } from "@/src/theme/theme";
 import { Action } from "@/src/components/RebuildEvidencePanel";
 import { TutorialTarget } from "@/src/tutorial/TutorialTarget";
 import { TotoRefreshNotice } from "@/src/components/TotoRefreshNotice";
 import { totoQueryView } from "@/src/utils/toto-query-view";
-import { coverageTrend } from "@/src/utils/toto-lifecycle";
 
 type StatusFilter = "ALL" | TotoProgram["status"];
-// Current programs render as cards and resulted ones as compact history rows,
-// each chunked into the grid's columns so one single-column list stays virtualized.
-type ListRow = { kind: "cards" | "past"; key: string; programs: TotoProgram[] } | { kind: "history"; key: string; count: number };
+type ListRow =
+  | { kind: "current"; key: string; programs: TotoProgram[] }
+  | { kind: "past"; key: string; program: TotoProgram }
+  | { kind: "currentHeading" | "historyHeading"; key: string };
 const chunk = <T,>(items: T[], size: number) => Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, index * size + size));
+const currentStatusOrder: Record<TotoProgram["status"], number> = { WAITING_RESULT: 0, ACTIVE: 1, ERROR: 2, RESULTED: 3 };
 
 /** The lifecycle filters, in lifecycle order; "Hata" only appears when needed. */
 const statusFilters: { value: Exclude<StatusFilter, "ALL">; label: string }[] = [
@@ -35,9 +37,16 @@ const statusFilters: { value: Exclude<StatusFilter, "ALL">; label: string }[] = 
 
 export default function TotoScreen() {
   const query = useQuery(totoProgramsQuery);
-  const grid = useCardGrid();
+  const breakpoint = useBreakpoint();
+  const wide = Platform.OS === "web" && isAtLeast(breakpoint, "wide");
+  const chipStyle = breakpoint === "compact" ? styles.narrowChip : undefined;
+  const list = useRef<FlatList<ListRow>>(null);
   const [filter, setFilter] = useState<StatusFilter>("ALL");
   const [refreshing, setRefreshing] = useState(false);
+  const chooseFilter = (next: StatusFilter) => {
+    setFilter(next);
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  };
   const refresh = async () => {
     setRefreshing(true);
     try { await query.refetch(); } finally { setRefreshing(false); }
@@ -52,18 +61,20 @@ export default function TotoScreen() {
   }, [programs]);
   const visible = filter === "ALL" ? programs : programs.filter((program) => program.status === filter);
   const view = totoQueryView(query);
-  const current = visible.filter((program) => program.status !== "RESULTED");
+  const current = visible.filter((program) => program.status !== "RESULTED")
+    .sort((a, b) => currentStatusOrder[a.status] - currentStatusOrder[b.status]);
   const past = visible.filter((program) => program.status === "RESULTED").sort((a, b) => b.gcNo - a.gcNo);
-  const trend = coverageTrend(programs);
   const rows: ListRow[] = [
-    ...chunk(current, grid.columns).map((items, index): ListRow => ({ kind: "cards", key: `c${index}`, programs: items })),
-    ...(past.length ? [{ kind: "history", key: "history", count: past.length } as ListRow] : []),
-    ...chunk(past, grid.columns).map((items, index): ListRow => ({ kind: "past", key: `p${index}`, programs: items }))
+    ...(current.length ? [{ kind: "currentHeading", key: "current" } as const] : []),
+    ...chunk(current, wide ? 2 : 1).map((items): ListRow => ({ kind: "current", key: `current:${items[0]!.key}`, programs: items })),
+    ...(past.length ? [{ kind: "historyHeading", key: "history" } as const] : []),
+    ...past.map((program): ListRow => ({ kind: "past", key: `past:${program.key}`, program }))
   ];
   const firstKey = (current[0] ?? past[0])?.key;
   const card = (program: TotoProgram, compact: boolean) => {
-    const element = <TotoProgramCard compact={compact} program={program} showContextNote={false} />;
-    return program.key === firstKey ? <TutorialTarget id="toto-first-card">{element}</TutorialTarget> : element;
+    const stretch = !compact && wide;
+    const element = <TotoProgramCard archiveRow={compact && wide} compact={compact} program={program} showContextNote={false} stretch={stretch} />;
+    return program.key === firstKey ? <TutorialTarget id="toto-first-card" style={stretch ? styles.stretch : undefined}>{element}</TutorialTarget> : element;
   };
 
   return (
@@ -78,7 +89,7 @@ export default function TotoScreen() {
     >
       {view.kind === "current" || view.kind === "retained" ? (
         <View accessibilityLabel="Program durumu" role="group" style={styles.filters}>
-          <FilterChip count={programs.length} countUnit="program" label="Tümü" onPress={() => setFilter("ALL")} selected={filter === "ALL"} />
+          <FilterChip count={programs.length} countUnit="program" label="Tümü" onPress={() => chooseFilter("ALL")} selected={filter === "ALL"} style={chipStyle} />
           {statusFilters
             // An empty status is not a choice; the selected one stays so it can be left (NXT-OBS-257).
             .filter((option) => counts[option.value] > 0 || filter === option.value)
@@ -89,8 +100,9 @@ export default function TotoScreen() {
                 dot={totoStatusColor(option.value)}
                 key={option.value}
                 label={option.label}
-                onPress={() => setFilter(option.value)}
+                onPress={() => chooseFilter(option.value)}
                 selected={filter === option.value}
+                style={chipStyle}
               />
             ))}
         </View>
@@ -109,6 +121,7 @@ export default function TotoScreen() {
         />
       ) : (
         <FlatList
+          ref={list}
           contentContainerStyle={styles.list}
           data={rows}
           keyExtractor={(row) => row.key}
@@ -118,7 +131,7 @@ export default function TotoScreen() {
                 message={filter === "ALL" ? view.kind === "retained" ? "Güncel programları almak için tekrar deneyebilirsin." : "Programlar hazır olduğunda burada görünür." : "Diğer durumdaki programları görmek için filtreyi temizleyebilirsin."}
                 title={filter === "ALL" ? view.kind === "retained" ? "Son alınan listede program yok" : "Henüz program yok" : filter === "WAITING_RESULT" ? "Sonuç bekleyen program yok" : filter === "RESULTED" ? "Sonuçlanmış program yok" : filter === "ERROR" ? "Hatalı program yok" : "Aktif program yok"}
               />
-              {filter !== "ALL" && programs.length > 0 ? <Action icon="chevron-right" onPress={() => setFilter("ALL")} title="Tüm programları göster" /> : null}
+              {filter !== "ALL" && programs.length > 0 ? <Action icon="chevron-right" onPress={() => chooseFilter("ALL")} title="Tüm programları göster" /> : null}
             </View>
           }
           refreshControl={
@@ -129,17 +142,26 @@ export default function TotoScreen() {
               tintColor={colors.green}
             />
           }
-          renderItem={({ item }) => item.kind === "history" ? (
-            <View style={styles.historyHead}>
-              <Text accessibilityRole="header" aria-level={2} style={styles.historyTitle}>Geçmiş</Text>
-              <Text style={styles.contextNote}>{item.count} sonuçlanan program</Text>
-              {trend.length > 1 ? <Text style={styles.contextNote}>{`Toplam kapsama · son ${trend.length} program: ${trend.join(" · ")}`}</Text> : null}
-            </View>
-          ) : (
-            <View style={grid.wrapStyle}>
-              {item.programs.map((program) => <View key={program.key} style={grid.cellStyle}>{card(program, item.kind === "past")}</View>)}
-            </View>
-          )}
+          renderItem={({ item }) => {
+            switch (item.kind) {
+              case "currentHeading": return <Text accessibilityRole="header" aria-level={2} style={styles.currentTitle}>Güncel programlar</Text>;
+              case "historyHeading": return (
+                <View style={[styles.historyHead, current.length > 0 && styles.historyAfterCurrent]}>
+                  <View style={styles.historyTitleRow}>
+                    <Text accessibilityRole="header" aria-level={2} style={styles.sectionTitle}>Geçmiş</Text>
+                    <Text style={styles.contextNote}>{past.length} sonuçlanan program</Text>
+                  </View>
+                  {wide ? <TotoArchiveColumns /> : null}
+                </View>
+              );
+              case "past": return card(item.program, true);
+              case "current": return (
+                <View style={wide && styles.currentRow}>
+                  {item.programs.map((program) => <View key={program.key} style={wide && styles.currentCell}>{card(program, false)}</View>)}
+                </View>
+              );
+            }
+          }}
           showsVerticalScrollIndicator={false}
         />
       )}
@@ -157,8 +179,15 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginBottom: spacing.md
   },
-  historyHead: { gap: 2, marginTop: spacing.md, marginBottom: spacing.sm },
-  historyTitle: { ...typeScale.moduleTitle, color: colors.text },
+  narrowChip: { paddingHorizontal: 4, gap: 3 },
+  currentTitle: { ...typeScale.moduleTitle, color: colors.text, marginBottom: spacing.sm },
+  currentRow: { flexDirection: "row", alignItems: "stretch", gap: spacing.lg },
+  currentCell: { flex: 1, minWidth: 0 },
+  stretch: { flex: 1 },
+  historyHead: { gap: spacing.sm, marginBottom: spacing.sm },
+  historyAfterCurrent: { marginTop: spacing.sm },
+  historyTitleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: spacing.md, rowGap: spacing.xs },
+  sectionTitle: { ...typeScale.moduleTitle, color: colors.text },
   list: {
     paddingBottom: 112
   },

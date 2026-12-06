@@ -117,9 +117,9 @@ export function ReportTable({ title, groups, value, wide, sort, keepOrder = fals
 }
 
 /** The collapsible card every Karar günlüğü view shares. */
-export function ReportDetailsCard({ caption, scope, wide, children, notes }: {
-  caption: string; scope: string; wide: boolean; notes?: ReactNode;
-  children: (sort: BreakdownSort) => ReactNode;
+export function ReportDetailsCard({ title = "Rapor ayrıntısı", caption, scope, wide, children, notes }: {
+  title?: string; caption: string; scope?: string; wide: boolean; notes?: ReactNode;
+  children?: (sort: BreakdownSort) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [sort, setSort] = useState<BreakdownSort>("IMPACT");
@@ -128,30 +128,34 @@ export function ReportDetailsCard({ caption, scope, wide, children, notes }: {
   return (
     <View style={styles.card}>
       <SurfaceMaterial radius={radii.lg} />
-      <Pressable accessibilityRole="button" accessibilityLabel="Rapor ayrıntısı" accessibilityHint={caption}
+      <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={caption}
         accessibilityState={{ expanded: open }} aria-expanded={open} aria-controls={open ? bodyId : undefined}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={() => setOpen(!open)}
         style={({ pressed, hovered }) => [styles.toggle, hovered && styles.hover, Platform.OS === "web" && focused && styles.focused, pressed && styles.pressed]}>
         <View style={styles.iconTile}><BtbIcon color={semantic.intelligence} name="statistics" size={iconSizes.control} /></View>
         <View style={styles.flexCopy}>
-          <Text style={styles.title}>Rapor ayrıntısı</Text>
+          <Text style={styles.title}>{title}</Text>
           <Text style={styles.caption}>{caption}</Text>
         </View>
         <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={open ? "chevron-up" : "chevron-down"} size={iconSizes.control} />
       </Pressable>
       {open ? (
         <View nativeID={bodyId} style={styles.body}>
-          <View style={styles.measurePanel}>
-            <View style={[styles.bodyHead, wide && styles.bodyHeadWide]}>
-              <Text style={[styles.eyebrow, styles.scope]}>{scope}</Text>
-              <SegmentedControl fill={!wide} label="Rapor ölçüsü" onChange={setSort} roomy={!wide} wrap
-                options={[{ id: "IMPACT", label: "Net etki" }, { id: "COUNT", label: "Sonuç sayısı" }]} value={sort} />
-            </View>
-            <Text aria-live="polite" accessibilityLiveRegion="polite" style={styles.caption}>{sort === "COUNT"
-              ? "Çubuklar sonuçlanan kayıtları sayar. Bekleyenler sayıya girmez."
-              : "Orta çizgi sıfırı gösterir. Eksi etki sola, artı etki sağa uzanır."}</Text>
-          </View>
-          <View style={[styles.columns, wide && styles.columnsWide]}>{children(sort)}</View>
+          {children ? (
+            <>
+              <View style={styles.measurePanel}>
+                <View style={[styles.bodyHead, wide && styles.bodyHeadWide]}>
+                  <Text style={[styles.eyebrow, styles.scope]}>{scope}</Text>
+                  <SegmentedControl fill={!wide} label="Rapor ölçüsü" onChange={setSort} roomy={!wide} wrap
+                    options={[{ id: "IMPACT", label: "Net etki" }, { id: "COUNT", label: "Sonuç sayısı" }]} value={sort} />
+                </View>
+                <Text aria-live="polite" accessibilityLiveRegion="polite" style={styles.caption}>{sort === "COUNT"
+                  ? "Çubuklar sonuçlanan kayıtları sayar. Bekleyenler sayıya girmez."
+                  : "Orta çizgi sıfırı gösterir. Eksi etki sola, artı etki sağa uzanır."}</Text>
+              </View>
+              <View style={[styles.columns, wide && styles.columnsWide]}>{children(sort)}</View>
+            </>
+          ) : null}
           {notes ? <View style={styles.notes}>{notes}</View> : null}
         </View>
       ) : null}

@@ -12,7 +12,6 @@ import {
   Text,
   View,
   useWindowDimensions,
-  type StyleProp,
   type ViewStyle
 } from "react-native";
 import type { TotoPrediction } from "@/src/api/schemas";
@@ -121,6 +120,7 @@ export default function TotoProgramDetailScreen() {
   const query = useQuery(totoProgramQuery(gcNo, version));
   const [resultFilter, setResultFilter] = useState<TotoResultFilter>("ALL");
   const [showHitGuide, setShowHitGuide] = useState(false);
+  const [showProgramDetails, setShowProgramDetails] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const now = useMinuteNow();
   const refresh = async () => {
@@ -132,6 +132,8 @@ export default function TotoProgramDetailScreen() {
   const { width, fontScale } = useWindowDimensions();
   const desktop = Platform.OS === "web" && isAtLeast(breakpoint, "wide");
   const split = desktop && width >= 1360;
+  const compactSummary = width / Math.max(1, fontScale) < 600;
+  const fullSummary = !compactSummary || showProgramDetails;
   const inlineMetrics = desktop ? !split : width / Math.max(1, fontScale) >= 375;
   const view = totoQueryView(query);
 
@@ -182,14 +184,17 @@ export default function TotoProgramDetailScreen() {
     : program.status === "RESULTED" ? [{ value: of(program.mainHits), label: "Ana isabet" }, { value: of(program.coverageHits), label: "Toplam kapsama" }, ...plan]
     : [...plan, { value: program.mainHits === null ? "—" : String(program.mainHits), label: "Ana isabet" }, { value: program.coverageHits === null ? "—" : String(program.coverageHits), label: "Toplam kapsama" }];
   const meta = [program.status === "WAITING_RESULT" ? `${number.format(program.columns)} kolon · ${cost} maliyet` : null, progress.structure].filter(Boolean).join(" · ");
-  const bilyonerAction = (style?: StyleProp<ViewStyle>) => (
+  const summaryMetrics = fullSummary || program.status === "ACTIVE" ? metrics
+    : program.status === "WAITING_RESULT" ? metrics.filter((_, index) => index !== 1 && index !== 3) : metrics.slice(0, 2);
+  const pickHref = (matchNo: number) => `/toto/${program.gcNo}/${program.version}/match/${matchNo}` as const;
+  const bilyonerAction = program.status !== "RESULTED" ? (
     <BilyonerButton
       hint="Bilyoner uygulaması kuruluysa Spor Toto sayfasını uygulamada, değilse güvenli web sayfasında açar"
       label={"Bilyoner Spor Toto'da aç"}
+      variant="secondary"
       onPress={() => { void Linking.openURL(buildBilyonerTotoUrl()).catch(() => Alert.alert("Bilyoner açılamadı", "Bilyoner Spor Toto sayfası şu anda açılamıyor.")); }}
-      {...(style ? { style } : {})}
     />
-  );
+  ) : null;
 
   return (
     <Screen
@@ -211,27 +216,25 @@ export default function TotoProgramDetailScreen() {
       }}
     >
       <View style={split ? styles.desktopColumns : undefined}>
-      <View style={split ? styles.summaryColumn : desktop ? styles.summaryOverview : undefined}>
-      <View style={[styles.hero, desktop && !split && styles.overviewCard]}>
+      <View style={split ? [styles.summaryColumn, styles.stickySummary] : styles.summaryOverview}>
+      <View style={styles.hero}>
         <SurfaceMaterial radius={radii.xl} />
-        <Text style={styles.eyebrow}>{program.weekText}{span ? ` · ${span}` : ""}</Text>
-        <Text accessibilityRole="header" role="heading" aria-level={1} style={styles.title}>Program {program.gcNo}</Text>
-        <View
-          style={[styles.statusPill, { backgroundColor: `${statusColor}1F` }]}
-        >
-          <Text style={[styles.status, { color: statusColor }]}>
-            {formatProgramStatus(program.status)}
-          </Text>
+        <Text style={styles.eyebrow}>{program.weekText || span}</Text>
+        <View style={styles.heroHeading}>
+          <Text accessibilityRole="header" role="heading" aria-level={1} style={styles.title}>Program {program.gcNo}</Text>
+          <View style={[styles.statusPill, { backgroundColor: `${statusColor}1F` }]}>
+            <Text style={[styles.status, { color: statusColor }]}>{formatProgramStatus(program.status)}</Text>
+          </View>
         </View>
-        {metrics.length ? <View style={styles.metrics}>
-          {metrics.map((metric) => (
-            <View key={metric.label} style={[styles.metric, inlineMetrics && styles.overviewMetric]}>
+        {summaryMetrics.length ? <View style={styles.metrics}>
+          {summaryMetrics.map((metric) => (
+            <View key={metric.label} style={[styles.metric, !compactSummary && inlineMetrics && styles.overviewMetric]}>
               <Text style={styles.metricValue}>{metric.value}</Text>
               <Text style={styles.metricLabel}>{metric.label}</Text>
             </View>
           ))}
         </View> : null}
-        {program.status !== "ACTIVE" ? (
+        {fullSummary && program.status !== "ACTIVE" && progress.settled > 0 ? (
           <View style={styles.hitGuide}>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: showHitGuide }} aria-expanded={showHitGuide}
               onPress={() => setShowHitGuide(!showHitGuide)} style={({ pressed }) => [styles.hitGuideButton, pressed && styles.pressed]}>
@@ -248,10 +251,9 @@ export default function TotoProgramDetailScreen() {
         {program.status === "ACTIVE" ? (
           <Text style={styles.kickoff}>{progress.planned ? when.label : `${program.predictions.length ? "Henüz kolon planı yok" : "Tahmin hazırlanıyor"} · ${when.label.toLocaleLowerCase("tr-TR")}`} {when.text}</Text>
         ) : null}
-        {program.status === "WAITING_RESULT" && (progress.settled > 0 || progress.inPlay > 0) ? (
+        {fullSummary && program.status === "WAITING_RESULT" && (progress.settled > 0 || progress.inPlay > 0) ? (
           <View style={styles.resultBlock}>
-            <TotoProgressBar progress={progress} />
-
+            <TotoProgressBar progress={progress} showScope={false} />
           </View>
         ) : null}
         {program.status === "WAITING_RESULT" && nextLine ? (
@@ -269,10 +271,10 @@ export default function TotoProgramDetailScreen() {
             {program.payoutDescription ? <Text style={styles.prizeDescription}>{program.payoutDescription}</Text> : null}
           </View>
         ) : null}
-        {program.status === "RESULTED" && program.bestColumnHits !== null ? (
+        {fullSummary && program.status === "RESULTED" && program.bestColumnHits !== null ? (
           <Text style={styles.kickoff}>Kupon tam sistem: en iyi kolon {outOf(program.bestColumnHits, progress.total)} doğru.</Text>
         ) : null}
-        {tiers.length ? (
+        {fullSummary && tiers.length ? (
           <View style={styles.tiers}>
             <Text style={styles.prizeLabel}>İkramiye kademeleri</Text>
             {tiers.map((tier) => (
@@ -287,31 +289,33 @@ export default function TotoProgramDetailScreen() {
             <Text style={styles.prizeDescription}>Tutarlar resmî ikramiye dağılımından hesaplanır.</Text>
           </View>
         ) : null}
-        {resultFilter !== "ALL" ? <Text style={styles.contextNote}>Programın tamamı · aşağıdaki filtreler yalnızca maç listesini daraltır.</Text> : null}
-        {!program.costCurrency && metrics.length ? <Text style={styles.contextNote}>Maliyet birimi belirtilmiyor.</Text> : null}
-        {meta ? <Text style={styles.distribution}>{meta}</Text> : null}
-        <Text style={styles.updatedAt}>
-          Son güncelleme: {formatTimestamp(program.updatedAt)}
-        </Text>
+        {fullSummary && !program.costCurrency && metrics.length ? <Text style={styles.contextNote}>Maliyet birimi belirtilmiyor.</Text> : null}
+        {fullSummary && meta ? <Text style={styles.distribution}>{meta}</Text> : null}
+        {fullSummary || !program.predictions.length ? <Text style={styles.updatedAt}>Son güncelleme: {formatTimestamp(program.updatedAt)}</Text> : null}
+        {compactSummary && program.predictions.length ? <Pressable accessibilityRole="button"
+          accessibilityState={{ expanded: showProgramDetails }} aria-expanded={showProgramDetails}
+          onPress={() => setShowProgramDetails(!showProgramDetails)} style={({ pressed }) => [styles.hitGuideButton, pressed && styles.pressed]}>
+          <Text style={styles.hitGuideLabel}>Program ayrıntıları</Text>
+          <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={showProgramDetails ? "chevron-up" : "chevron-down"} size={iconSizes.small} />
+        </Pressable> : null}
       </View>
-      {program.status === "ACTIVE" ? bilyonerAction(styles.bilyonerSlot) : null}
+      {split && bilyonerAction ? <View style={styles.bilyonerSlot}>{bilyonerAction}</View> : null}
       </View>
 
       <View style={desktop ? styles.couponColumn : undefined}>
-      {/* NXT-OBS-268 f: Jinx tells the program's coupon shape from its own facts. */}
-      {program.predictions.length ? <JinxTotoReading gcNo={program.gcNo} version={program.version} /> : null}
       <ModuleHeading
-        eyebrow="KUPON"
-        title={program.predictions.length ? program.status === "RESULTED" ? "Maç sonuçları" : "Tahminler" : "Aktif fikstür"}
+        eyebrow=""
+        title={program.predictions.length ? program.status === "RESULTED" ? "Maç sonuçları" : "Tahminler" : "Fikstür"}
       />
+      {!program.predictions.length && program.fixtures.length ? <Text style={styles.fixtureScope}>{program.fixtures.length} maç · {program.status === "ACTIVE" ? "Tahmin henüz yayımlanmadı" : "Bu sürümde tahmin kaydı yok"}</Text> : null}
       {program.status === "RESULTED" && progress.settled > 0 ? <View style={styles.listProgress}><TotoProgressBar progress={progress} /></View> : null}
       {program.predictions.length > 0 && progress.settled > 0 ? <View style={styles.listControls}>
         <View style={styles.filters}>
           {resultFilters.map(option => ({ option, count: filterTotoResults(program.predictions, option.value).length }))
             .filter(({ option, count }) => option.value === "ALL" || count > 0 || resultFilter === option.value)
-            .map(({ option, count }) => <FilterChip key={option.value} label={option.label} count={count} countUnit="maç" selected={resultFilter === option.value} onPress={() => setResultFilter(option.value)} />)}
+            .map(({ option, count }) => <FilterChip key={option.value} compact={compactSummary} label={option.label} count={count} countUnit="maç" selected={resultFilter === option.value} onPress={() => setResultFilter(option.value)} />)}
         </View>
-        <Text accessibilityLiveRegion="polite" style={styles.contextNote}>{visiblePredictions.length} / {program.predictions.length} maç · {resultFilters.find(option => option.value === resultFilter)?.label}</Text>
+        {resultFilter !== "ALL" ? <Text accessibilityLiveRegion="polite" style={styles.contextNote}>{visiblePredictions.length} / {program.predictions.length} maç gösteriliyor</Text> : null}
       </View> : null}
       {program.predictions.length > 0 && visiblePredictions.length === 0 ? (
         <View style={styles.listControls}>
@@ -320,23 +324,22 @@ export default function TotoProgramDetailScreen() {
         </View>
       ) : program.predictions.length && desktop ? (
         <TotoCouponGrid
-          onOpen={openBilyoner}
+          pickHref={pickHref}
           predictions={visiblePredictions}
           presentResult={predictionResultPresentation}
         />
       ) : program.predictions.length ? (
         <TotoCouponList
-          onOpen={openBilyoner}
+          pickHref={pickHref}
           predictions={visiblePredictions}
           presentResult={predictionResultPresentation}
         />
       ) : program.fixtures.length ? (
         program.fixtures.map((fixture) => (
           <Pressable
-            accessibilityRole="link"
-            accessibilityHint="Karşılaşmayı Bilyoner uygulamasında veya web sitesinde açar"
-            accessibilityLabel={`${fixture.matchNo}. ${fixture.matchName}; tahmin hazırlanıyor`}
-            accessibilityState={{ disabled: !fixture.eventId }}
+            accessibilityRole={fixture.eventId ? "link" : undefined}
+            accessibilityHint={fixture.eventId ? "Karşılaşmayı Bilyoner'de açar" : undefined}
+            accessibilityLabel={`${fixture.matchNo}. ${fixture.matchName}, ${formatFixtureDateTime(fixture.matchDate, fixture.matchTime)}`}
             disabled={!fixture.eventId}
             key={fixture.matchNo}
             onPress={() => openBilyoner(fixture.eventId)}
@@ -349,7 +352,7 @@ export default function TotoProgramDetailScreen() {
               <Text style={styles.matchNoText}>{fixture.matchNo}</Text>
             </View>
             <View style={styles.predictionCopy}>
-              <Text numberOfLines={1} style={styles.matchName}>
+              <Text style={styles.matchName}>
                 {fixture.matchName}
               </Text>
               <Text style={styles.predictionMeta}>
@@ -359,7 +362,7 @@ export default function TotoProgramDetailScreen() {
                 )}
               </Text>
             </View>
-            <Text style={styles.waitingPrediction}>Tahmin hazırlanıyor</Text>
+            {fixture.eventId ? <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="open-in-new" size={iconSizes.inline} /> : null}
           </Pressable>
         ))
       ) : (
@@ -367,11 +370,11 @@ export default function TotoProgramDetailScreen() {
           Bu program için fikstür bilgisi henüz yok.
         </Text>
       )}
+      {program.predictions.length ? <JinxTotoReading key={program.key} gcNo={program.gcNo} version={program.version} /> : null}
       </View>
       </View>
 
-      {/* Playing matters only before kickoff; a resulted program has no play action. */}
-      {program.status === "WAITING_RESULT" || program.status === "ERROR" ? <View style={styles.actions}>{bilyonerAction()}</View> : null}
+      {!split && bilyonerAction ? <View style={styles.actions}>{bilyonerAction}</View> : null}
     </Screen>
   );
 }
@@ -390,8 +393,8 @@ const styles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 0
   },
-  summaryOverview: { flexDirection: "row", alignItems: "flex-start", gap: spacing.lg, marginBottom: spacing.lg },
-  overviewCard: { flex: 1, minWidth: 0, marginTop: 0 },
+  stickySummary: { position: "sticky", top: spacing.lg } as unknown as ViewStyle,
+  summaryOverview: { marginBottom: spacing.lg },
   metric: { flexBasis: "44%", flexGrow: 1, minWidth: 0 },
   overviewMetric: { flexBasis: "20%", minWidth: 60 },
   contextNote: { color: colors.textMuted, ...typeScale.label, lineHeight: 18, marginTop: spacing.sm },
@@ -406,7 +409,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     borderWidth: 1,
     borderColor: colors.borderSoft,
-    padding: spacing.xl,
+    padding: spacing.lg,
     ...shadows.card
   },
   // Bronze, like every other module and hero label. The week was BTB green,
@@ -419,11 +422,11 @@ const styles = StyleSheet.create({
     ...textFont("800"),
     color: colors.text,
     fontSize: 27,
-    marginTop: spacing.sm
+    flexShrink: 1
   },
+  heroHeading: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.md, rowGap: spacing.xs, marginTop: spacing.sm },
   statusPill: {
     alignSelf: "flex-start",
-    marginTop: spacing.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
     borderRadius: radii.round
@@ -437,8 +440,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "space-between",
     gap: spacing.md,
-    marginTop: spacing.xl,
-    paddingTop: spacing.lg,
+    marginTop: spacing.lg,
+    paddingTop: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.borderSoft
   },
@@ -488,7 +491,7 @@ const styles = StyleSheet.create({
   hitGuideLabel: { flexShrink: 1, ...typeScale.bodyCompact, fontWeight: "700", color: semantic.intelligence },
   hitGuideCopy: { gap: spacing.xs },
   predictionCard: {
-    minHeight: 76,
+    minHeight: 60,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
@@ -516,7 +519,8 @@ const styles = StyleSheet.create({
     fontSize: 14
   },
   predictionCopy: {
-    flex: 1
+    flex: 1,
+    minWidth: 0
   },
   matchName: {
     ...textFont("800"),
@@ -528,12 +532,7 @@ const styles = StyleSheet.create({
     ...typeScale.label,
     marginTop: spacing.xs
   },
-  waitingPrediction: {
-    color: colors.gold,
-    maxWidth: 72,
-    textAlign: "right",
-    ...typeScale.label
-  },
+  fixtureScope: { ...typeScale.bodyCompact, color: colors.textSubtle, marginBottom: spacing.md },
   emptyFixtures: {
     ...textFont("400"),
     color: colors.textMuted,

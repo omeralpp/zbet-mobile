@@ -105,6 +105,7 @@ export function MatchCard({
   compact = false,
   dense = false,
   horizontal = false,
+  fixtureOnly = false,
   insight,
   match: sourceMatch,
   clock,
@@ -118,6 +119,8 @@ export function MatchCard({
   dense?: boolean;
   /** Desktop Özet feature (v40 W-Özet): the match on the left, the BTB selection panel on the right. */
   horizontal?: boolean;
+  /** Overview watchlist and upcoming fixtures show the match without a decision panel. */
+  fixtureOnly?: boolean;
   insight?: MatchInsight | undefined;
   match: MatchSummary;
   /** Parent clock keeps expiry, star filters and visible cards in one render. */
@@ -133,7 +136,7 @@ export function MatchCard({
   const localNow = useRebuildClock(clock === undefined);
   const now = clock ?? localNow;
   // All cards share one report/cache; no per-card history network request.
-  const publications = usePublishedSelections([sourceMatch]);
+  const publications = usePublishedSelections(fixtureOnly ? undefined : [sourceMatch]);
   const hero = rebuildCardHero(sourceMatch, publications.records, now, publications.unavailable);
   const active = activeMatch(sourceMatch, now, publications.records, publications.unavailable);
   const match = hero ? { ...active, selectedOdd: hero.record.market, rating: hero.record.stars,
@@ -270,7 +273,7 @@ export function MatchCard({
       </View>
       </View>
 
-      {horizontal ? (
+      {fixtureOnly ? null : horizontal ? (
         <View style={styles.sidePanel}>
           <Text numberOfLines={2} style={styles.decisionEyebrow}>{eyebrow}</Text>
           <Text style={styles.sideOdd}>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
@@ -19,6 +19,7 @@ import {
 import {
   matchAnalysisContextQuery,
   matchInsightQuery,
+  jinxSuperNewsQuery,
   rebuildMatchQuery,
   rebuildPressureHistoryQuery,
   rebuildPoolPathQuery,
@@ -32,7 +33,8 @@ import { BetslipFillPanel } from "@/src/components/BetslipFillPanel";
 import { BtbIcon, type BtbIconName } from "@/src/components/BtbIcon";
 import { ResultPill, toneColor } from "@/src/components/DecisionTicket";
 import { currentRebuild } from "@/src/utils/rebuild-current";
-import { rebuildHero } from "@/src/utils/rebuild-hero";
+import { latestPublished, rebuildHero } from "@/src/utils/rebuild-hero";
+import { matchDecisionStatus, verifiedDecisionScore } from "@/src/utils/match-decision-status";
 import { possessionContext } from "@/src/utils/rebuild-possession";
 import { matchPeriodLabel } from "@/src/utils/match-period";
 import { formatQuote, formatUnits, unitsTone } from "@/src/utils/rebuild-display";
@@ -56,7 +58,9 @@ import { backFallbackTarget } from "@/src/navigation/back-fallback";
 import { PressureChart } from "@/src/components/PressureChart";
 import { PressureTotalsChart } from "@/src/components/PressureTotalsChart";
 import { JinxNewsBrief } from "@/src/components/JinxNewsBrief";
-import { JinxAskLink, JinxLiveMoment, JinxMatchDossier, JinxMatchStory } from "@/src/components/JinxInsights";
+import { JinxSuperNews } from "@/src/components/JinxSuperNews";
+import { JinxAskLink, JinxMatchAnalysis } from "@/src/components/JinxInsights";
+import { JinxNote } from "@/src/components/JinxNote";
 import { matchActivity } from "@/src/components/match-path-activity";
 import { RebuildStatisticsPanel } from "@/src/components/RebuildStatisticsPanel";
 import { HistoricalScoreDistribution } from "@/src/components/HistoricalScoreDistribution";
@@ -112,7 +116,8 @@ import { latestIntervalReading, observedHalfTimeScore } from "@/src/utils/rebuil
  * Evidence shortcuts use the module order. Maçın yolu is always the first
  * shortcut because its card sits above the reorderable evidence list.
  */
-type EvidenceShortcut = { id: LiveDetailModuleId; label: string; icon: BtbIconName };
+type SectionId = LiveDetailModuleId | "jinx";
+type EvidenceShortcut = { id: SectionId; label: string; icon: BtbIconName };
 
 const evidenceChips: EvidenceShortcut[] = [
   { id: "pressure", label: "Baskı", icon: "pressure" },
@@ -161,8 +166,23 @@ function LiveDetailPanel({
   );
 }
 
+function MatchDisclosure({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={styles.analysisStack}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
+        onPress={() => setOpen(!open)} style={({ pressed }) => [styles.sectionsToggle, pressed && styles.chipPressed]}>
+        <Text style={styles.sectionsLabel}>{title}</Text>
+        <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={open ? "chevron-up" : "chevron-down"} size={iconSizes.inline} />
+      </Pressable>
+      {open ? children : null}
+    </View>
+  );
+}
+
 function TeamHeroName({
   name,
+  compact,
   participantId,
   position,
   redCards,
@@ -170,6 +190,7 @@ function TeamHeroName({
   pressureEstimated
 }: {
   name: string;
+  compact: boolean;
   participantId?: string | null | undefined;
   position?: number | null | undefined;
   redCards: number;
@@ -181,12 +202,12 @@ function TeamHeroName({
   // The v40 board: the name on its own line, then rank, pressure mark and
   // red cards beneath it.
   return (
-    <View style={styles.teamIdentity}>
-      <TeamLogo name={name} participantId={participantId} size="hero" />
-      <Text style={styles.team}>
+    <View style={[styles.teamIdentity, compact && styles.teamIdentityCompact]}>
+      <TeamLogo name={name} participantId={participantId} size={compact ? "standard" : "hero"} />
+      <Text style={[styles.team, compact && styles.teamCompact]}>
         {name}
       </Text>
-      <View style={styles.teamNameRow}>
+      {position || side || redCards > 0 ? <View style={styles.teamNameRow}>
       {position ? (
         <Text accessibilityLabel={`Lig sırası ${position}`} style={styles.rank}>
           #{position}
@@ -216,7 +237,7 @@ function TeamHeroName({
           ) : null}
         </View>
       ) : null}
-      </View>
+      </View> : null}
     </View>
   );
 }
@@ -229,11 +250,13 @@ function TeamHeroName({
 export function MatchDetailView({
   matchKey,
   origin = "",
+  decisionId = null,
   embedded = false,
   expanded = false
 }: {
   matchKey: string;
   origin?: string;
+  decisionId?: string | null;
   embedded?: boolean;
   expanded?: boolean;
 }) {
@@ -250,22 +273,21 @@ export function MatchDetailView({
     }
   };
   const [compactHeader, setCompactHeader] = useState(false);
-  const [sectionsOpen, setSectionsOpen] = useState(false);
-  const sectionId = useId();
   const { fontScale, width } = useWindowDimensions();
   const breakpoint = useBreakpoint();
   const wideWeb = Platform.OS === "web" && isAtLeast(breakpoint, "wide");
-  const showAllShortcuts = wideWeb && (!embedded || expanded);
+  const desktop = Platform.OS === "web" && isAtLeast(breakpoint, "medium");
   const { collapsed, toggle: toggleModule } = useModuleCollapse("liveDetail");
-  const moduleRefs = useRef(new Map<string, View | null>());
+  const moduleRefs = useRef(new Map<SectionId, View | null>());
   const contentTopRef = useRef<View | null>(null);
+  const heroHeight = useRef(0);
   const [reordering, setReordering] = useState(false);
   const scrollRef = useRef<ScrollView | null>(null);
   const scrollOffset = useRef(0);
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       scrollOffset.current = event.nativeEvent.contentOffset.y;
-      const next = event.nativeEvent.contentOffset.y > 150;
+      const next = heroHeight.current > 0 && event.nativeEvent.contentOffset.y >= heroHeight.current + spacing.md;
       setCompactHeader((current) => (current === next ? current : next));
     },
     []
@@ -293,6 +315,9 @@ export function MatchDetailView({
   // RB1 statistics and pressure history (TASK-0177). Current statistics expire
   // after 120 seconds at the backend, so a focused live screen asks every 30.
   const liveNow = ["LIVE", "HALF_TIME"].includes(context.data?.sources.matchDetail.status ?? "");
+  const showSuperNews = liveNow && (isRebuild || runtimeConfig.useMocks);
+  const superNews = useQuery(jinxSuperNewsQuery(isFocused && showSuperNews));
+  const superBrief = showSuperNews ? superNews.data?.find((brief) => brief.matchKey === key) : undefined;
   const pollGoalRates = Boolean(key) && isFocused && liveNow;
   const liveMarketInsight = useQuery({ ...matchInsightQuery(key), enabled: pollGoalRates,
     staleTime: 10_000, refetchInterval: pollGoalRates ? 10_000 : false, retry: false });
@@ -327,8 +352,8 @@ export function MatchDetailView({
 
   // A chip opens its module if it is closed, then brings it under the header.
   // Window positions keep this independent of how the list lays modules out.
-  const jumpToModule = (id: LiveDetailModuleId) => {
-    if (collapsed.includes(id)) toggleModule(id);
+  const jumpToModule = (id: SectionId) => {
+    if (id !== "jinx" && collapsed.includes(id)) toggleModule(id);
     setTimeout(() => {
       const target = moduleRefs.current.get(id);
       const top = contentTopRef.current;
@@ -411,7 +436,13 @@ export function MatchDetailView({
     );
   }
 
-  const hero = isRebuild ? rebuildHero({ data: rebuildMatch.data, matchKey: key, status: match.status, now, error: rebuildMatch.isError }) : null;
+  const hero = isRebuild ? rebuildHero({ data: rebuildMatch.data, matchKey: key, status: match.status, now, error: rebuildMatch.isError, decisionId }) : null;
+  const linkedEarlier = Boolean(decisionId && hero && latestPublished(rebuildMatch.data?.history ?? [], key)?.decisionId !== hero.record.decisionId);
+  const scoreContext = context.isError ? undefined : context.data;
+  const scoreStatus = hero ? matchDecisionStatus(scoreContext, hero.record, key, now) : null;
+  const currentScore = hero ? verifiedDecisionScore(scoreContext, hero.record, key, now) : null;
+  const allowFill = Boolean(hero?.playable && !linkedEarlier && !scoreStatus && currentScore);
+  const stateLabel = scoreStatus?.label ?? (linkedEarlier ? "Geçmiş karar" : hero?.playable && !currentScore ? "Saha verisi doğrulanıyor" : hero?.stateLabel);
   // Without a record on screen the hero never claims a current selection
   // (NXT-OBS-241): loading and failed reads say so instead.
   const fallback = !hero && match.rebuild ? rebuildHeroFallback({ status: match.status, summary: rebuildMatch.data ?? match.rebuild, now,
@@ -420,7 +451,8 @@ export function MatchDetailView({
   const heroMarket = isRebuild ? hero?.record.market ?? "" : match.selectedOdd;
   const heroStars = isRebuild ? hero?.record.stars ?? 0 : match.rating;
   const heroFirstRate = isRebuild ? Number(hero?.record.quote ?? NaN) : match.liveRate;
-  const heroCurrentRate = isRebuild ? hero?.currentQuote ? Number(hero.currentQuote) : null : match.currentRate;
+  const displayQuote = !linkedEarlier && !scoreStatus ? hero?.currentQuote : null;
+  const heroCurrentRate = isRebuild ? displayQuote ? Number(displayQuote) : null : match.currentRate;
   // A settled record shows its hypothetical units where the live quote stood.
   const resolvedNet = hero && hero.record.result.state !== "PENDING" ? hero.record.result.net : null;
   const narrowVerdict = (verdictWidth || width - 4 * spacing.lg) / Math.max(1, fontScale) < 300;
@@ -439,7 +471,7 @@ export function MatchDetailView({
   const standingsSource = context.data?.sources.standings;
   const liveStandings = standingsSource?.availability === "OK" && standingsSource.matchKey === key &&
     standingsSource.home && standingsSource.away ? standingsSource : null;
-  const currentMarket =isRebuild ? { value: formatQuote(hero?.currentQuote), label: hero?.quoteLabel ?? "Güncel oran bekleniyor" } : formatCurrentMarketRate(
+  const currentMarket = isRebuild ? { value: formatQuote(displayQuote), label: scoreStatus ? "Güncel oran gösterilmiyor" : linkedEarlier ? "Karar anı kaydı" : hero?.quoteLabel ?? "Güncel oran bekleniyor" } : formatCurrentMarketRate(
     heroCurrentRate,
     heroMarket,
     "güncel oran"
@@ -488,8 +520,6 @@ export function MatchDetailView({
     ? `Son ölçüm · normallik %${Math.round(analysisSignal.stateNormality * 100)} · ${analysisSignal.cohortSize} benzer maç` : null;
   const dataIssues = matchDataQuality({ status: match.status, isRebuild, statistics,
     statisticsFailed: rebuildStatistics.isError, statisticsLoading: rebuildStatistics.isLoading,
-    selection: hero ? { result: hero.record.result.state, closed: hero.quoteLabel === "Oran kapalı",
-      decided: hero.quoteLabel === "Bahis sonuçlandı", currentQuote: Boolean(hero.currentQuote) } : null,
     liveContext: liveTimeline ? { availability: liveTimeline.availability, stale: liveTimeline.freshness?.stale,
       refreshFailed: liveTimeline.freshness?.refreshFailed } : undefined,
     liveContextFailed: context.isSuccess && liveContext.isError });
@@ -609,7 +639,7 @@ export function MatchDetailView({
   if (match.rebuild) {
     moduleNodes.decision = (
       <LiveDetailPanel eyebrow="KARAR" id="decision" title="Karar özeti">
-        <RebuildDecisionModule matchKey={key} />
+        <RebuildDecisionModule key={`${key}:${decisionId ?? ""}`} matchKey={key} decisionId={decisionId} />
       </LiveDetailPanel>
     );
   }
@@ -683,45 +713,28 @@ export function MatchDetailView({
     const chip = evidenceChips.find((candidate) => candidate.id === item.id);
     return chip && !emptyModules.has(item.id) ? [chip] : [];
   });
-  // The same shortcuts stay within reach in the pinned bar once the hero has
-  // scrolled away, with Maçın yolu first as the way back up (NXT-OBS-250).
-  const pinnedChips: EvidenceShortcut[] = [{ id: "matchPath", label: "Maçın yolu", icon: "timeline" }, ...visibleChips];
+  const shortcuts: EvidenceShortcut[] = [
+    { id: "matchPath", label: "Maçın yolu", icon: "timeline" }, ...visibleChips,
+    { id: "jinx", label: "Jinx", icon: "sections" }
+  ];
   const chipContent = (chip: EvidenceShortcut) => (
     <>
       <BtbIcon color={semantic.intelligence} name={chip.icon} size={iconSizes.inline} />
       <Text style={styles.chipText}>{chip.label}</Text>
     </>
   );
-  const chipButton = (chip: EvidenceShortcut, pinned: boolean) => pinned ? (
-    // The pinned chip is drawn 32 pt tall inside a 44 pt target on every surface.
-    <Pressable
-      accessibilityLabel={`${chip.label} bölümüne git`}
-      accessibilityHint={`${chip.label} bölümüne gider`}
-      accessibilityRole="button"
-      key={chip.id}
-      onPress={() => jumpToModule(chip.id)}
-      style={styles.pinnedChipTarget}
-    >
-      {({ pressed, hovered }) => (
-        <View style={[styles.chip, styles.chipPinned, hovered && styles.chipHover, pressed && styles.chipPressed]}>
-          {chipContent(chip)}
-        </View>
-      )}
-    </Pressable>
-  ) : (
-    <Pressable
-      accessibilityLabel={`${chip.label} bölümüne git`}
-      accessibilityHint={`${chip.label} bölümüne gider`}
-      accessibilityRole="button"
-      key={chip.id}
-      onPress={() => {
-        setSectionsOpen(false);
-        jumpToModule(chip.id);
-      }}
-      style={({ pressed, hovered }) => [styles.chip, hovered && styles.chipHover, pressed && styles.chipPressed]}
-    >
-      {chipContent(chip)}
-    </Pressable>
+  const sectionNavigation = (
+    <View role={Platform.OS === "web" ? "navigation" : undefined} aria-label="Maç bölümleri">
+      <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.pinnedChipRow} style={styles.pinnedChipScroll}>
+        {shortcuts.map(chip => (
+          <Pressable accessibilityLabel={`${chip.label} bölümüne git`} accessibilityRole="button" key={chip.id}
+            onPress={() => jumpToModule(chip.id)} style={styles.pinnedChipTarget}>
+            {({ pressed, hovered }) => <View style={[styles.chip, hovered && styles.chipHover, pressed && styles.chipPressed]}>{chipContent(chip)}</View>}
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
   );
   const sameSet = (left: readonly string[], right: readonly string[]) =>
     left.length === right.length && left.every((id) => right.includes(id));
@@ -737,7 +750,8 @@ export function MatchDetailView({
     void restoreModuleCollapse("liveDetail", layoutUndo.collapsed);
     setLayoutUndo(null);
   };
-  const compactQuote = currentMarket.value && currentMarket.value !== "—" ? `${currentMarket.label} ${currentMarket.value}` : currentMarket.label;
+  const phaseAnalysis = live ? "live" : match.status === "NOT_STARTED" ? "before" : isRebuild && match.status === "FINISHED" ? "after" : null;
+  const decisionMissing = Boolean(isRebuild && decisionId && !hero && !rebuildMatch.isLoading);
 
   return (
     <>
@@ -746,7 +760,7 @@ export function MatchDetailView({
           options={{
             title: "Maç detayı",
             // Desktop already carries the shell's Yenile button.
-            ...(wideWeb ? {} : {
+            ...(desktop ? {} : {
               headerRight: () => (
                 <Pressable
                   accessibilityLabel="Ekrandaki verileri yenile"
@@ -772,18 +786,10 @@ export function MatchDetailView({
       showPreviewNotice={!embedded}
       contentStyle={styles.screen}
       scrollRef={scrollRef}
-      fixedHeader={compactHeader ? <View style={styles.fixedHeader}>
-        <Text style={styles.fixedTitle}>{match.homeTeam} – {match.awayTeam}</Text>
-        <Text style={styles.fixedValue}>{match.homeScore}–{match.awayScore} · {formatElapsed(match.status, match.elapsed, match.clock)} · {formatSelection(heroMarket) || "Seçim yok"}{hero ? ` · ${hero.stateLabel}` : ""}{heroMarket ? ` · ${compactQuote}` : ""}</Text>
-        <ScrollView
-          contentContainerStyle={styles.pinnedChipRow}
-          horizontal
-          keyboardShouldPersistTaps="handled"
-          showsHorizontalScrollIndicator={false}
-          style={styles.pinnedChipScroll}
-        >
-          {pinnedChips.map((chip) => chipButton(chip, true))}
-        </ScrollView>
+      fixedHeader={compactHeader ? <View style={styles.fixedHeader} testID="match-detail-pinned">
+        <Text style={styles.fixedTitle} numberOfLines={2}>{match.homeTeam} – {match.awayTeam}</Text>
+        <Text style={styles.fixedValue} numberOfLines={2}>{match.homeScore}–{match.awayScore} · {formatElapsed(match.status, match.elapsed, match.clock)}{heroMarket ? ` · ${formatSelection(heroMarket)} · ${stateLabel ?? currentMarket.label}` : ""}</Text>
+        {sectionNavigation}
       </View> : null}
       scrollProps={{
         alwaysBounceVertical: true,
@@ -803,7 +809,7 @@ export function MatchDetailView({
         )
       }}
     >
-      <View collapsable={false} ref={contentTopRef}>
+      <View collapsable={false} ref={contentTopRef} onLayout={event => { heroHeight.current = event.nativeEvent.layout.height; }}>
       <TutorialTarget id="match-summary" radius={radii.xl}>
         <View style={[styles.scoreHero, wideWeb && styles.scoreHeroWide]}>
         <SurfaceMaterial
@@ -832,6 +838,7 @@ export function MatchDetailView({
         <View style={[styles.scoreRow, wideWeb && styles.scoreRowWide]}>
           <View style={styles.teamBlock}>
             <TeamHeroName
+              compact={narrowVerdict}
               name={match.homeTeam}
               participantId={match.homeParticipantId}
               position={insight?.homeStandingPosition}
@@ -845,7 +852,7 @@ export function MatchDetailView({
               kind="alert"
               token={`${match.homeScore}:${match.awayScore}`}
             >
-              <Text style={styles.score}>
+              <Text style={[styles.score, narrowVerdict && styles.scoreCompact]}>
                 {match.homeScore}
                 <Text style={styles.scoreSeparator}>–</Text>
                 {match.awayScore}
@@ -860,6 +867,7 @@ export function MatchDetailView({
           </View>
           <View style={styles.teamBlock}>
             <TeamHeroName
+              compact={narrowVerdict}
               name={match.awayTeam}
               participantId={match.awayParticipantId}
               position={insight?.awayStandingPosition}
@@ -878,7 +886,9 @@ export function MatchDetailView({
           style={styles.heroDivider}
         />
         <Text style={[styles.verdictEyebrow, wideWeb && styles.verdictRowWide]}>
-          {hero ? `SON BTB SEÇİMİ · ${hero.record.minute}′ · ${hero.stateLabel}` : fallback ? fallback.label : `BTB SEÇİMİ${match.decisionMinute !== null && heroMarket ? ` · ${match.decisionMinute}′` : ""}`}
+          {hero ? `${decisionId ? "BAĞLANTIDAKİ BTB KARARI" : "SON BTB KARARI"} · ${hero.record.minute}′ · ${hero.record.homeScore}–${hero.record.awayScore}`
+            : decisionMissing ? "BAĞLANTIDAKİ BTB KARARI"
+            : fallback ? fallback.label : `BTB SEÇİMİ${match.decisionMinute !== null && heroMarket ? ` · ${match.decisionMinute}′` : ""}`}
         </Text>
         <View
           onLayout={(event) => setVerdictWidth(event.nativeEvent.layout.width)}
@@ -886,7 +896,7 @@ export function MatchDetailView({
         >
           <View style={[styles.verdictCell, styles.verdictCellWide, narrowVerdict && styles.verdictCellFull]}>
             <Text style={styles.selection}>
-              {formatSelection(heroMarket) || (fallback?.selection ?? "Şu anda seçim yok")}
+              {formatSelection(heroMarket) || (decisionMissing ? "Karar kaydı doğrulanamadı" : fallback?.selection ?? "Şu anda seçim yok")}
             </Text>
             {/* RB1 stars measure consistency and evidence quality, drawn as
                 the same stars as every ticket and row on this page. */}
@@ -896,7 +906,7 @@ export function MatchDetailView({
             <Text style={styles.verdictValue}>
               {isRebuild ? formatQuote(hero?.record.quote) : formatRate(match.liveRate)}
             </Text>
-            <Text style={[styles.verdictLabel, narrowVerdict && styles.verdictLabelNarrow]}>seçim oranı</Text>
+            <Text style={[styles.verdictLabel, narrowVerdict && styles.verdictLabelNarrow]}>Karar anındaki oran</Text>
           </View> : null}
           {heroMarket ? resolvedNet !== null ? <View style={[styles.verdictCell, styles.verdictCellEnd, narrowVerdict && styles.verdictCellNarrow]}>
             <Text
@@ -907,7 +917,7 @@ export function MatchDetailView({
             </Text>
             <Text style={[styles.verdictLabel, narrowVerdict && styles.verdictLabelNarrow]}>birim · varsayımsal</Text>
           </View> : <View style={[styles.verdictCell, styles.verdictCellEnd, narrowVerdict && styles.verdictCellNarrow]}>
-            <View style={styles.movementRow}>
+            {currentMarket.value !== "—" ? <View style={styles.movementRow}>
               <MaterialCommunityIcons
                 color={movement.color}
                 name={movement.icon}
@@ -921,77 +931,35 @@ export function MatchDetailView({
                   {currentMarket.value}
                 </Text>
               </ChangeEmphasis>
-            </View>
+            </View> : null}
             <Text style={[styles.verdictLabel, narrowVerdict && styles.verdictLabelNarrow]}>{currentMarket.label}</Text>
           </View> : null}
         </View>
-        {hero ? <View style={[styles.heroRecordFooter, wideWeb && styles.verdictRowWide]}>
-          <ResultPill state={hero.record.result.state} subject />
-          <View style={styles.heroActions}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Son BTB karar kaydını aç" onPress={() => openDecision(hero.record.decisionId)} style={styles.heroRecordAction}>
-              <Text style={styles.resetText}>Karar kaydını aç</Text>
-              <MaterialCommunityIcons color={semantic.intelligence} name="chevron-right" size={iconSizes.inline} />
-            </Pressable>
+        {hero ? <View style={[styles.decisionStatus, wideWeb && styles.verdictRowWide]} testID="match-decision-status">
+          <Text style={[styles.decisionState, scoreStatus?.tone === "warning" && styles.decisionStateWarning]}>{stateLabel}</Text>
+          <View style={styles.resultReadout}>
+            <Text style={styles.decisionStatusDetail}>Karar sonucu</Text>
+            <ResultPill state={hero.record.result.state} />
           </View>
+          {scoreStatus ? <Text style={[styles.decisionStatusDetail, styles.decisionExplanation]}>{scoreStatus.text}</Text> : null}
         </View> : null}
-        {/* The match's Bilyoner page is one step away on its own full-width
-            row (NXT-OBS-241), also while no selection is published
-            (owner 2026-12-03, NXT-OBS-266). The betslip fill below still
-            needs a playable selection. */}
-        <BilyonerButton hint="Maçın Bilyoner sayfasını açar" onPress={() => { void openBilyoner(); }} style={styles.heroBilyoner} />
-        {/* Owner 2026-12-02: the active Super selection can also be put on the
-            Bilyoner betslip, beside the plain "Bilyoner'de aç". */}
-        {hero?.playable ? <BetslipFillPanel style={styles.heroBilyoner} target={{ matchKey: key }} /> : null}
-        {/* No current odd, no fill (owner 2026-12-02): say so instead of a button. */}
-        {hero?.fillNotice ? <Text accessibilityLiveRegion="polite" style={styles.heroFillNotice}>{hero.fillNotice}</Text> : null}
+        <View style={[styles.heroActions, wideWeb && styles.verdictRowWide]}>
+          {hero ? <Pressable accessibilityRole="button" accessibilityLabel="Karar kaydını aç"
+            onPress={() => openDecision(hero.record.decisionId)} style={styles.heroRecordAction}>
+            <Text style={styles.resetText}>{narrowVerdict ? "Karar kaydı" : "Karar kaydını aç"}</Text>
+            <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="chevron-right" size={iconSizes.inline} />
+          </Pressable> : null}
+          <BilyonerButton hint="Maçın Bilyoner sayfasını açar" onPress={() => { void openBilyoner(); }} variant="secondary"
+            style={narrowVerdict && styles.heroExternalCompact} />
+        </View>
+        {allowFill ? <View style={[styles.heroBilyoner, wideWeb && styles.verdictRowWide]}><BetslipFillPanel target={{ matchKey: key }} /></View> : null}
         </View>
       </TutorialTarget>
       </View>
 
-      {/* NXT-OBS-270: one "Veri durumu" notice, from this screen's own data only. */}
-      <DataQualityNotice issues={dataIssues} style={styles.dataQuality} />
-
-      <View style={styles.sectionShortcuts} role={Platform.OS === "web" ? "navigation" : undefined} aria-label="Maç bölümleri">
-        {showAllShortcuts ? <View style={styles.sectionsHeading}>
-          <BtbIcon color={semantic.intelligence} name="sections" size={iconSizes.control} />
-          <Text accessibilityRole="header" aria-level={2} style={styles.evidenceTitle}>Bölümlere git</Text>
-        </View> : (
-          <Pressable accessibilityRole="button" accessibilityLabel="Bölümlere git" aria-expanded={sectionsOpen}
-            aria-controls={sectionsOpen ? sectionId : undefined} accessibilityState={{ expanded: sectionsOpen }}
-            onPress={() => setSectionsOpen(!sectionsOpen)} style={({ pressed, hovered }) => [styles.sectionsToggle, hovered && styles.chipHover, pressed && styles.chipPressed]}>
-            <BtbIcon color={semantic.intelligence} name="sections" size={iconSizes.control} />
-            <Text style={styles.sectionsLabel}>Bölümlere git</Text>
-            <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={sectionsOpen ? "chevron-up" : "chevron-down"} size={iconSizes.control} />
-          </Pressable>
-        )}
-        {showAllShortcuts || sectionsOpen ? (
-          <View nativeID={sectionId} style={styles.chipRow}>
-            {pinnedChips.map((chip) => chipButton(chip, false))}
-          </View>
-        ) : null}
-      </View>
-
-      {/* The Daily Coupon this match is in, under its score (owner direction 2026-11-17). */}
-      {embedded ? null : <MatchCouponCard matchKey={key} today={istanbulDay(now)} />}
-
-      {/* Owner 2026-12-04 (Jinx review item 8): while live, Canlı an reads the newest goal or red
-          card, so it sits next to the score, above the pre-match news it would otherwise follow. */}
-      {live ? <JinxLiveMoment key={`moment:${key}`} matchKey={key} live /> : null}
-
-      {query.data?.rebuild ? <RebuildJinxCard matchKey={key} matchStatus={match.status} possession={possession}
-        matchContext={context.data} refreshContext={() => context.refetch()} contextRefreshing={context.isFetching}
-        onOpenEvidence={() => jumpToModule("decision")} /> : <JinxNewsBrief key={key} matchKey={key} finished={match.status === "FINISHED"} standalone />}
-
-      {/* Owner 2026-12-04 (Jinx review item 4): before kickoff, Maç dosyası sums up the news above it. */}
-      {match.status === "NOT_STARTED" ? <JinxMatchDossier key={`dossier:${key}`} matchKey={key} notStarted /> : null}
-
-      {/* Owner 2026-12-05 (P3): this match's questions, ready in Jinx'e sor. */}
-      <JinxAskLink label="Bu maçı Jinx'e sor" match={{ home: match.homeTeam, away: match.awayTeam }} />
-
-      {/* NXT-OBS-268 g: after the final whistle, the story of BTB's decisions in this match. */}
-      {query.data?.rebuild ? <JinxMatchStory key={`story:${key}`} matchKey={key} finished={match.status === "FINISHED"} /> : null}
-
-      {query.data?.rebuild || runtimeConfig.useMocks ? <SelectionLab key={`${key}:${isFocused}`} match={match} focused={isFocused} wide={wideWeb} /> : null}
+      {superBrief ? <JinxSuperNews brief={superBrief} limit={2} /> : null}
+      <View style={styles.sectionShortcuts}>{compactHeader ? null : sectionNavigation}</View>
+      <DataQualityNotice compact issues={dataIssues} style={styles.dataQuality} />
 
       <View collapsable={false} tabIndex={Platform.OS === "web" ? -1 : undefined}
         ref={(node) => { moduleRefs.current.set("matchPath", node); }}>
@@ -1000,7 +968,8 @@ export function MatchDetailView({
           analysisText={analysisText}
           collapsed={collapsed.includes("matchPath")}
           footer={pathFooter}
-          key={key}
+          initialDecisionId={decisionId}
+          key={`${key}:${decisionId ?? ""}`}
           match={match}
           model={pathModel}
           onDecisionPress={openDecision}
@@ -1028,6 +997,22 @@ export function MatchDetailView({
         scrollOffsetRef={scrollOffset}
         scrollRef={scrollRef}
       />
+
+      {query.data?.rebuild || runtimeConfig.useMocks ? <SelectionLab key={`${key}:${isFocused}`} match={match} focused={isFocused} wide={wideWeb} /> : null}
+      {embedded ? null : <MatchCouponCard matchKey={key} today={istanbulDay(now)} />}
+      <View collapsable={false} tabIndex={Platform.OS === "web" ? -1 : undefined} key={`jinx:${key}:${decisionId ?? ""}`}
+        ref={node => { moduleRefs.current.set("jinx", node); }} style={styles.analysisStack}>
+        <Text accessibilityRole="header" aria-level={2} style={styles.evidenceTitle}>Jinx ve maç gündemi</Text>
+        {isRebuild ? <MatchDisclosure title="BTB değerlendirmesi">
+          <RebuildJinxCard matchKey={key} matchStatus={match.status} decisionId={decisionId} possession={possession}
+            matchContext={context.data} refreshContext={() => context.refetch()} contextRefreshing={context.isFetching}
+            onOpenEvidence={() => jumpToModule("decision")} />
+        </MatchDisclosure> : null}
+        <MatchDisclosure title="Maç gündemi"><JinxNewsBrief matchKey={key} finished={match.status === "FINISHED"} standalone /></MatchDisclosure>
+        {isRebuild ? <MatchDisclosure title="Jinx notu"><JinxNote matchKey={key} decisionId={hero?.record.decisionId} /></MatchDisclosure> : null}
+        {phaseAnalysis ? <JinxMatchAnalysis key={`${key}:${phaseAnalysis}`} matchKey={key} phase={phaseAnalysis} /> : null}
+        <JinxAskLink label="Bu maçı Jinx'e sor" match={{ home: match.homeTeam, away: match.awayTeam }} />
+      </View>
 
       {/* A rarely used, reversible control: after the list it belongs to,
           shown only when something differs from the default, with an undo. */}
@@ -1130,6 +1115,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm
   },
+  teamIdentityCompact: { gap: spacing.xs },
   team: {
     ...textFont("700"),
     color: colors.text,
@@ -1137,6 +1123,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textAlign: "center"
   },
+  teamCompact: { fontSize: 14, lineHeight: 18 },
   teamNameRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -1165,6 +1152,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     textAlign: "center"
   },
+  scoreCompact: { fontSize: 44, lineHeight: 48, paddingHorizontal: spacing.sm },
   // The separator recedes so the two numbers read as one value rather than as
   // three glyphs of equal weight.
   scoreSeparator: {
@@ -1199,39 +1187,41 @@ const styles = StyleSheet.create({
     ...typeScale.eyebrow,
     marginBottom: spacing.sm
   },
-  heroRecordFooter: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, marginTop: spacing.sm },
+  decisionStatus: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, padding: spacing.sm,
+    borderRadius: radii.md, backgroundColor: colors.backgroundElevated },
+  decisionState: { flexGrow: 1, flexShrink: 1, flexBasis: 115, ...typeScale.identity, color: colors.text, fontWeight: "700" },
+  decisionStateWarning: { color: semantic.warning },
+  decisionStatusDetail: { ...typeScale.bodyCompact, color: colors.textMuted },
+  decisionExplanation: { flexBasis: "100%" },
+  resultReadout: { flexShrink: 0, alignItems: "flex-end", gap: 2 },
   heroRecordAction: { flexDirection: "row", alignItems: "center", minHeight: 44, gap: spacing.xs },
   heroBilyoner: { marginTop: spacing.md },
-  heroFillNotice: { ...typeScale.meta, color: semantic.warning, marginTop: spacing.md },
-  // Stays on the right when it wraps under the result pill on a phone.
-  heroActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", columnGap: spacing.lg, marginLeft: "auto" },
+  heroExternalCompact: { paddingHorizontal: spacing.sm },
+  heroActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, marginTop: spacing.sm },
   layoutTools: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: spacing.md, marginTop: spacing.sm },
   rowTools: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center", justifyContent: "space-between", marginTop: spacing.sm },
   evidenceHelp: { ...typeScale.label, color: colors.textMuted },
   resetAction: { minHeight: 48, justifyContent: "center" },
   evidenceTitle: { color: colors.text, ...typeScale.identity, fontWeight: "700", fontSize: 17, lineHeight: 22 },
   resetText: { color: semantic.intelligence, ...typeScale.bodyCompact, fontWeight: "700" },
-  sectionShortcuts: { gap: spacing.sm, marginVertical: spacing.md },
-  dataQuality: { marginTop: spacing.md },
-  sectionsHeading: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  sectionShortcuts: { minHeight: interaction.minTouchTarget },
+  dataQuality: { marginBottom: spacing.xs },
+  analysisStack: { gap: spacing.sm },
   sectionsToggle: { minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.sm,
     paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.surface },
   sectionsLabel: { ...typeScale.bodyCompact, color: colors.text, fontWeight: "700", flex: 1, minWidth: 0 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   chip: {
-    minHeight: 44,
+    minHeight: 32,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
+    gap: spacing.xs,
     justifyContent: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     borderRadius: radii.round,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface
   },
-  // Pinned under the header: one short row that scrolls sideways.
-  chipPinned: { minHeight: 32, paddingHorizontal: 12, gap: spacing.xs },
   pinnedChipTarget: { minHeight: interaction.minTouchTarget, justifyContent: "center" },
   pinnedChipScroll: { marginHorizontal: -spacing.lg },
   pinnedChipRow: { gap: spacing.sm, paddingHorizontal: spacing.lg },

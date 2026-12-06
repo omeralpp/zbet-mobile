@@ -21,7 +21,8 @@ test("the hero never claims a current selection without its record and names a p
   const source = await read("../screens/MatchDetailView.tsx");
   assert.ok(source.includes("rebuildHeroFallback({"));
   assert.ok(!source.includes("rebuildPresentation("));
-  assert.ok(source.includes("<ResultPill state={hero.record.result.state} subject />"));
+  assert.ok(source.includes("<ResultPill state={hero.record.result.state} />"));
+  assert.match(source, /Karar sonucu<\/Text>\s*<ResultPill/);
   assert.ok(source.includes("<EvidenceQuality stars={heroStars} />"));
   assert.ok(source.includes("İY {periodScoreQuery.data.halfTimeScore.homeScore}–"));
 });

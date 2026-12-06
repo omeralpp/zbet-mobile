@@ -8,6 +8,7 @@ import { mockMatches } from "../api/mock-data";
 import { jinxMatchReading, jinxReadingSections } from "./jinx-match-reading";
 import { jinxInsight, jinxQualityLimit } from "./jinx-insight";
 import { jinxScoreCondition } from "./jinx-score-condition";
+import { matchDecisionStatus } from "./match-decision-status";
 
 function setup() {
   const data = rebuildMatchSchema.parse(structuredClone(fixtureData)), record = data.history[0]!;
@@ -30,6 +31,34 @@ function setup() {
       now: options.now ?? now, sourceFailed: options.sourceFailed ?? false });
   return { data, record, candidate, context, now, waiting, laterVotes, run };
 }
+
+test("verified live score can decide a market condition while the official decision stays pending", () => {
+  const s = setup();
+  const match = s.context.sources.matchDetail;
+  s.record.market = "Kgyok";
+  s.record.homeScore = 2;
+  s.record.awayScore = 0;
+  match.homeScore = 2;
+  match.awayScore = 1;
+  const read = (now = s.now) => matchDecisionStatus(s.context, s.record, s.data.matchKey, now);
+  assert.equal(read()?.label, "Skor koşulu bozuldu");
+  assert.equal(s.record.result.state, "PENDING");
+  s.record.market = "Kgvar";
+  assert.equal(read()?.label, "Skor koşulu sağlandı");
+  s.record.market = "Ms1";
+  assert.equal(read(), null);
+  match.status = "FINISHED";
+  assert.match(read()?.text ?? "", /resmî sonucu bekleniyor/);
+  match.status = "LIVE";
+  match.homeScore = 1;
+  assert.equal(read()?.label, "Skor yeniden doğrulanıyor");
+  assert.equal(read(s.now + 121_000), null);
+  s.context.matchKey = "2026-10-20:99:13:00:00";
+  assert.equal(read(), null);
+  s.context.matchKey = s.data.matchKey;
+  s.record.result = { state: "WIN", revision: 2, net: "0.41" };
+  assert.equal(read(), null);
+});
 
 test("compares later evaluated pressure with the frozen decision without changing its stars or result", () => {
   const s = setup(); s.waiting(); s.laterVotes();

@@ -16,18 +16,19 @@ import { EmptyState, LoadingState } from "./StateView";
 import { LogOutcomeSummary } from "./LogOutcomeSummary";
 import { LogPeriodControl } from "./LogPeriodControl";
 import { LogToolbar } from "./LogToolbar";
+import { ReportDetailsCard } from "./ReportBreakdown";
 import { SurfaceMaterial } from "./SurfaceMaterial";
-import { c2Counts, c2Explanation, c2Filters, c2Tone, filterC2, formatEffect, formatProbability, type C2Filter } from "./c2-view";
+import { c2Counts, c2Filters, c2Tone, filterC2, formatEffect, formatProbability, type C2Filter } from "./c2-view";
 
 const istanbulTime = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const ratio = (value: string | null) => (value === null ? null : Number(value));
 type Stats = NonNullable<C2Verdicts["summary"]>["all"];
 
-function VerdictCard({ record, delta }: { record: C2VerdictRecord; delta: number }) {
+function VerdictCard({ record }: { record: C2VerdictRecord }) {
   const tone = record.result.net === null ? "neutral" : unitsTone(record.result.net);
   const final = record.result.finalHome === null ? null : `MS ${record.result.finalHome}–${record.result.finalAway}`;
   const teams = record.homeTeam && record.awayTeam ? `${record.homeTeam} – ${record.awayTeam}` : `Maç ${record.fixtureKey}`;
-  const note = record.verdict === "NO_DATA" ? c2ReasonLabel(record.reason) : c2Explanation(record, delta);
+  const note = record.verdict === "NO_DATA" ? c2ReasonLabel(record.reason) : null;
   return (
     <View accessibilityLabel={`${teams}, ${formatSelection(record.market)}, C2 ${c2VerdictLabels[record.verdict]}`} style={styles.card}>
       <SurfaceMaterial accent={record.result.state === "PENDING" ? semantic.intelligence : undefined} radius={20} />
@@ -76,7 +77,10 @@ function Comparison({ summary, wide }: { summary: NonNullable<C2Verdicts["summar
           <TonePill dot label={label.toLocaleUpperCase("tr-TR")} tone={tone} />
           <Text style={styles.compareValue}>{formatUnits(stats.net)}</Text>
           <Text style={styles.footLabel}>net birim · getiri {formatRatio(ratio(stats.roi))}</Text>
-          <Text style={styles.footLabel}>{stats.decisions} karar · {stats.wins}/{stats.settled} isabet{stats.pending ? ` · ${stats.pending} bekliyor` : ""}</Text>
+          <Text style={styles.footLabel}>
+            {stats.decisions} karar · {stats.settled ? `${stats.wins}/${stats.settled} isabet` : "sonuçlanan yok"}
+            {stats.pending ? ` · ${stats.pending} bekliyor` : ""}
+          </Text>
         </View>
       ))}
     </View>
@@ -150,15 +154,18 @@ export function C2VerdictLog({ ruleControl }: { ruleControl?: ReactNode }) {
     : <EmptyState kind="NO_DECISION" message="C2, şampiyonun bu dönemdeki kararlarını sınadıkça burada görünür." title="Bu dönemde C2 kararı yok" />;
   const header = (
     <View style={styles.listHead}>
-      <LogOutcomeSummary counts={summary.all} hitRate={formatRatio(ratio(summary.all.hitRate))} net={summary.all.net}
-        netLabel="Şampiyon net birim" roi={formatRatio(ratio(summary.all.roi))} wide={wide} />
-      <Comparison summary={summary} wide={wide} />
+      <LogOutcomeSummary context={{ title: "Şampiyon sonuçları · C2 kapsamı",
+        detail: `${summary.all.decisions} karar · ${summary.all.settled} sonuçlandı${filter !== "ALL" ? ` · listede ${visible.length} karar` : ""}` }}
+        counts={summary.all} hitRate={formatRatio(ratio(summary.all.hitRate))} net={summary.all.net}
+        netLabel="Net birim" roi={formatRatio(ratio(summary.all.roi))} wide={wide} />
       <Text style={styles.scopeText}>
-        {`${visible.length} / ${summary.all.decisions} karar · değerlendirme ${summary.horizon.judged} / ${summary.horizon.target} onay+veto kararı${summary.horizon.reached ? " · ufka ulaşıldı" : ""}`}
+        {`Onay veya veto verilen kararlar ${summary.horizon.judged} / ${summary.horizon.target}${summary.horizon.reached ? " · hedef tamamlandı" : ""}`}
       </Text>
-      <Text style={styles.note}>
-        {`C2, şampiyonun kararını takımların maç öncesi formu ve puan tablosuyla sınar. Form ve tablo, seçimin şansını ortalama iki takıma göre ${(100 * rule.delta).toFixed(1).replace(".", ",")} puandan fazla düşürüyorsa VETO, değilse ONAY verir. Sonuçlar şampiyonun kendi oranıyla 1 varsayımsal birimdir; şampiyonun kararı değişmez.`}
-      </Text>
+      <Comparison summary={summary} wide={wide} />
+      <ReportDetailsCard caption="Form, puan tablosu ve sonuç hesabı" title="C2 nasıl değerlendirir?" wide={wide}
+        notes={<Text style={styles.note}>
+          {`C2, Şampiyon kararını takımların maç öncesi formu ve puan tablosuyla değerlendirir. Bu veriler seçimin şansını ortalama iki takıma göre ${(100 * rule.delta).toFixed(1).replace(".", ",")} puandan fazla düşürürse Veto, diğer durumlarda Onay verir. Gerekli veri eksikse Veri yok gösterilir. Sonuçlar Şampiyonun karar anındaki oranından 1 varsayımsal birimle hesaplanır. C2 karşılaştırma amaçlıdır.`}
+        </Text>} />
     </View>
   );
   const refreshControl = <RefreshControl colors={[colors.gold]} onRefresh={() => { void refresh(); }} refreshing={refreshing} tintColor={colors.gold} />;
@@ -172,7 +179,7 @@ export function C2VerdictLog({ ruleControl }: { ruleControl?: ReactNode }) {
           {header}
           {visible.length ? (
             <View style={styles.grid}>
-              {visible.map((record) => <View key={record.decisionId} style={styles.gridItem}><VerdictCard delta={rule.delta} record={record} /></View>)}
+              {visible.map((record) => <View key={record.decisionId} style={styles.gridItem}><VerdictCard record={record} /></View>)}
             </View>
           ) : empty}
         </ScrollView>
@@ -186,7 +193,7 @@ export function C2VerdictLog({ ruleControl }: { ruleControl?: ReactNode }) {
           keyExtractor={(record) => record.decisionId}
           onScrollBeginDrag={closePeriod}
           refreshControl={refreshControl}
-          renderItem={({ item }) => <VerdictCard delta={rule.delta} record={item} />}
+          renderItem={({ item }) => <VerdictCard record={item} />}
           showsVerticalScrollIndicator={false}
           style={styles.fill}
         />

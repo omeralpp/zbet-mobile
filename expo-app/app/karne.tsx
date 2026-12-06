@@ -59,7 +59,7 @@ function Report({ data, wide }: { data: RebuildSeriesAvailable; wide: boolean })
       </Text>
 
       {/* The week Jinx summed up on Özet, here in full. */}
-      <JinxWeeklyMemo karneLink={false} />
+      <JinxWeeklyMemo />
 
       <View style={[styles.columns, wide && styles.columnsWide]}>
         <View style={[styles.column, wide && styles.columnWide]}>

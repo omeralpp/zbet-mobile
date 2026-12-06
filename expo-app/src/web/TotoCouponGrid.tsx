@@ -1,25 +1,28 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Link, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { TotoPrediction } from "@/src/api/schemas";
-import { colors, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
-import { formatFixtureDateTime, formatPercentage } from "@/src/utils/format";
+import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
+import { formatFixtureDateTime } from "@/src/utils/format";
 import { couponCells, couponWidth, totoLiveLabel } from "./toto-coupon";
 
 type ResultPresentation = (result: TotoPrediction["result"], row?: { actualResult: string | null; live?: TotoPrediction["live"] }) => { color: string; label: string };
+const modelPoints = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
 
 /**
  * Desktop Toto coupon (platform exception: wide web layout of the phone's
  * prediction list). One row per match with the 1/X/2 cells as they sit on a
  * real coupon: the main pick filled, other covered outcomes outlined, and the
- * settled result ringed. A row opens the match on Bilyoner, as on the phone.
+ * settled result ringed. The match title opens its published selection.
  */
 export function TotoCouponGrid({
   predictions,
   presentResult,
-  onOpen
+  pickHref
 }: {
   predictions: readonly TotoPrediction[];
   presentResult: ResultPresentation;
-  onOpen: (eventId: number | null) => void;
+  pickHref: (matchNo: number) => Href;
 }) {
   const anyProvisional = predictions.some((prediction) => !prediction.actualResult && prediction.live?.provisionalResult);
   return (
@@ -30,7 +33,7 @@ export function TotoCouponGrid({
         <View style={styles.legendItem}><View style={[styles.legendCell, styles.cellActual]} /><Text style={styles.meta}>Gerçekleşen sonuç</Text></View>
         {anyProvisional ? <View style={styles.legendItem}><View style={[styles.legendCell, styles.cellProvisional]} /><Text style={styles.meta}>Geçici sonuç (resmî değil)</Text></View> : null}
       </View>
-      <Text style={styles.externalHint}>Maç adı: Bilyoner&apos;de aç ↗ · Model güveni kazanma olasılığı değildir.</Text>
+      <Text style={styles.meta}>Seçim gerekçesi için maç adını aç.</Text>
     <View role="table" aria-label="Toto kuponu" style={styles.table}>
       <View role="row" style={[styles.row, styles.headerRow]}>
         <Text role="columnheader" style={[styles.headerText, styles.no]}>#</Text>
@@ -40,7 +43,7 @@ export function TotoCouponGrid({
             {outcome}
           </Text>
         ))}
-        <Text role="columnheader" style={[styles.headerText, styles.confidence]}>Model güveni</Text>
+        <Text role="columnheader" style={[styles.headerText, styles.confidence]}>Model puanı</Text>
         <Text role="columnheader" style={[styles.headerText, styles.status]}>Durum</Text>
       </View>
       {predictions.map((prediction, index) => {
@@ -56,15 +59,14 @@ export function TotoCouponGrid({
           >
             <Text role="cell" style={[styles.number, styles.no]}>{prediction.matchNo}</Text>
             <View role="cell" style={styles.match}>
-              <Pressable accessibilityRole="link" accessibilityHint="Karşılaşmayı Bilyoner'de açar"
-                accessibilityLabel={`${prediction.matchNo}. ${prediction.matchName}; Bilyoner'de aç`}
-                accessibilityState={{ disabled: !prediction.eventId }} aria-disabled={!prediction.eventId}
-                disabled={!prediction.eventId} onPress={() => onOpen(prediction.eventId)}
-                style={({ hovered }) => [styles.matchAction, hovered && styles.rowHover]}>
-              <Text style={styles.matchName}>
-                {prediction.matchName}
-              </Text>
-              </Pressable>
+              <Link href={pickHref(prediction.matchNo)} push asChild>
+                <Pressable accessibilityRole="link"
+                  accessibilityLabel={`${prediction.matchName}, seçim ayrıntısı`}
+                  style={styles.matchAction}>
+                  <Text style={styles.matchName}>{prediction.matchName}</Text>
+                  <MaterialCommunityIcons aria-hidden name="chevron-right" color={semantic.intelligence} size={iconSizes.inline} />
+                </Pressable>
+              </Link>
               <Text numberOfLines={1} style={styles.meta}>
                 {formatFixtureDateTime(prediction.matchDate, prediction.matchTime)}
                 {width > 1 ? ` · ${width === 2 ? "çift" : "üçlü"}` : ""}
@@ -91,7 +93,7 @@ export function TotoCouponGrid({
                 </View>
               </View>
             ))}
-            <Text role="cell" style={[styles.meta, styles.confidence]}>{formatPercentage(prediction.confidence)}</Text>
+            <Text role="cell" style={[styles.meta, styles.confidence]}>{prediction.evidence?.draw ? "—" : modelPoints.format(prediction.confidence * 100)}</Text>
             <Text role="cell" style={[styles.statusText, styles.status, { color: presentation.color }]}>{presentation.label}</Text>
           </View>
         );
@@ -105,8 +107,8 @@ const styles = StyleSheet.create({
   legend: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, marginBottom: spacing.md },
   legendItem: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   legendCell: { width: 14, height: 14, borderRadius: 3, borderWidth: 1.5, borderColor: "transparent" },
-  externalHint: { ...typeScale.meta, color: semantic.intelligence, marginBottom: spacing.sm },
   table: {
+    marginTop: spacing.md,
     backgroundColor: colors.backgroundElevated,
     borderColor: colors.borderSoft,
     borderRadius: radii.lg,
@@ -130,9 +132,6 @@ const styles = StyleSheet.create({
   zebra: {
     backgroundColor: `${colors.surface}40`
   },
-  rowHover: {
-    backgroundColor: colors.surface
-  },
   headerText: {
     ...typeScale.micro,
     color: colors.textSubtle,
@@ -150,10 +149,11 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0
   },
-  matchAction: { minHeight: 48, justifyContent: "center", borderRadius: radii.sm },
+  matchAction: { alignItems: "center", flexDirection: "row", minHeight: 44, gap: spacing.xs, borderRadius: radii.sm },
   matchName: {
     ...typeScale.identityCompact,
-    color: colors.text
+    color: colors.text,
+    flexShrink: 1
   },
   meta: {
     ...typeScale.meta,

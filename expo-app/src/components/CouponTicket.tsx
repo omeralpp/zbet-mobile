@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { usePathname, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -88,12 +89,13 @@ function LegRow({ leg, live, onOpen, now, latest }: { leg: DailyCouponLeg; live:
  * each match with its own result and final score, and a tap through to the
  * match detail. A lost coupon names the match that lost it.
  */
-export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, showMatchProgress = false, selectedFixture, origin, fillable = true, latestOdds }: {
+export function CouponTicket({ day, tier, live, eyebrow, compact = false, collapsible = false, now, showMatchProgress = false, selectedFixture, origin, fillable = true, latestOdds }: {
   day: string;
   tier: DailyCouponTier;
   live?: ReadonlyMap<string, LiveLegState>;
   eyebrow?: string;
   compact?: boolean;
+  collapsible?: boolean;
   now: number;
   showMatchProgress?: boolean;
   selectedFixture?: string;
@@ -105,6 +107,7 @@ export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, s
 }) {
   const router = useRouter();
   const from = usePathname();
+  const [expanded, setExpanded] = useState(false);
   if (tier.status === "NO_QUALIFYING_COUPON") {
     return (
       <View style={[styles.ticket, compact && styles.ticketCompact]}>
@@ -117,9 +120,11 @@ export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, s
   }
   const result = settlementPresentation[tier.settlement];
   // Latest prices show only while the coupon can still be played.
-  const open = tier.settlement === "PENDING" && day === istanbulDay(now) && now < Math.min(...tier.legs.map((leg) => Date.parse(leg.kickoffAt)));
+  const firstKickoff = Math.min(...tier.legs.map((leg) => Date.parse(leg.kickoffAt)));
+  const open = tier.settlement === "PENDING" && day === istanbulDay(now) && now < firstKickoff;
   const latestTotal = open ? latestTotalOdds(tier, latestOdds) : null;
-  const progress = showMatchProgress ? couponMatchProgress(tier, live, now)
+  const progress = collapsible && open && Number.isFinite(firstKickoff) ? `${tier.legs.length} maç · İlk maç ${time.format(firstKickoff)}`
+    : showMatchProgress ? couponMatchProgress(tier, live, now)
     : tier.settlement === "PENDING"
       ? `${tier.legs.filter((leg) => leg.result === "WON").length}/${tier.legs.length} maç tuttu`
       : `${tier.legs.length} maç`;
@@ -127,7 +132,7 @@ export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, s
     <View style={[styles.ticket, compact && styles.ticketCompact]}>
       <SurfaceMaterial {...(tier.settlement === "PENDING" ? { accent: semantic.intelligence } : {})} radius={radii.lg} />
       {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-      <View style={styles.head}>
+      <View style={[styles.head, collapsible && compact && styles.overviewHead]}>
         <View style={styles.headCopy}>
           <Text accessibilityRole="header" aria-level={3} style={styles.tier}>{tierNames[tier.tier]}</Text>
           <View style={styles.headMeta}>
@@ -141,14 +146,22 @@ export function CouponTicket({ day, tier, live, eyebrow, compact = false, now, s
           <Text style={styles.meta}>toplam oran</Text>
         </View>
       </View>
-      <View style={styles.legs}>
+      {collapsible ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${tierNames[tier.tier]} · ${expanded ? "Maçları gizle" : "Maçları göster"}`}
+          accessibilityState={{ expanded }} aria-expanded={expanded} onPress={() => setExpanded(!expanded)}
+          style={({ hovered, pressed }) => [styles.disclosure, (hovered || pressed) && styles.legPressed]}>
+          <Text style={styles.disclosureText}>{expanded ? "Maçları gizle" : "Maçları göster"}</Text>
+          <MaterialCommunityIcons aria-hidden name={expanded ? "chevron-up" : "chevron-down"} color={semantic.intelligence} size={iconSizes.inline} />
+        </Pressable>
+      ) : null}
+      {!collapsible || expanded ? <View style={styles.legs}>
         {tier.legs.map((leg) => (
           <LegRow key={leg.fixtureId} latest={open ? latestOdds?.get(`${tier.tier}|${leg.fixtureId}`) : undefined} leg={leg} live={leg.matchKey ? live?.get(leg.matchKey) : undefined} now={now}
             onOpen={selectedFixture === leg.fixtureId ? undefined : () => router.push({ pathname: "/coupon-match/[fixture]",
               params: { fixture: leg.fixtureId, day, tier: tier.tier, from: origin ?? from } } as never)} />
         ))}
-      </View>
-      {fillable && canFillOnBilyoner(tier, day, istanbulDay(now), now) ? <BetslipFillPanel target={{ tier: tier.tier }} /> : null}
+      </View> : null}
+      {(!collapsible || expanded) && fillable && canFillOnBilyoner(tier, day, istanbulDay(now), now) ? <BetslipFillPanel target={{ tier: tier.tier }} /> : null}
     </View>
   );
 }
@@ -158,12 +171,16 @@ const styles = StyleSheet.create({
   ticketCompact: { flex: 1, minWidth: 0 },
   eyebrow: { ...typeScale.eyebrow, color: colors.textMuted },
   head: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: spacing.sm },
+  overviewHead: { minHeight: 61 },
   headCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
   headMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
   tier: { ...typeScale.moduleTitle, color: colors.text },
   total: { alignItems: "flex-end" },
   totalOdds: { ...typeScale.metric, color: colors.text },
   legs: { borderTopWidth: 1, borderTopColor: colors.borderSoft },
+  disclosure: { minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.borderSoft, paddingHorizontal: spacing.xs },
+  disclosureText: { ...typeScale.bodyCompact, fontWeight: "700", color: semantic.intelligence },
   leg: { minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.borderSoft, borderRadius: radii.sm },
   legLost: { backgroundColor: semantic.negativeSoft },

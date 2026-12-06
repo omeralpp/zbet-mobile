@@ -7,7 +7,7 @@ import { activeMatch, activeStarCounts, publishedStarCounts, rebuildCardHero } f
 import { displayedDecision, rebuildHero, requestedDecision } from "./rebuild-hero";
 import { publishedExplanation } from "./rebuild-presentation";
 import { matchLiveTab } from "./live-match-tabs";
-import { overviewLiveSelections } from "./overview-live-selections";
+import { overviewFallbackMatches, overviewLiveSelections } from "./overview-live-selections";
 
 function setup() {
   const data = rebuildMatchSchema.parse(structuredClone(fixture));
@@ -33,7 +33,7 @@ test("published cards and star views stay playable after native model expiry", (
   assert.equal(matchLiveTab(match,"STAR","STAR_1_PLUS",later),false);
   assert.equal(matchLiveTab(match,"STAR","STAR_3_PLUS",later,history),true);
   assert.equal(publishedStarCounts([match],history,later).STAR_3,1);
-  assert.equal(overviewLiveSelections([match],history,"STAR_3_PLUS",later).length,1);
+  assert.equal(overviewLiveSelections([match],history,later).length,1);
   const hero = rebuildCardHero(match,history,later)!;
   assert.equal(hero.record.quote,history[0]!.quote);
   assert.equal(hero.record.stars,3);
@@ -102,17 +102,54 @@ test("market updates and availability, not wall time, control filters and counts
   assert.equal(matchLiveTab(match,"STAR","STAR_1_PLUS",now+20_000,[]),false);
 });
 
-test("Overview follows the selected Live star threshold across open, closed and settled last publications",()=>{
+test("Overview accepts all published star levels while retaining the open and unsettled checks",()=>{
   const {match,history,now}=setup();
   const later=now+300_000;
-  assert.deepEqual(overviewLiveSelections([match,match],history,"STAR_3_PLUS",later).map(m=>m.key),[match.key]);
-  assert.equal(overviewLiveSelections([match],history,"STAR_4_PLUS",later).length,0);
-  assert.equal(overviewLiveSelections([match],history,"STAR_3_PLUS",later,true).length,0);
+  assert.deepEqual(overviewLiveSelections([match,match],history,later).map(m=>m.key),[match.key]);
+  assert.equal(matchLiveTab(match,"STAR","STAR_4_PLUS",later,history),false);
+  assert.equal(overviewLiveSelections([match],history,later,true).length,0);
   const candidate=match.rebuildQuotes.candidates.find(c=>c.market===history[0]!.market)!;
   candidate.reason="QUOTE_CLOSED";
-  assert.equal(overviewLiveSelections([match],history,"STAR_3_PLUS",later).length,0);
+  assert.equal(overviewLiveSelections([match],history,later).length,0);
   candidate.reason="ADMITTED";history[0]!.result.state="WIN";
-  assert.equal(overviewLiveSelections([match],history,"STAR_3_PLUS",later).length,0);
+  assert.equal(overviewLiveSelections([match],history,later).length,0);
+});
+
+test("Overview ranks existing active selections by frozen published stars", () => {
+  const { match, history, now } = setup();
+  const otherKey = "2026-12-05:32:20:30";
+  const other = { ...match, key: otherKey, rebuild: { ...match.rebuild, matchKey: otherKey },
+    rebuildQuotes: { ...match.rebuildQuotes, matchKey: otherKey } };
+  const low = { ...history[0]!, stars: 1 as const };
+  const high = { ...history[0]!, matchKey: otherKey, stars: 5 as const };
+  const ranked = overviewLiveSelections([match, other], [low, high], now);
+  assert.deepEqual(ranked.map(row => row.key), [otherKey, match.key]);
+});
+
+test("Overview watchlist prefers observable coverage, including score-only fixtures, and ignores stale prices", () => {
+  const { match, now } = setup();
+  const base = { ...mockMatchSummaries[0]!, selectedOdd: "", rating: 0, elapsed: 10, predicted: false,
+    status: "LIVE" as const, clock: { contractVersion: "match-clock.v1" as const, period: "1H" as const, label: "10" } };
+  const a = { ...base, key: "2026-12-05:10:20:30" };
+  const b = { ...base, key: "2026-12-05:12:20:30" };
+  const richer = { ...b, rebuildQuotes: { ...match.rebuildQuotes, matchKey: b.key,
+    candidates: [{ ...match.rebuildQuotes.candidates[0]!, quoteAt: new Date(now).toISOString(), quote: "2.00", marketOpen: true }] } };
+  const upcoming = { ...base, key: "2026-12-05:05:22:00", status: "NOT_STARTED" as const };
+  const watch = overviewFallbackMatches([a, upcoming, richer, richer], now);
+  assert.equal(watch.mode, "PRESSURE_LIVE");
+  assert.deepEqual(watch.matches.map(row => row.key), [richer.key, a.key]);
+  assert.deepEqual(overviewFallbackMatches([a, richer], now + 15_001).matches.map(row => row.key), [a.key, richer.key]);
+});
+
+test("Overview with no live match shows only future kickoffs in Istanbul order", () => {
+  const base = { ...mockMatchSummaries[0]!, matchDate: "2026-12-05", status: "NOT_STARTED" as const };
+  const early = { ...base, key: "2026-12-05:15:20:30", matchTime: "20:30" };
+  const late = { ...base, key: "2026-12-05:12:22:00", matchTime: "22:00" };
+  const delayed = { ...base, key: "2026-12-05:07:17:30", matchTime: "17:30" };
+  const cancelled = { ...early, key: "2026-12-05:16:20:30", status: "NOT_PLAYED" as const };
+  const fallback = overviewFallbackMatches([late, cancelled, early, early, delayed], Date.parse("2026-12-05T18:00:00+03:00"));
+  assert.equal(fallback.mode, "UPCOMING");
+  assert.deepEqual(fallback.matches.map(row => row.key), [early.key, late.key]);
 });
 
 test("closed, decided, unknown and settled selections never enter last-selection star filters",()=>{

@@ -117,12 +117,6 @@ export function payoutRows(payouts: readonly TotoPayout[], currency: string) {
     ours: tier.couponWinningColumns, oursLabel: tier.couponWinningColumns > 0 ? `kuponda ${tier.couponWinningColumns} kolon · ${money(tier.theoreticalTotal)}` : "kuponda yok" }));
 }
 
-/** Coverage of the newest resulted programs, newest first; programs without a value are skipped. */
-export function coverageTrend(programs: readonly Pick<TotoProgram, "gcNo" | "status" | "coverageHits">[], count = 3) {
-  return programs.filter(program => program.status === "RESULTED" && program.coverageHits !== null)
-    .sort((a, b) => b.gcNo - a.gcNo).slice(0, count).map(program => program.coverageHits as number);
-}
-
 /** Where a program card leads, named by what the user will do there; an unplanned program has no coupon yet. */
 export function programAction(status: TotoProgram["status"], planned = true) {
   return status === "ACTIVE" ? planned ? "Kuponu incele" : "Fikstürü incele" : status === "WAITING_RESULT" ? "Sonuç takibini aç" : status === "RESULTED" ? "Sonuçları incele" : "Programı incele";

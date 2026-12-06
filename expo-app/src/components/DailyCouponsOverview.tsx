@@ -1,17 +1,13 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { dailyCouponLatestOddsQuery, dailyCouponMatchStatesQuery, dailyCouponsQuery } from "@/src/api/queries";
-import type { DailyCouponTier } from "@/src/api/daily-coupons-schema";
-import { isAtLeast } from "@/src/layout/breakpoints";
-import { useBreakpoint } from "@/src/layout/use-breakpoint";
 import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { istanbulDay } from "@/src/utils/rebuild-log";
 import { CouponTicket } from "./CouponTicket";
-import { SegmentedControl } from "./FilterControls";
-import { currentCouponMatchKeys, latestOddsMap, liveLegStates, sortedTiers, summarizeCoupons, tierNames, type LatestOdds, type LiveLegState } from "./daily-coupon-view";
+import { currentCouponMatchKeys, latestOddsMap, liveLegStates, sortedTiers, summarizeCoupons } from "./daily-coupon-view";
 import { Action } from "./RebuildEvidencePanel";
 import { SectionHeader } from "./SectionHeader";
 import { SurfaceMaterial } from "./SurfaceMaterial";
@@ -37,8 +33,8 @@ function Notice({ icon, title, message, onRetry }: { icon: "progress-clock" | "c
  */
 export function DailyCouponsOverview({ active, now }: { active: boolean; now: number }) {
   const router = useRouter();
-  const breakpoint = useBreakpoint();
-  const wide = Platform.OS === "web" && isAtLeast(breakpoint, "wide");
+  const [contentWidth, setContentWidth] = useState(0);
+  const wide = Platform.OS === "web" && contentWidth >= 660;
   const today = istanbulDay(now);
   const query = useQuery({ ...dailyCouponsQuery(today, true), refetchInterval: active ? 30_000 : false });
   const day = query.isError ? undefined : query.data;
@@ -59,7 +55,7 @@ export function DailyCouponsOverview({ active, now }: { active: boolean; now: nu
     : "Banko, Dengeli ve Riskli kupon";
 
   return (
-    <View style={styles.module}>
+    <View onLayout={({ nativeEvent }) => setContentWidth(nativeEvent.layout.width)} style={styles.module}>
       <SectionHeader
         actionLabel="Kupon geçmişi"
         caption={caption}
@@ -75,58 +71,12 @@ export function DailyCouponsOverview({ active, now }: { active: boolean; now: nu
         <Notice icon="progress-clock" message="Kuponlar Türkiye saatiyle 11.00 bülteninden sonra burada görünür." title="Bugünün kuponları hazırlanıyor" />
       ) : null}
       {tiers.length ? (
-        wide ? (
-          <View style={styles.row}>
-            {tiers.map((tier) => <CouponTicket compact day={today} fillable key={tier.tier} latestOdds={latestOdds} live={live} now={now} showMatchProgress tier={tier} />)}
-          </View>
-        ) : (
-          <CouponPager day={today} fillable latestOdds={latestOdds} live={live} now={now} tiers={tiers} />
-        )
-      ) : null}
-    </View>
-  );
-}
-
-function CouponPager({ day, tiers, live, now, fillable, latestOdds }: { day: string; tiers: DailyCouponTier[]; live: ReadonlyMap<string, LiveLegState>; now: number; fillable: boolean; latestOdds: LatestOdds }) {
-  const scroll = useRef<ScrollView>(null);
-  const [width, setWidth] = useState(0);
-  const [page, setPage] = useState(0);
-  const active = Math.min(page, tiers.length - 1);
-  const previousWidth = useRef(0);
-  return (
-    <View style={styles.pager} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
-      <SegmentedControl
-        fill label="Kupon türü" value={active}
-        options={tiers.map((tier, index) => ({ id: index, label: tierNames[tier.tier] }))}
-        onChange={(index) => {
-          setPage(index);
-          scroll.current?.scrollTo({ x: index * width, animated: false });
-        }}
-      />
-      {width > 0 ? (
-        <ScrollView
-          ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
-          accessibilityLabel="Günlük kuponlar" scrollEventThrottle={16}
-          onContentSizeChange={() => {
-            if (previousWidth.current !== width) {
-              previousWidth.current = width;
-              scroll.current?.scrollTo({ x: active * width, animated: false });
-            }
-          }}
-          onScroll={({ nativeEvent }) => setPage(Math.max(0, Math.round(nativeEvent.contentOffset.x / width)))}
-        >
-          {tiers.map((tier, index) => (
-            <View key={tier.tier} style={{ width }}
-              ref={(node) => {
-                if (Platform.OS === "web" && node instanceof HTMLElement) node.inert = active !== index;
-              }}
-              aria-hidden={active !== index}
-              accessibilityElementsHidden={active !== index}
-              importantForAccessibility={active !== index ? "no-hide-descendants" : "auto"}>
-              <CouponTicket day={day} fillable={fillable} latestOdds={latestOdds} live={live} now={now} showMatchProgress tier={tier} />
-            </View>
+        <View style={[styles.tiers, wide && styles.row]}>
+          {tiers.map((tier) => (
+            <CouponTicket collapsible compact={wide} day={today} key={`${today}:${tier.tier}`} latestOdds={latestOdds} live={live}
+              now={now} showMatchProgress tier={tier} />
           ))}
-        </ScrollView>
+        </View>
       ) : null}
     </View>
   );
@@ -134,8 +84,8 @@ function CouponPager({ day, tiers, live, now, fillable, latestOdds }: { day: str
 
 const styles = StyleSheet.create({
   module: { gap: spacing.sm, width: "100%" },
-  row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
-  pager: { gap: spacing.md },
+  row: { flexDirection: "row", alignItems: "flex-start" },
+  tiers: { gap: spacing.sm },
   notice: { flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.borderSoft, overflow: "hidden" },
   noticeCopy: { flex: 1, gap: spacing.xs },
   noticeTitle: { ...typeScale.body, color: colors.text, fontWeight: "700" },

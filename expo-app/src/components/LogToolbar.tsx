@@ -3,13 +3,15 @@ import { StyleSheet, View } from "react-native";
 import { spacing } from "@/src/theme/theme";
 
 export function LogToolbar({ children, period, results, wide }: PropsWithChildren<{ period: ReactNode; results: ReactNode; wide: boolean }>) {
+  const date = <View style={styles.period}>{period}</View>;
   return (
     <View style={[styles.toolbar, wide && styles.toolbarWide]}>
+      {wide ? null : date}
       <View style={[styles.filters, wide && styles.filtersWide]}>
-        <View style={styles.scope}>{children}</View>
+        {children ? <View style={styles.scope}>{children}</View> : null}
         {results}
       </View>
-      <View style={styles.period}>{period}</View>
+      {wide ? date : null}
     </View>
   );
 }

@@ -7,10 +7,12 @@ test("refresh includes visible match context but excludes analyst and private lo
   assert.equal(canRefreshScreenQuery(["matches", "match", "matchJourney"]), true);
   assert.equal(canRefreshScreenQuery(["rebuildReport"]), true);
   assert.equal(canRefreshScreenQuery(["rebuildCohortsReport"]), true);
+  assert.equal(canRefreshScreenQuery(["c2Verdicts"]), true);
   assert.equal(canRefreshScreenQuery(["rebuildPoolPath", "match"]), true);
   assert.equal(canRefreshScreenQuery(["rebuildMatch", "match"]), true);
   assert.equal(canRefreshScreenQuery(["superLogs"]), false);
   assert.equal(canRefreshScreenQuery(["matches", "match", "jinxOutlook", "selection"]), false);
   assert.equal(canRefreshScreenQuery(["jinxAssessment", "match"]), false);
+  assert.equal(canRefreshScreenQuery(["jinxSuperNews"]), true);
   assert.equal(canRefreshScreenQuery(["preferences"]), false);
 });

@@ -14,7 +14,7 @@ export type DesktopDestination = {
 export const desktopDestinations: readonly DesktopDestination[] = [
   { route: "index", path: "/", label: "Özet", chordKey: "o" },
   { route: "live", path: "/live", label: "Canlı", chordKey: "l" },
-  { route: "super", path: "/super", label: "Super", chordKey: "s" },
+  { route: "super", path: "/super", label: "Raporlar", chordKey: "s" },
   { route: "toto", path: "/toto", label: "Toto", chordKey: "t" },
   { route: "more", path: "/more", label: "Daha Fazla", chordKey: "m" }
 ];

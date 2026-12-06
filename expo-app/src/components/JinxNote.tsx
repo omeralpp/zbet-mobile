@@ -10,12 +10,14 @@ const LABEL = { PRE: "Maç öncesi", DECISION: "Karar anı", POST: "Maç sonu" }
 /**
  * Jinx's note (owner 2026-11-26): one stored sentence for the match moment
  * that matters now. Written by the BFF from its own facts; display only, so it
- * never changes or explains away a BTB decision. Hidden when there is none.
+ * never changes a BTB decision. This component mounts when its note is opened.
  */
 export function JinxNote({ matchKey, decisionId }: { matchKey: string; decisionId?: string | null | undefined }) {
   const query = useQuery(jinxNotesQuery(matchKey));
   const note = query.isError ? null : pickJinxNote(query.data, decisionId);
-  if (!note) return null;
+  if (!note) return <Text accessibilityLiveRegion="polite" style={styles.text}>
+    {query.isLoading ? "Jinx notu hazırlanıyor…" : query.isError ? "Jinx notu alınamadı." : "Bu maç için henüz Jinx notu yok."}
+  </Text>;
   return (
     <View accessible accessibilityLabel={`Jinx notu, ${LABEL[note.kind]}: ${note.text}`} style={styles.note}>
       <View style={styles.head}>

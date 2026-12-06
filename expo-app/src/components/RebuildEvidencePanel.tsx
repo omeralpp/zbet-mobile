@@ -4,13 +4,13 @@ import type { AnalysisContext } from "@/src/api/schemas";
 import { memo, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { JinxAvatar } from "@/src/mascot/JinxAvatar";
 import { rebuildMatchQuery, rebuildCohortsReportQuery } from "@/src/api/queries";
 import type { RebuildMatch, RebuildRecommendation, RebuildReport } from "@/src/api/rebuild-schemas";
 import { currentRebuild, rebuildReason } from "@/src/utils/rebuild-current";
-import { rebuildHero, displayedDecision, requestedDecision } from "@/src/utils/rebuild-hero";
+import { rebuildHero, displayedDecision } from "@/src/utils/rebuild-hero";
 import { candidateFacts, publishedExplanation } from "@/src/utils/rebuild-presentation";
 import {
   formatDecimal,
@@ -27,8 +27,6 @@ import { formatSelection } from "@/src/utils/format";
 import { decisionEvidenceStatus } from "@/src/utils/decision-evidence-view";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 import { RatingStars } from "./RatingStars";
-import { JinxNewsBrief } from "./JinxNewsBrief";
-import { JinxNote } from "./JinxNote";
 import { ListPerforation, ResultPill, TicketFigure, TicketSeam, TonePill } from "./DecisionTicket";
 
 export function useRebuildClock(enabled = true) {
@@ -297,8 +295,8 @@ function CandidateEvidence({ candidates, current }: { candidates: RebuildMatch["
  * record auto-refreshes, so a manual retry appears only after a failed read.
  * Detailed provenance is on demand; Jinx never calls an LLM.
  */
-export function RebuildJinxCard({ matchKey, matchStatus = "LIVE", possession, matchContext, refreshContext, contextRefreshing = false, onOpenEvidence }: {
-  matchKey: string; matchStatus?: string; possession?: {label:string} | null; matchContext?: AnalysisContext | undefined;
+export function RebuildJinxCard({ matchKey, matchStatus = "LIVE", decisionId = null, possession, matchContext, refreshContext, contextRefreshing = false, onOpenEvidence }: {
+  matchKey: string; matchStatus?: string; decisionId?: string | null; possession?: {label:string} | null; matchContext?: AnalysisContext | undefined;
   refreshContext?: () => Promise<unknown>; contextRefreshing?: boolean;
   /** Opens the page's Karar özeti instead of repeating the full evidence here (NXT-OBS-241). */
   onOpenEvidence?: (() => void) | undefined;
@@ -306,22 +304,20 @@ export function RebuildJinxCard({ matchKey, matchStatus = "LIVE", possession, ma
   const router = useRouter();
   const query = useQuery(rebuildMatchQuery(matchKey)), now = useRebuildClock();
   const [showCandidates, setShowCandidates] = useState(false);
-  const params = useLocalSearchParams<{decision?:string | string[]}>();
-  const requested = requestedDecision(params.decision);
   const data = query.data;
-  const hero = rebuildHero({data, matchKey, status: matchStatus, now, error: query.isError, decisionId: requested});
+  const hero = rebuildHero({data, matchKey, status: matchStatus, now, error: query.isError, decisionId});
   const record = hero?.record;
   const outlook = jinxOutlook({ status: matchStatus, data, now, error: query.isError, loading: query.isLoading });
   const reading = record && data ? jinxMatchReading({ record, data, matchKey, context: matchContext,
     now: Math.max(now, query.dataUpdatedAt), sourceFailed: query.isError }) : null;
-  const text = reading?.text ?? (requested && !query.isError ? "İncelenen karar kaydı doğrulanamadı." : outlook.text);
+  const text = reading?.text ?? (decisionId && !query.isError ? "İncelenen karar kaydı doğrulanamadı." : outlook.text);
   // Why the decision was published stays fixed; only the later check refreshes.
   const sections = record && reading ? jinxReadingSections(record, reading) : null;
   const current = sections ? sections.current : null;
   const blockers = outlook.kind === "WATCH" && !record ? jinxBlockers(data) : [];
   const refreshing = query.isFetching || contextRefreshing;
   const time = asOfTime(data?.asOf);
-  if (outlook.kind === "NONE" && !record && !requested) return (
+  if (outlook.kind === "NONE" && !record && !decisionId) return (
     <View style={[styles.jinxCard, styles.jinxCompact]}>
       <SurfaceMaterial radius={20} />
       <JinxAvatar size={36} style={styles.jinxAvatarCompact} />
@@ -332,8 +328,6 @@ export function RebuildJinxCard({ matchKey, matchStatus = "LIVE", possession, ma
         </View>
         <Text accessibilityLiveRegion="polite" style={styles.jinxCompactText}>{text}</Text>
         {outlook.detail ? <Text style={styles.jinxCompactMeta}>{outlook.detail}</Text> : null}
-        <JinxNote matchKey={matchKey} />
-        <JinxNewsBrief key={matchKey} matchKey={matchKey} finished={matchStatus === "FINISHED"} />
         <View style={styles.jinxCompactFoot}>
           <Text style={styles.jinxCompactMeta}>{time} · otomatik</Text>
           <Pressable accessibilityHint="Canlı maç listesini açar" accessibilityRole="button" onPress={() => router.navigate("/live")}
@@ -352,7 +346,7 @@ export function RebuildJinxCard({ matchKey, matchStatus = "LIVE", possession, ma
         <JinxAvatar size={50} />
         <View style={styles.jinxIdentity}>
           <Text accessibilityRole="header" aria-level={2} style={styles.jinxTitle}>Jinx</Text>
-          <TonePill label={outlook.label} tone={outlook.tone} />
+          {record ? <TonePill label="KARAR KAYDI" tone="neutral" /> : <TonePill label={outlook.label} tone={outlook.tone} />}
         </View>
       </View>
       <View style={styles.jinxSpeech}>
@@ -363,7 +357,6 @@ export function RebuildJinxCard({ matchKey, matchStatus = "LIVE", possession, ma
         {current ? <Text style={[styles.jinxLead, current.tone === "warning" && styles.jinxLeadWarning]}>{sections?.moment ? `Son kontrol · ${current.title}` : current.title}</Text> : null}
         {!sections || current ? <Text accessibilityLiveRegion="polite" style={styles.jinxSpeechText}>{current?.text ?? text}</Text> : null}
         {outlook.detail ? <Text style={styles.jinxDetail}>{outlook.detail}</Text> : null}
-        <JinxNote decisionId={record?.decisionId ?? null} matchKey={matchKey} />
         {blockers.length ? <View style={styles.jinxBlockers}>
           <Text style={styles.caption}>Uygun pazar çıkmama nedeni</Text>
           {blockers.map(row => (
@@ -390,7 +383,6 @@ export function RebuildJinxCard({ matchKey, matchStatus = "LIVE", possession, ma
           <MaterialCommunityIcons name="chevron-right" size={iconSizes.small} color={semantic.intelligence} />
         </Pressable> : null}
       </View>
-      <JinxNewsBrief key={matchKey} matchKey={matchKey} finished={matchStatus === "FINISHED"} />
       <View style={styles.jinxFoot}>
         <Text style={styles.jinxTime}>{time} <Text style={styles.jinxTimeLabel}>· {query.isError ? "yenilenemedi" : "otomatik güncellenir"}</Text></Text>
         <View style={styles.jinxFootActions}>
@@ -442,14 +434,12 @@ export function RebuildJinxCard({ matchKey, matchStatus = "LIVE", possession, ma
  * with its frozen evidence, then every record of the match as its own event
  * (one current best eligible choice; distinct later opportunities).
  */
-export const RebuildDecisionModule = memo(function RebuildDecisionModule({ matchKey }: { matchKey: string }) {
+export const RebuildDecisionModule = memo(function RebuildDecisionModule({ matchKey, decisionId = null }: { matchKey: string; decisionId?: string | null }) {
   const query = useQuery(rebuildMatchQuery(matchKey));
-  const params = useLocalSearchParams<{ decision?: string | string[] }>();
   const [selectedId, setSelectedId] = useState<{matchKey:string;decisionId:string} | null>(null);
   const [width, setWidth] = useState(0);
   const data = query.data;
-  const requested = requestedDecision(params.decision);
-  const selected = data ? displayedDecision(data.history, matchKey, (selectedId?.matchKey === matchKey ? selectedId.decisionId : null) || requested) : null;
+  const selected = data ? displayedDecision(data.history, matchKey, (selectedId?.matchKey === matchKey ? selectedId.decisionId : null) || decisionId) : null;
   const wide = width >= 560;
   const twoColumn = width >= 900;
   const status = decisionEvidenceStatus(data, query.isLoading, query.isError);

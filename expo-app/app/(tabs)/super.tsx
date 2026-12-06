@@ -1,5 +1,5 @@
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import type { SelectionRule } from "@/src/api/selection-decisions-schema";
 import { dailyCouponDateSchema } from "@/src/api/daily-coupons-schema";
 import { C2VerdictLog } from "@/src/components/C2VerdictLog";
@@ -11,11 +11,14 @@ import { Screen } from "@/src/components/Screen";
 import { KarneLink } from "@/src/components/KarneLink";
 import { SelectionRuleLog } from "@/src/components/SelectionRuleLog";
 import { spacing } from "@/src/theme/theme";
+import { isAtLeast } from "@/src/layout/breakpoints";
+import { useBreakpoint } from "@/src/layout/use-breakpoint";
+import { RefreshDataButton } from "@/src/web/RefreshDataButton";
 
 type LogView = "CHAMPION" | "COUPONS" | "LAB";
 const views = [
-  { id: "CHAMPION", label: "Şampiyon", icon: "trophy-outline" },
-  { id: "COUPONS", label: "Günlük kupon", icon: "ticket-confirmation-outline" },
+  { id: "CHAMPION", label: "Karar günlüğü", icon: "format-list-bulleted" },
+  { id: "COUPONS", label: "Günlük kuponlar", icon: "ticket-confirmation-outline" },
   { id: "LAB", label: "Araştırma", icon: "flask-outline" }
 ] as const satisfies readonly { id: LogView; label: string; icon: string }[];
 const viewIds: readonly LogView[] = views.map((item) => item.id);
@@ -27,7 +30,7 @@ const labRules: readonly { id: SelectionRule; label: string }[] = [
 ];
 
 /**
- * Super · Karar günlüğü: the RB1 published records in the v40 board's layout.
+ * Raporlar groups published decisions, Daily Coupons and Selection Lab.
  * Each log owns its scrolling (native pages on the phone, a table on desktop).
  * Three views (owner direction 2026-11-17): the champion, Daily Coupons and
  * Lab, where C1, C2 and C3 are a filter of one Selection Lab view. On a phone
@@ -40,6 +43,8 @@ export default function SuperScreen() {
   const { view, rule, couponDate } = useLocalSearchParams<{ view?: string; rule?: string; couponDate?: string }>();
   const router = useRouter();
   const focused = useIsFocused();
+  const breakpoint = useBreakpoint();
+  const desktop = Platform.OS === "web" && isAtLeast(breakpoint, "medium");
   const legacyRule = labRules.find((item) => item.id === view)?.id;
   const current: LogView = legacyRule ? "LAB" : views.find((item) => item.id === view)?.id ?? "CHAMPION";
   const couponDay = dailyCouponDateSchema.safeParse(couponDate);
@@ -48,9 +53,10 @@ export default function SuperScreen() {
   const setView = (next: LogView) => router.setParams({ view: next === "CHAMPION" ? "" : next });
   const setLabRule = (next: SelectionRule) => router.setParams({ view: "LAB", rule: next });
   return (
-    <Screen action={<KarneLink />} brand contentStyle={styles.screen} eyebrow="BTB SUPER" scroll={false} title="Karar günlüğü" wide>
+    <Screen action={<View style={styles.actions}><RefreshDataButton variant={desktop ? "button" : "icon"} /><KarneLink compact={!desktop} /></View>}
+      brand brandMascotDock={false} brandRefresh={false} contentStyle={styles.screen} scroll={false} title="Raporlar" wide>
       <View style={styles.body}>
-        <ViewTabs label="Karar günlüğü görünümü" onChange={setView} options={views} panelIdPrefix={viewPanelPrefix} value={current} />
+        <ViewTabs label="Rapor görünümleri" onChange={setView} options={views} panelIdPrefix={viewPanelPrefix} value={current} />
         <LocalTabPager
           activeKey={current}
           onSelect={setView}
@@ -78,6 +84,7 @@ export default function SuperScreen() {
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm },
   screen: {
     paddingBottom: 0
   },

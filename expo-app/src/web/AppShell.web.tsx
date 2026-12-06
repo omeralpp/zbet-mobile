@@ -1,6 +1,6 @@
 import { useCallback, useState, useSyncExternalStore, type PropsWithChildren } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { edgeRecoveryNeeded, reopenEdgeSession, subscribeToEdgeRecovery } from "@/src/auth/edge-session";
 import { isAtLeast } from "@/src/layout/breakpoints";
@@ -24,6 +24,7 @@ const mainContentId = "btb-main-content";
  */
 export function AppShell({ children, signedIn, immersive = false }: PropsWithChildren<{ signedIn: boolean; immersive?: boolean }>) {
   const router = useRouter();
+  const pathname = usePathname();
   const breakpoint = useBreakpoint();
   const [overlay, setOverlay] = useState<"palette" | "help" | null>(null);
   const [returnFocus, setReturnFocus] = useState<HTMLElement | null>(null);
@@ -112,7 +113,7 @@ export function AppShell({ children, signedIn, immersive = false }: PropsWithChi
         ) : null}
         <View style={styles.content}>
           {children}
-          {desktop ? <View style={styles.toolbar}><RefreshDataButton /></View> : null}
+          {desktop && pathname !== "/" && pathname !== "/super" ? <View style={styles.toolbar}><RefreshDataButton /></View> : null}
         </View>
       </View>
       {navigationEnabled && overlay === "palette" ? <AccessibleDialog label="Yüklenen verilerde ara" onClose={close} returnFocus={returnFocus}><CommandPalette onClose={close} /></AccessibleDialog> : null}

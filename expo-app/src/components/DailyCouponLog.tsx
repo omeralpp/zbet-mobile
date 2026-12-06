@@ -120,7 +120,8 @@ export function DailyCouponLog({ active, initialDay }: { active: boolean; initia
   const summary = summarizeCoupons(visible);
   const header = (
     <View style={styles.listHead}>
-      <LogOutcomeSummary counts={summary} hitRate={formatRatio(summary.hitRate)} net={summary.net.toFixed(2)}
+      <LogOutcomeSummary context={{ title: "Kupon sonuçları", detail: `${visible.length} / ${byTier.length} kupon` }}
+        counts={summary} hitRate={formatRatio(summary.hitRate)} net={summary.net.toFixed(2)}
         netLabel="Net birim" roi={formatRatio(summary.roi)} wide={wide} />
       <Text style={styles.note}>{note}</Text>
     </View>

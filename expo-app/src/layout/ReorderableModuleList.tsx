@@ -51,8 +51,11 @@ type ReorderableModuleListProps = {
   scrollOffsetRef?: RefObject<number>;
   /** Web-only column cap (an embedded pane); native always lays out one column. */
   maxColumns?: number;
+  sectionGap?: number;
   /** Web-only packed columns; native always lays out one column. */
   masonry?: boolean;
+  /** Overview controls its web layout editor from the header. */
+  inlineWebEditing?: boolean;
 };
 
 type ModuleSlot = {

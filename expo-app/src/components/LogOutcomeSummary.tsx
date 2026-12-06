@@ -13,37 +13,34 @@ type Props = {
   hitRate: string;
   roi: string;
   wide: boolean;
+  context?: { title: string; detail: string };
 };
 
-export function LogOutcomeSummary({ counts, net, netLabel, hitRate, roi, wide }: Props) {
+export function LogOutcomeSummary({ counts, net, netLabel, hitRate, roi, wide, context }: Props) {
   const tone = unitsTone(net);
   const extras = [
     counts.pending ? `${counts.pending} bekliyor` : null,
     counts.unresolved ? `${counts.unresolved} çözülemedi` : null,
     counts.voids ? `${counts.voids} iptal` : null
   ].filter(Boolean);
-  if (wide) {
-    // Desktop: the same four tiles as the Şampiyon tab of the same screen.
-    return (
-      <View style={styles.tiles}>
-        <Tile label={netLabel} value={formatUnits(net)} color={tone === "neutral" ? colors.text : toneColor[tone]} />
-        <Tile label="Getiri oranı" value={roi} />
-        <Tile label="isabet" value={hitRate} />
-        <Tile label={["kazandı · kaybetti", ...extras].join(" · ")}>
-          <Text numberOfLines={1} style={styles.tileValue}>
-            <Text style={{ color: semantic.positive }}>{counts.wins}</Text>
-            <Text style={styles.tileDot}> · </Text>
-            <Text style={{ color: semantic.negative }}>{counts.losses}</Text>
-          </Text>
-          <OutcomeDistribution counts={counts} />
-        </Tile>
-      </View>
-    );
-  }
-  return (
+  const metrics = wide ? (
+    <View style={styles.tiles}>
+      <Tile label={netLabel} value={formatUnits(net)} color={tone === "neutral" ? colors.text : toneColor[tone]} />
+      <Tile label="Getiri oranı" value={roi} />
+      <Tile label="İsabet" value={hitRate} />
+      <Tile label={["kazandı · kaybetti", ...extras].join(" · ")}>
+        <Text numberOfLines={1} style={styles.tileValue}>
+          <Text style={{ color: semantic.positive }}>{counts.wins}</Text>
+          <Text style={styles.tileDot}> · </Text>
+          <Text style={{ color: semantic.negative }}>{counts.losses}</Text>
+        </Text>
+        <OutcomeDistribution counts={counts} />
+      </Tile>
+    </View>
+  ) : (
     <View style={styles.summary}>
       <SurfaceMaterial radius={16} />
-      <View style={[styles.metrics, wide && styles.metricsWide]}>
+      <View style={styles.metrics}>
         <Metric label={netLabel} value={formatUnits(net)} color={tone === "neutral" ? colors.text : toneColor[tone]} />
         <Metric label="Getiri oranı" value={roi} />
         <Metric label="İsabet" value={hitRate} />
@@ -59,6 +56,16 @@ export function LogOutcomeSummary({ counts, net, netLabel, hitRate, roi, wide }:
       </View>
     </View>
   );
+  if (!context) return metrics;
+  return (
+    <View style={styles.context}>
+      <View style={styles.contextCopy}>
+        <Text accessibilityRole="header" aria-level={2} style={styles.contextTitle}>{context.title}</Text>
+        <Text style={styles.label}>{context.detail}</Text>
+      </View>
+      {metrics}
+    </View>
+  );
 }
 
 function Tile({ value, label, color = colors.text, children }: { value?: string; label: string; color?: string; children?: ReactNode }) {
@@ -66,7 +73,7 @@ function Tile({ value, label, color = colors.text, children }: { value?: string;
     <View style={styles.tile}>
       <SurfaceMaterial radius={16} />
       {children ?? <Text numberOfLines={1} style={[styles.tileValue, { color }]}>{value}</Text>}
-      <Text numberOfLines={1} style={styles.tileLabel}>{label}</Text>
+      <Text style={styles.tileLabel}>{label}</Text>
     </View>
   );
 }
@@ -81,6 +88,9 @@ function Metric({ label, value, color = colors.text }: { label: string; value: s
 }
 
 const styles = StyleSheet.create({
+  context: { gap: spacing.xs },
+  contextCopy: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: spacing.sm, rowGap: 2 },
+  contextTitle: { color: colors.text, ...typeScale.identity, fontWeight: "700" },
   summary: {
     borderColor: colors.borderSoft,
     borderWidth: 1,
@@ -90,13 +100,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md
   },
   metrics: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.md, rowGap: spacing.sm },
-  metricsWide: { columnGap: spacing.xl },
   metric: { flexGrow: 1, flexBasis: 64, gap: 2 },
   value: { color: colors.text, ...typeScale.metric, fontSize: 24, lineHeight: 27 },
   label: { color: colors.textMuted, ...typeScale.meta },
   outcomes: { borderTopColor: colors.borderSoft, borderTopWidth: 1, paddingTop: spacing.sm },
   outcomeText: { color: colors.textMuted, ...typeScale.bodyCompact, fontWeight: "700" },
-  // Same measures as the Şampiyon tiles (RebuildDecisionLog).
   tiles: { flexDirection: "row", gap: spacing.md },
   tile: { flex: 1, minWidth: 0, gap: 2, paddingHorizontal: 18, paddingVertical: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.borderSoft },
   tileValue: { color: colors.text, ...typeScale.metric, fontSize: 32, lineHeight: 36, fontWeight: "800" },

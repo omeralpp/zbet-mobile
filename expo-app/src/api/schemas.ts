@@ -375,12 +375,29 @@ export const totoFixtureSchema = z.strictObject({
   live: totoLiveSchema.nullable().optional()
 });
 
+const totoPickSchema = z.enum(["1", "X", "2"]);
+const totoPickEvidenceSchema = z.strictObject({
+  reasonCode: z.string().nullable(),
+  reasonText: z.string().nullable(),
+  draw: z.boolean(),
+  recordedAt: z.string().nullable(),
+  similarMatches: z.number().int().nonnegative().nullable(),
+  scoreGap: finiteNumber.nonnegative().nullable(),
+  scores: z.strictObject({
+    home: finiteNumber.min(0).max(100).nullable(),
+    draw: finiteNumber.min(0).max(100).nullable(),
+    away: finiteNumber.min(0).max(100).nullable()
+  }).nullable(),
+  removedPicks: z.array(totoPickSchema)
+});
+
 export const totoPredictionSchema = totoFixtureSchema.extend({
-  mainPick: z.enum(["1", "X", "2"]),
+  mainPick: totoPickSchema,
   coverage: z.string().min(1),
   confidence: finiteNumber.min(0).max(1),
   riskScore: finiteNumber.min(0),
-  result: z.enum(["OPEN", "MAIN_HIT", "COVERED", "MISS"])
+  result: z.enum(["OPEN", "MAIN_HIT", "COVERED", "MISS"]),
+  evidence: totoPickEvidenceSchema.nullable().optional()
 });
 
 /** One prize tier from SAP Payouts: how many picks it pays and how many coupon columns hit it. */

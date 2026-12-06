@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { controlHeight, controlHitSlop, controlRadius } from "./FilterControls";
 
@@ -11,6 +11,7 @@ export function FilterChip({
   selected,
   onPress,
   dot,
+  style,
   compact = false
 }: {
   label: string;
@@ -18,6 +19,7 @@ export function FilterChip({
   countUnit?: string;
   selected: boolean;
   onPress: () => void;
+  style?: StyleProp<ViewStyle>;
   /** Status colour of what the chip filters to, drawn as a leading dot. */
   dot?: string | undefined;
   /** The 36-point Karar günlüğü size (touch target kept by hit slop). */
@@ -37,6 +39,7 @@ export function FilterChip({
       style={({ pressed, hovered }) => [
         styles.chip,
         compact && styles.compact,
+        style,
         hovered && !selected && styles.hovered,
         selected && styles.selected,
         Platform.OS === "web" && focused && styles.focused,

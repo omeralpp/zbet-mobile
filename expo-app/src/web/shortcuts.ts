@@ -3,7 +3,7 @@ import { desktopDestinations, type DesktopDestination } from "./desktop-nav";
 /**
  * Desktop keyboard grammar, kept free of DOM so it can be tested.
  *
- *   g then o/l/s/t/m   go to Özet / Canlı / Super / Toto / Daha Fazla
+ *   g then o/l/s/t/m   go to Özet / Canlı / Raporlar / Toto / Daha Fazla
  *   Ctrl+K or Cmd+K    open the command palette (also from inside a field)
  *   /                  open the command palette
  *   ?                  show the shortcut help

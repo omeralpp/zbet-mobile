@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -44,13 +44,14 @@ import {
   verifiedReportPeriod,
   type LogColumn,
   type LogPeriodChoice,
-  type LogSort,
-  type LogSummary
+  type LogSort
 } from "@/src/utils/rebuild-log";
 import { TutorialTarget } from "@/src/tutorial/TutorialTarget";
 import { refreshPerformanceWidgetFromApi } from "@/src/widgets/performance-widget";
 import { DecisionFilterChip } from "./DecisionFilterChip";
 import { LogPeriodControl } from "./LogPeriodControl";
+import { LogOutcomeSummary } from "./LogOutcomeSummary";
+import { LogToolbar } from "./LogToolbar";
 import { ListPerforation, ResultPill, TonePill, toneColor } from "./DecisionTicket";
 import { FilterChip } from "./FilterChip";
 import { LocalTabPager } from "./LocalTabPager";
@@ -59,7 +60,6 @@ import { Action, Card, RebuildReportNotes } from "./RebuildEvidencePanel";
 import { ReportColumn, ReportDetailsCard, ReportTable, unitsValue } from "./ReportBreakdown";
 import { reportGroup } from "@/src/utils/report-breakdown";
 import { EmptyState, LoadingState } from "./StateView";
-import { OutcomeDistribution } from "./OutcomeDistribution";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 import { TeamLogo } from "./TeamLogo";
 
@@ -70,20 +70,6 @@ function useOpenDecision() {
   const router = useRouter();
   return (record: RebuildLogRecord) =>
     router.push({ pathname: "/super/[key]", params: { key: record.decisionId, match: record.matchKey } } as never);
-}
-
-/** "1 kazandı · 1 kaybetti · 1 bekliyor" with the outcomes in their own colours; empty extras left out. */
-function OutcomeLine({ summary }: { summary: LogSummary }) {
-  const extra = [summary.pending ? `${summary.pending} bekliyor` : null, summary.unresolved ? `${summary.unresolved} çözülemedi` : null,
-    summary.voids ? `${summary.voids} iptal` : null].filter(Boolean);
-  return (
-    <Text style={styles.summaryLine}>
-      <Text style={[styles.summaryStrong, { color: semantic.positive }]}>{summary.wins} kazandı</Text>
-      {" · "}
-      <Text style={[styles.summaryStrong, { color: semantic.negative }]}>{summary.losses} kaybetti</Text>
-      {extra.length ? ` · ${extra.join(" · ")}` : ""}
-    </Text>
-  );
 }
 
 /** Team names, or an honest line when the backend could not prove them. */
@@ -294,16 +280,6 @@ function DecisionTable({ records, labels, mixed, multiDay, sort, onSort, onOpen 
   );
 }
 
-function Tile({ value, label, color, children }: { value?: string; label: string; color?: string | undefined; children?: ReactNode }) {
-  return (
-    <View style={styles.tile}>
-      <SurfaceMaterial radius={16} />
-      {children ?? <Text numberOfLines={1} style={[styles.tileValue, color ? { color } : null]}>{value}</Text>}
-      <Text numberOfLines={1} style={styles.tileLabel}>{label}</Text>
-    </View>
-  );
-}
-
 /**
  * Karar günlüğü on RB1 data, in the v40 board's layout: every published
  * record of the chosen Istanbul period, filtered by star floor or pending
@@ -480,17 +456,7 @@ export function RebuildDecisionLog() {
       today={today}
     />
   );
-  const scope = wide ? (
-    <View style={styles.scopeWide}>
-      <Text style={styles.scopeText}>{scopeText}</Text>
-      {periodControl}
-    </View>
-  ) : (
-    <View style={styles.scopeRow}>
-      {periodControl}
-      <Text style={styles.scopeText}>{scopeText}</Text>
-    </View>
-  );
+  const toolbar = <LogToolbar period={periodControl} results={filters} wide={wide} />;
   const searchField = (
     <View style={styles.searchGroup}>
       <View style={[styles.searchField, searchFocused && styles.searchFieldFocused, searchFocused && Platform.OS === "web" && styles.searchFieldFocusedWeb]}>
@@ -522,9 +488,7 @@ export function RebuildDecisionLog() {
           </Pressable>
         ) : null}
       </View>
-      <Text accessibilityLiveRegion="polite" aria-live="polite" style={styles.scopeText}>
-        {searching ? `${visible.length} arama sonucu` : ""}
-      </Text>
+      {searching ? <Text accessibilityLiveRegion="polite" aria-live="polite" style={styles.scopeText}>{`${visible.length} arama sonucu`}</Text> : null}
     </View>
   );
   // A 7/30-day view says how many of its days it holds, and which failed.
@@ -549,7 +513,8 @@ export function RebuildDecisionLog() {
       : rebuildReason(full?.reason);
     return (
       <ScrollView contentContainerStyle={wide ? styles.wideContent : [styles.phoneHead, styles.pageList]} style={styles.wideScroll}>
-        {wide ? <View style={styles.wideToolbar}>{filters}{scope}</View> : <>{filters}{scope}</>}
+        {toolbar}
+        <Text style={styles.scopeText}>{scopeText}</Text>
         {progress}
         {isLoading ? (
           <Card><LoadingState label="Karar günlüğü hazırlanıyor" /></Card>
@@ -567,7 +532,6 @@ export function RebuildDecisionLog() {
   }
 
   const summary = logSummary(available, tab === "STAR" ? minStars : null);
-  const netTone = unitsTone(summary.net);
   const stepBack = period.days === 1 && canStepDay(period, today, -1);
   const empty = (
     <View style={styles.empty}>
@@ -619,27 +583,12 @@ export function RebuildDecisionLog() {
         refreshControl={<RefreshControl colors={[colors.gold]} onRefresh={() => { void refresh(); }} refreshing={refreshing} tintColor={colors.gold} />}
         style={styles.wideScroll}
       >
-        <View style={styles.wideToolbar}>
-          {filters}
-          {scope}
-        </View>
-        {progress}
-        <View style={styles.tiles}>
-          <Tile color={netTone === "neutral" ? undefined : toneColor[netTone]} label={`birim · ${tab === "STAR" ? starMetricLabel(starFilter) : "tüm yıldızlar"}`} value={formatUnits(summary.net)} />
-          <Tile label="Getiri oranı" value={formatRatio(summary.roi)} />
-          <Tile label={`isabet · ${summary.settled} sonuç`} value={formatRatio(summary.hitRate)} />
-          <Tile label={["kazandı · kaybetti", summary.pending ? `${summary.pending} bekliyor` : null, summary.unresolved ? `${summary.unresolved} çözülemedi` : null,
-            summary.voids ? `${summary.voids} iptal` : null].filter(Boolean).join(" · ")}>
-            <Text numberOfLines={1} style={styles.tileValue}>
-              <Text style={{ color: semantic.positive }}>{summary.wins}</Text>
-              <Text style={styles.tileDot}> · </Text>
-              <Text style={{ color: semantic.negative }}>{summary.losses}</Text>
-            </Text>
-            <OutcomeDistribution counts={summary} />
-          </Tile>
-        </View>
-        <Text style={styles.tableNote}>{note}</Text>
+        {toolbar}
         {searchField}
+        {progress}
+        <LogOutcomeSummary context={{ title: "Şampiyon sonuçları", detail: scopeText }} counts={summary}
+          net={summary.net} netLabel="Net birim" roi={formatRatio(summary.roi)} hitRate={formatRatio(summary.hitRate)} wide={wide} />
+        <Text style={styles.tableNote}>{note}</Text>
         {details}
         {visible.length ? (
           <TutorialTarget id="super-first-card">
@@ -664,8 +613,7 @@ export function RebuildDecisionLog() {
   const phoneToolbar = (
     <View style={styles.phoneHead}>
       {scrollToolbar ? searchField : null}
-      {filters}
-      {scope}
+      {toolbar}
       {progress}
       {scrollToolbar ? null : searchField}
     </View>
@@ -691,7 +639,8 @@ export function RebuildDecisionLog() {
               ListHeaderComponent={
                 <View style={styles.summaryHeader}>
                   {scrollToolbar && page === tab ? phoneToolbar : null}
-                  <SummaryCard scope={page === "STAR" ? starMetricLabel(starFilter) : null} summary={pageSummary} />
+                  <LogOutcomeSummary context={{ title: "Şampiyon sonuçları", detail: scopeText }} counts={pageSummary}
+                    net={pageSummary.net} netLabel="Net birim" roi={formatRatio(pageSummary.roi)} hitRate={formatRatio(pageSummary.hitRate)} wide={false} />
                   <Text style={styles.tableNote}>{note}</Text>
                   {details}
                 </View>
@@ -725,25 +674,6 @@ function CardGap() {
   return <View style={styles.cardGap} />;
 }
 
-/** The scope summary: outcomes and the report's ratios on the left, the net units on the right. */
-function SummaryCard({ scope, summary }: { scope: string | null; summary: LogSummary }) {
-  const tone = unitsTone(summary.net);
-  return (
-    <View style={styles.summary}>
-      <SurfaceMaterial radius={16} />
-      <View style={styles.flexCopy}>
-        <OutcomeLine summary={summary} />
-        <OutcomeDistribution counts={summary} />
-        <Text style={styles.summaryRatios}>{scope ? `${scope} · ` : ""}Getiri oranı {formatRatio(summary.roi)} · isabet {formatRatio(summary.hitRate)}</Text>
-      </View>
-      <View style={styles.summaryFigure}>
-        <Text style={[styles.summaryNet, { color: tone === "neutral" ? colors.text : toneColor[tone] }]}>{formatUnits(summary.net)}</Text>
-        <Text style={styles.footLabel}>birim</Text>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   empty: { gap: spacing.sm, alignItems: "stretch" },
   summaryHeader: { gap: spacing.xs, marginBottom: spacing.md },
@@ -761,8 +691,6 @@ const styles = StyleSheet.create({
   resultGroup: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   finalScore: { color: colors.text, ...typeScale.metricCompact },
   filters: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
-  scopeRow: { gap: spacing.sm, zIndex: 20 },
-  scopeWide: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.md, flexShrink: 1, zIndex: 20 },
   scopeText: { flexShrink: 1, color: colors.textMuted, ...typeScale.meta },
   searchGroup: { gap: spacing.xs },
   searchField: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: interaction.minTouchTarget, paddingHorizontal: spacing.sm,
@@ -772,23 +700,6 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, minWidth: 0, paddingVertical: spacing.sm, color: colors.text, ...typeScale.body },
   searchInputWeb: { outlineWidth: 0 },
   clearSearch: { alignItems: "center", justifyContent: "center", minWidth: interaction.minTouchTarget, minHeight: interaction.minTouchTarget },
-  wideToolbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.lg, zIndex: 20 },
-  summary: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginBottom: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.borderSoft
-  },
-  summaryLine: { color: colors.text, ...typeScale.bodyCompact },
-  summaryRatios: { color: colors.textMuted, ...typeScale.meta, marginTop: 2 },
-  summaryStrong: { fontWeight: "800" },
-  summaryFigure: { alignItems: "flex-end" },
-  summaryNet: { ...typeScale.metric, fontSize: 26, lineHeight: 28, fontWeight: "800" },
   card: { gap: spacing.sm, padding: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.borderSoft, ...shadows.card },
   cardHover: { borderColor: colors.border },
   cardDense: { gap: spacing.xs, paddingVertical: 10 },
@@ -818,11 +729,6 @@ const styles = StyleSheet.create({
   detailsToggle: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: interaction.minTouchTarget, borderRadius: radii.md, marginHorizontal: -spacing.sm, paddingHorizontal: spacing.sm },
   detailsTitle: { color: colors.text, ...typeScale.identity, fontWeight: "700" },
   detailsCaption: { color: colors.textMuted, ...typeScale.label, letterSpacing: 0 },
-  tiles: { flexDirection: "row", gap: spacing.md },
-  tile: { flex: 1, minWidth: 0, gap: 2, paddingHorizontal: 18, paddingVertical: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.borderSoft },
-  tileValue: { color: colors.text, ...typeScale.metric, fontSize: 32, lineHeight: 36, fontWeight: "800" },
-  tileDot: { color: colors.textMuted },
-  tileLabel: { color: colors.textMuted, ...typeScale.label, letterSpacing: 0 },
   table: { borderRadius: radii.lg, borderWidth: 1, borderColor: colors.borderSoft, backgroundColor: colors.backgroundElevated, overflow: "hidden" },
   tableRow: { flexDirection: "row", alignItems: "center", minHeight: 64, paddingHorizontal: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderSoft },
   tableHead: { minHeight: 44, backgroundColor: colors.background },

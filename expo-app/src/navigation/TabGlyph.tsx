@@ -3,7 +3,7 @@ import { BtbIcon, type BtbIconName } from "@/src/components/BtbIcon";
 export const tabLabels: Readonly<Record<string, string>> = {
   index: "Özet",
   live: "Canlı",
-  super: "Super",
+  super: "Raporlar",
   toto: "Toto",
   more: "Daha Fazla"
 };
@@ -11,7 +11,7 @@ export const tabLabels: Readonly<Record<string, string>> = {
 const tabIcons: Readonly<Partial<Record<string, BtbIconName>>> = {
   index: "grid",
   live: "live",
-  super: "star",
+  super: "statistics",
   toto: "ticket",
   more: "more"
 };

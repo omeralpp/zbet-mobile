@@ -152,7 +152,7 @@ export function BtbMascotOverlay() {
   const discovery = useDiscovery();
   const presence = bibiPresence(pathname);
   const { state: character, dispatch, finish, preferences, reduceMotion } = useJinxMotion({ matchKey: "navigation:" + pathname, revision: "navigation" }, true);
-  const ambient = allowsAmbientBibi(presence) && !preferences.hidden && !preferences.denseSurface;
+  const ambient = pathname !== "/" && pathname !== "/super" && allowsAmbientBibi(presence) && !preferences.hidden && !preferences.denseSurface;
   const greetingFits = fitsJinxGreeting(pathname, width, fontScale);
   const considerDiscovery = discovery.consider;
   const dismissDiscovery = discovery.dismissActiveHint;
@@ -416,7 +416,7 @@ export function BtbMascotOverlay() {
     () => [
       { key: "home", icon: "view-grid-outline", label: "Özet", path: "/", onPress: () => router.replace("/") },
       { key: "live", icon: "radar", label: "Canlı", path: "/live", ...(liveCount === null ? {} : { badge: liveCount }), onPress: () => router.replace("/live") },
-      { key: "super", icon: "star-outline", label: "Super", path: "/super", onPress: () => router.replace("/super") },
+      { key: "super", icon: "chart-line", label: "Raporlar", path: "/super", onPress: () => router.replace("/super") },
       { key: "toto", icon: "ticket-outline", label: "Toto", path: "/toto", onPress: () => router.replace("/toto") },
       // Replays the daily comment on demand; the presentation effect does the rest.
       { key: "daily", icon: "message-text-outline", label: "Günlük yorum", onPress: () => setMoodBubble(true) }
@@ -495,6 +495,62 @@ export function BtbMascotOverlay() {
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      {tutorial.activeTip ? (
+        <View
+          accessibilityLiveRegion="polite"
+          accessibilityRole="summary"
+          onLayout={event => { const measured = event.nativeEvent.layout.height; if (measured > 0) setTutorialHeight(previous => Math.abs(previous - measured) > 1 ? measured : previous); }}
+          style={[
+            styles.tutorialBubble, styles.floatingTutorial,
+            {
+              left: displayPosition.x + tutorialBubblePosition.left,
+              top: displayPosition.y + tutorialBubblePosition.top,
+              width: tutorialBubbleWidth
+            }
+          ]}
+        >
+          <Text style={styles.tutorialTitle}>
+            {tutorial.activeTip.title}
+          </Text>
+          <Text style={styles.tutorialBody}>{tutorial.activeTip.body}</Text>
+          <View style={styles.tutorialActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Jinx rehberini kapat"
+              onPress={() => {
+                setOpenPath(null);
+                tutorial.setEnabled(false);
+              }}
+              style={({ pressed }) => [
+                styles.tutorialSecondary,
+                pressed && styles.menuItemPressed
+              ]}
+            >
+              <Text style={styles.tutorialSecondaryText}>Rehberi kapat</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                tutorial.hasNextOnPage
+                  ? "Sonraki rehber adımı"
+                  : "Bu rehber bilgisini tamamla"
+              }
+              onPress={() => {
+                setOpenPath(null);
+                tutorial.completeActiveTip();
+              }}
+              style={({ pressed }) => [
+                styles.tutorialPrimary,
+                pressed && styles.menuItemPressed
+              ]}
+            >
+              <Text style={styles.tutorialPrimaryText}>
+                {tutorial.hasNextOnPage ? "Sonraki" : "Anladım"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
       <Animated.View
         {...(tutorial.activeTip || !ambient ? {} : panResponder.panHandlers)}
         style={[
@@ -511,63 +567,6 @@ export function BtbMascotOverlay() {
           }
         ]}
       >
-        {tutorial.activeTip ? (
-          <View
-            accessibilityLiveRegion="polite"
-            accessibilityRole="summary"
-            onLayout={event => { const measured = event.nativeEvent.layout.height; if (measured > 0) setTutorialHeight(previous => Math.abs(previous - measured) > 1 ? measured : previous); }}
-            style={[
-              styles.tutorialBubble,
-              {
-                left: tutorialBubblePosition.left,
-                top: tutorialBubblePosition.top,
-                width: tutorialBubbleWidth
-              }
-            ]}
-          >
-            <Text style={styles.tutorialTitle}>
-              {tutorial.activeTip.title}
-            </Text>
-            <Text style={styles.tutorialBody}>{tutorial.activeTip.body}</Text>
-            <View style={styles.tutorialActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Jinx rehberini kapat"
-                onPress={() => {
-                  setOpenPath(null);
-                  tutorial.setEnabled(false);
-                }}
-                style={({ pressed }) => [
-                  styles.tutorialSecondary,
-                  pressed && styles.menuItemPressed
-                ]}
-              >
-                <Text style={styles.tutorialSecondaryText}>Rehberi kapat</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  tutorial.hasNextOnPage
-                    ? "Sonraki rehber adımı"
-                    : "Bu rehber bilgisini tamamla"
-                }
-                onPress={() => {
-                  setOpenPath(null);
-                  tutorial.completeActiveTip();
-                }}
-                style={({ pressed }) => [
-                  styles.tutorialPrimary,
-                  pressed && styles.menuItemPressed
-                ]}
-              >
-                <Text style={styles.tutorialPrimaryText}>
-                  {tutorial.hasNextOnPage ? "Sonraki" : "Anladım"}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
-
         {/* A hint never shares the screen with a guide step or the menu: Bibi
             says one thing at a time, and the guide is the one the user asked
             for. `ambient` keeps it off the dense analytical surfaces. */}
@@ -771,6 +770,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     ...shadows.card
   },
+  // A window-level panel keeps the guide's controls inside Android's touch bounds.
+  floatingTutorial: { zIndex: 1001, elevation: 31 },
   discoveryEyebrow: {
     // Names the bubble as something the product volunteered, so it is never
     // mistaken for a guide step the user opened.

@@ -314,6 +314,7 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
     getJinxNewsBrief: (key, refresh, signal) =>
       request("/v1/btb/matches/" + encodeURIComponent(key) + "/news-brief", jinxNewsBriefSchema,
         { headers: { "X-BTB-Jinx-News": "btb-jinx-news.v1", ...(refresh ? { "X-BTB-Jinx-News-Refresh": "1" } : {}) } }, signal, 70_000),
+    getJinxSuperNews: (signal) => request("/v1/btb/jinx/v1/super-news", z.array(jinxNewsBriefSchema), {}, signal),
     getJinxNotes: (key, signal) =>
       request("/v1/btb/matches/" + encodeURIComponent(key) + "/jinx-notes", jinxNotesSchema,
         { headers: { "X-BTB-Jinx-Notes": "btb-jinx-notes.v1" } }, signal),
@@ -321,14 +322,16 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
       request("/v1/btb/jinx/daily-lines", jinxDailyLinesSchema, { headers: { "X-BTB-Jinx-Lines": "btb-jinx-lines.v1" } }, signal),
     getJinxCouponReading: (date, tier, fixtureId, signal) =>
       request(`/v1/btb/jinx/v1/coupon-reading?date=${encodeURIComponent(date)}&tier=${tier}&fixture=${encodeURIComponent(fixtureId)}`, jinxInsightSchema, jinxPending, signal, 30_000),
-    getJinxDailyBrief: (signal) => request("/v1/btb/jinx/v1/daily-brief", jinxInsightSchema, jinxPending, signal, 30_000),
+    getJinxDailyBrief: (signal, generate) => request("/v1/btb/jinx/v1/daily-brief", jinxInsightSchema,
+      generate ? { method: "POST" } : {}, signal, generate ? 65_000 : 30_000),
     getJinxMatchStory: (key, signal) =>
       request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/story`, jinxInsightSchema, jinxPending, signal, 30_000),
     getJinxTotoReading: (gcNo, version, signal) =>
       request(`/v1/btb/jinx/v1/toto/${gcNo}/${version}`, jinxInsightSchema, jinxPending, signal, 30_000),
     getJinxMatchDossier: (key, signal) =>
       request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/dossier`, jinxInsightSchema, jinxPending, signal, 30_000),
-    getJinxWeeklyMemo: (signal) => request("/v1/btb/jinx/v1/weekly", jinxInsightSchema, jinxPending, signal, 30_000),
+    getJinxWeeklyMemo: (signal, generate) => request("/v1/btb/jinx/v1/weekly", jinxInsightSchema,
+      generate ? { method: "POST" } : {}, signal, generate ? 65_000 : 30_000),
     getJinxDecisionReview: (key, decisionId, signal) =>
       request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/decisions/${encodeURIComponent(decisionId)}/review`, jinxInsightSchema, jinxPending, signal, 30_000),
     getJinxLiveMoment: (key, signal) =>
@@ -377,7 +380,7 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
       request(
         `/v1/toto/programs/${gcNo}/${version}`,
         totoProgramSchema,
-        { headers: { ...totoDisplayHeaders, "X-BTB-Toto-Live": "btb-toto-live.v1" } },
+        { headers: { ...totoDisplayHeaders, "X-BTB-Toto-Live": "btb-toto-live.v1", "X-BTB-Toto-Evidence": "btb-toto-evidence.v1" } },
         signal
       ).then(settleTotoFromLive),
     registerDevice: async (token, platform, installationId, signal) => {

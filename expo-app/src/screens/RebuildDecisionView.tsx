@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Stack, useRouter } from "expo-router";
@@ -9,18 +9,18 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent
 } from "react-native";
-import { matchPeriodScoreQuery, matchQuery, rebuildCohortsReportQuery, rebuildMatchQuery } from "@/src/api/queries";
+import { matchAnalysisContextQuery, matchQuery, rebuildCohortsReportQuery, rebuildMatchQuery } from "@/src/api/queries";
 import type { RebuildRecommendation } from "@/src/api/rebuild-schemas";
-import { ListPerforation, ResultPill, TicketSeam, toneColor } from "@/src/components/DecisionTicket";
-import { PitchMarkings } from "@/src/components/PitchMarkings";
+import { ListPerforation, ResultPill, toneColor } from "@/src/components/DecisionTicket";
 import { EvidenceQuality, RatingStars } from "@/src/components/RatingStars";
 import { Screen } from "@/src/components/Screen";
 import { EmptyState, ErrorState, LoadingState } from "@/src/components/StateView";
-import { Action } from "@/src/components/RebuildEvidencePanel";
+import { Action, useRebuildClock } from "@/src/components/RebuildEvidencePanel";
 import { SurfaceMaterial } from "@/src/components/SurfaceMaterial";
 import { TeamLogo } from "@/src/components/TeamLogo";
 import { CollapsibleModule } from "@/src/layout/CollapsibleModule";
@@ -37,7 +37,7 @@ import { formatFixtureDateTime, formatSelection } from "@/src/utils/format";
 import { decisionMatchState } from "@/src/utils/decision-match-state";
 import { formatDecimal, formatQuote, formatScore, formatSupport, formatUnits, resultPresentation, unitsTone } from "@/src/utils/rebuild-display";
 import { publishedParts } from "@/src/utils/rebuild-log";
-import { publishedExplanation } from "@/src/utils/rebuild-presentation";
+import { matchDecisionStatus, verifiedDecisionScore } from "@/src/utils/match-decision-status";
 import { JinxDecisionReview } from "@/src/components/JinxInsights";
 
 const capLabel: Record<string, string> = { sample: "Havuz", direction: "Yön", timing: "Ölçüm zamanı", xg: "xG kapsamı", time_goals: "Dakika / gereken gol" };
@@ -47,6 +47,8 @@ const sectionTitles: Record<SuperDetailModuleId, string> = {
   similarity: "Havuz ve yıldız tavanları",
   matchHistory: "Maç boyunca öneriler"
 };
+const sectionLabels: Record<SuperDetailModuleId, string> = { decisionSummary: "Kanıt", decisionField: "Baskı", similarity: "Yıldız tavanları", matchHistory: "Karar geçmişi" };
+const finalStates = new Set(["WIN", "LOSS", "VOID"]);
 
 function Section({ id, eyebrow, children }: { id: SuperDetailModuleId; eyebrow: string; children: ReactNode }) {
   return (
@@ -78,15 +80,17 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** A count out of five as the board's horizontal bar (star ceilings). */
-function CapBar({ label, value }: { label: string; value: number }) {
+function CapBar({ label, value, lowest }: { label: string; value: number | null; lowest: boolean }) {
   return (
     <View style={styles.capRow}>
-      <Text style={styles.capLabel}>{label}</Text>
-      <View accessibilityElementsHidden style={styles.capTrack}>
-        <View style={[styles.capFill, { flex: value }]} />
-        {value < 5 ? <View style={{ flex: 5 - value }} /> : null}
+      <Text style={[styles.capLabel, lowest && styles.lowestCapText]}>{label}</Text>
+      <View aria-hidden accessibilityElementsHidden style={styles.capTrack}>
+        {value !== null ? <>
+          <View style={[styles.capFill, lowest && styles.poolFill, { flex: value }]} />
+          {value < 5 ? <View style={{ flex: 5 - value }} /> : null}
+        </> : null}
       </View>
-      <Text style={styles.capValue}>{value}</Text>
+      <Text style={[styles.capValue, lowest && styles.lowestCapText]}>{value === null ? "—" : `${value}/5`}</Text>
     </View>
   );
 }
@@ -103,16 +107,18 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
   const router = useRouter();
   const breakpoint = useBreakpoint();
   const wide = Platform.OS === "web" && isAtLeast(breakpoint, "wide");
+  const desktop = Platform.OS === "web" && isAtLeast(breakpoint, "medium");
+  const { width, fontScale } = useWindowDimensions();
+  const compactScore = width / Math.max(1, fontScale) < 420;
   const [compactHeader, setCompactHeader] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
-  const [showSections, setShowSections] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const scrollRef = useRef<ScrollView | null>(null);
   const scrollOffset = useRef(0);
   const contentTopRef = useRef<View | null>(null);
+  const heroHeight = useRef(0);
   const moduleRefs = useRef(new Map<SuperDetailModuleId, View | null>());
-  const sectionListId = useId();
   const reduceMotion = useReducedMotion();
   const { collapsed, toggle: toggleModule } = useModuleCollapse("superDetail");
   const { order, reorderVisible } = useModuleLayout("superDetail");
@@ -123,17 +129,22 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
   const rebuild = useQuery(rebuildMatchQuery(matchKey));
   const record = rebuild.data?.history.find((item) => item.decisionId === decisionId) ?? fromReport;
   const pending = record?.result.state === "PENDING";
-  const match = useQuery({ ...matchQuery(matchKey), refetchInterval: pending ? 30_000 : false });
-  const periodScore = useQuery(matchPeriodScoreQuery(matchKey));
+  const reviewable = Boolean(record && finalStates.has(record.result.state));
+  const context = useQuery({ ...matchAnalysisContextQuery(matchKey), enabled: Boolean(matchKey && pending),
+    refetchInterval: pending ? 30_000 : false });
+  // Settled detail needs match identity and final score, without polling the full context.
+  const match = useQuery({ ...matchQuery(matchKey), enabled: Boolean(matchKey && record && !pending) });
+  const clock = useRebuildClock(pending);
+  const votes = useMemo(() => [...(record?.votes ?? [])].sort((a, b) => Date.parse(a.endsAt) - Date.parse(b.endsAt)), [record?.votes]);
   const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     scrollOffset.current = event.nativeEvent.contentOffset.y;
-    const next = event.nativeEvent.contentOffset.y > 150;
+    const next = heroHeight.current > 0 && event.nativeEvent.contentOffset.y >= Math.min(120, heroHeight.current / 2);
     setCompactHeader((current) => (current === next ? current : next));
   }, []);
   // A manual refetch ignores `enabled`, so the match reads wait for a key.
   const refresh = async () => {
     setRefreshing(true);
-    try { await Promise.all([report.refetch(), ...(matchKey ? [rebuild.refetch(), match.refetch(), periodScore.refetch()] : [])]); }
+    try { await Promise.all([report.refetch(), ...(matchKey ? [rebuild.refetch(), ...(record ? [pending ? context.refetch() : match.refetch()] : [])] : [])]); }
     finally { setRefreshing(false); }
   };
   const openMatch = () => {
@@ -157,9 +168,9 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
   const header = (
     <Stack.Screen
       options={{
-        title: compactHeader && record ? `${record.homeTeam} – ${record.awayTeam}` : "Super kararı",
+        title: "Super kararı",
         // Desktop already carries the shell's Yenile button.
-        ...(wide ? {} : {
+        ...(desktop ? {} : {
           headerRight: () => (
             <Pressable accessibilityLabel="Ekrandaki verileri yenile" accessibilityRole="button" hitSlop={8} onPress={() => { void refresh(); }} style={styles.headerAction}>
               <MaterialCommunityIcons color={semantic.intelligence} name="refresh" size={iconSizes.control} />
@@ -198,37 +209,40 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
     );
   }
 
-  const detail = match.data;
+  const scoreContext = context.isError ? undefined : context.data;
+  const readAt = Math.max(clock, context.dataUpdatedAt);
+  const verified = pending ? verifiedDecisionScore(scoreContext, record, matchKey, readAt) : null;
+  const scoreStatus = matchDecisionStatus(scoreContext, record, matchKey, readAt);
+  const detail = pending ? context.data?.sources.matchDetail : match.data;
   const facts = fromReport?.matchKey === record.matchKey ? fromReport.match : undefined;
   const final = fromReport?.result.revision === record.result.revision && fromReport?.result.state === record.result.state ? facts?.finalScore : null;
-  const now = !detail && final
-    ? { score: `${final.home}–${final.away}`, label: "Karar sonucunda kullanılan maç skoru", live: false }
-    : decisionMatchState(detail, match.isLoading);
+  const latestScore = final
+    ? { score: `${final.home}–${final.away}`, label: "Maç sonu", live: false }
+    : pending ? verified ? decisionMatchState(verified) : { score: "—", label: context.isLoading ? "Skor yükleniyor" : "Güncel skor doğrulanamadı", live: false }
+      : decisionMatchState(match.isError ? undefined : match.data, match.isLoading);
+  const latestHeading = final ? "Sonuçta kullanılan skor" : pending ? "Son doğrulanan skor" : "Maç skoru";
   const kickoff = detail ? formatFixtureDateTime(detail.matchDate, detail.matchTime) : facts?.kickoff;
   const published = publishedParts(record.publishedAt);
   const tone = record.result.net === null ? "neutral" : unitsTone(record.result.net);
-  const halfTime = record.minute > 45 && periodScore.data?.halfTimeScore ? `İY ${periodScore.data.halfTimeScore.homeScore}–${periodScore.data.halfTimeScore.awayScore}` : null;
   const support = formatSupport(record.poolWins, record.poolTotal);
-  const lastVote = record.votes.at(-1);
+  const lastVote = votes.filter(vote => Date.parse(vote.endsAt) <= Date.parse(record.publishedAt)).at(-1);
   const voteHome = lastVote ? Number(lastVote.home) : 0;
   const voteAway = lastVote ? Number(lastVote.away) : 0;
+  const caps = Object.entries(record.caps).map(([key, value]) => ({ key, value: value >= 1 && value <= 5 ? value : null }));
+  const knownCeilings = caps.flatMap(cap => cap.value === null ? [] : [cap.value]);
+  const lowestCap = knownCeilings.length ? Math.min(...knownCeilings) : null;
   const savedHistory = rebuild.data?.history ?? [];
   const history = savedHistory.some((item) => item.decisionId === record.decisionId) ? savedHistory : [record, ...savedHistory];
-  const statement = publishedExplanation(record);
 
   const sections: Record<SuperDetailModuleId, ReactNode> = {
     decisionSummary: (
-      <Section eyebrow="KARAR" id="decisionSummary">
-        <Text style={styles.headline}>{formatSelection(record.market)} · {record.minute}′ kararı</Text>
-        <View style={styles.bigFigure}>
-          <Text style={styles.bigValue}>{formatScore(record.consistencyScore)}</Text>
-          <Text style={styles.bigLabel}>tutarlılık puanı</Text>
-        </View>
-        <Text style={styles.contextNote}>Tutarlılık puanı ve yıldızlar kararın kanıtını özetler. Bu bilgilerden kazanma olasılığı hesaplanamaz.</Text>
+      <Section eyebrow={`${record.minute}′ · KARAR ANI`} id="decisionSummary">
         <View style={styles.tiles}>
-          <Tile label={`havuz desteği · ${support.share}`} value={support.counts} />
-          <Tile label="baskı teyidi" value={`${record.votesSupport}/${record.votesUsed}`} />
+          <Tile label="Tutarlılık puanı" value={formatScore(record.consistencyScore)} />
+          <Tile label={record.poolTotal > 0 ? `Havuz desteği · ${support.share}` : "Havuz desteği"} value={record.poolTotal > 0 ? support.counts : "—"} />
+          <Tile label="Baskı teyidi" value={record.votesUsed > 0 ? `${record.votesSupport}/${record.votesUsed}` : "—"} />
         </View>
+        <Text style={styles.contextNote}>Tutarlılık, havuz desteği ve yıldızlar karar anındaki kanıtı özetler. Kazanma olasılığı ölçülmez.</Text>
         <Pressable
           accessibilityLabel={showDetail ? "Ayrıntıyı gizle" : "Kanıt ayrıntısı"}
           accessibilityRole="button"
@@ -245,53 +259,43 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
             <Row label="Yön çelişkisi"><Text style={[styles.rowValue, record.directionConflict ? { color: semantic.warning } : null]}>{record.directionConflict ? "Var" : "Yok"}</Text></Row>
             <Row label="Ters oy"><Text style={styles.rowValue}>{record.dissent ? "Var" : "Yok"}</Text></Row>
             <Row label="Lider skorlar"><Text style={styles.rowValue}>{record.leaders.map((s) => `${s.home}–${s.away}`).join(" · ") || "—"}</Text></Row>
-            <Text style={styles.formula}>
-              Puan kesintileri: Havuz 20 × ({record.poolTotal}−{record.poolWins})/{record.poolTotal} · Yön {record.directionConflict ? 20 : 0} · Ters oy {record.dissent ? 5 : 0}
-            </Text>
+            <Text style={styles.formula}>{record.poolTotal > 0 ? `Havuz kesintisi · 20 × (${record.poolTotal} − ${record.poolWins}) / ${record.poolTotal}` : "Havuz kesintisi · Örneklem yok"}</Text>
+            <Text style={styles.contextNote}>Yön kesintisi {record.directionConflict ? 20 : 0} · Ters oy kesintisi {record.dissent ? 5 : 0}</Text>
           </View>
         ) : null}
-        <View style={styles.statement}>
-          <MaterialCommunityIcons color={semantic.intelligence} name="star-four-points-outline" size={iconSizes.small} />
-          <Text style={styles.statementText}>{statement}</Text>
-        </View>
-        {/* Owner 2026-12-04 (Jinx review item 6): what happened after a settled decision; it never grades it. */}
-        {matchKey && record.result.state !== "PENDING"
-          ? <JinxDecisionReview key={`review:${record.decisionId}`} matchKey={matchKey} decisionId={record.decisionId} settled /> : null}
       </Section>
     ),
     decisionField: (
       <Section eyebrow="SAHA" id="decisionField">
         {lastVote ? (
-          <>
-            <View style={styles.tiles}>
-              <Tile label="toplam baskı" value={formatDecimal(lastVote.total)} />
-              <Tile label="teyit eden aralık" value={`${record.votesSupport}/${record.votesUsed}`} />
-              <Tile color={semantic.intelligence} label="ev baskısı" value={formatDecimal(lastVote.home)} />
-              <Tile color={colors.orange} label="deplasman baskısı" value={formatDecimal(lastVote.away)} />
+          <View style={styles.balance}>
+            <View style={styles.flexRow}>
+              <Text style={styles.balanceTitle}>Karar öncesi son ölçüm</Text>
+              <Text style={styles.bandLabel}>{publishedParts(lastVote.startsAt).time}–{publishedParts(lastVote.endsAt).time} · İstanbul{lastVote.estimated ? " · Tahmini" : ""}</Text>
             </View>
-            <View style={styles.balance}>
-              <Text style={styles.balanceTitle}>Son ölçüm aralığı baskı dengesi</Text>
-              <View accessibilityElementsHidden style={styles.balanceBar}>
-                <View style={[styles.balanceHome, { flex: Math.max(voteHome, 0.001) }]} />
-                <View style={[styles.balanceAway, { flex: Math.max(voteAway, 0.001) }]} />
-              </View>
-              <View style={styles.rowBetween}>
-                <Text style={[styles.balanceLabel, { color: semantic.intelligence }]}>{record.homeTeam} {formatDecimal(lastVote.home)}</Text>
-                <Text style={[styles.balanceLabel, styles.alignEnd, { color: colors.orange }]}>{formatDecimal(lastVote.away)} {record.awayTeam}</Text>
-              </View>
+            {voteHome > 0 || voteAway > 0 ? <View aria-hidden accessibilityElementsHidden style={styles.balanceBar}>
+              {voteHome > 0 ? <View style={[styles.balanceHome, { flex: voteHome }]} /> : null}
+              {voteAway > 0 ? <View style={[styles.balanceAway, { flex: voteAway }]} /> : null}
+            </View> : null}
+            <View style={styles.rowBetween}>
+              <Text style={[styles.balanceLabel, { color: semantic.intelligence }]}>{record.homeTeam} · {formatDecimal(lastVote.home)}</Text>
+              <Text style={[styles.balanceLabel, styles.alignEnd, { color: colors.orange }]}>{record.awayTeam} · {formatDecimal(lastVote.away)}</Text>
             </View>
+          </View>
+        ) : null}
+        {votes.length ? (
             <View style={styles.rows}>
-              {record.votes.map((vote, index) => (
-                <View key={vote.endsAt} style={styles.voteRow}>
-                  <MaterialCommunityIcons color={vote.supports ? semantic.positive : semantic.negative} name={vote.supports ? "check-circle-outline" : "close-circle-outline"} size={iconSizes.small} />
-                  <Text style={styles.voteText}>
-                    {index + 1}. aralık · {vote.supports ? "Destekliyor" : "Ters oy"}
-                    <Text style={styles.muted}> · Ev {formatDecimal(vote.home)} / Deplasman {formatDecimal(vote.away)} / Toplam {formatDecimal(vote.total)}{vote.estimated ? " · tahmini" : ""}</Text>
-                  </Text>
-                </View>
-              ))}
+              {votes.map((vote, index) => {
+                const period = `${publishedParts(vote.startsAt).time}–${publishedParts(vote.endsAt).time}`;
+                return <View key={`${vote.startsAt}:${vote.endsAt}:${index}`} style={styles.voteRow}>
+                  <MaterialCommunityIcons aria-hidden color={vote.supports ? semantic.positive : semantic.negative} name={vote.supports ? "check-circle-outline" : "close-circle-outline"} size={iconSizes.small} />
+                  <View style={styles.voteCopy}>
+                    <Text style={styles.voteText}>{index + 1}. aralık · {period} · {vote.supports ? "Destekliyor" : "Ters oy"}{vote.estimated ? " · Tahmini" : ""}</Text>
+                    <Text style={styles.contextNote}>Ev {formatDecimal(vote.home)} · Deplasman {formatDecimal(vote.away)} · Toplam {formatDecimal(vote.total)}</Text>
+                  </View>
+                </View>;
+              })}
             </View>
-          </>
         ) : (
           <Text style={styles.muted}>Bu kararda baskı ölçümü kaydı yok.</Text>
         )}
@@ -305,25 +309,16 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
     ),
     similarity: (
       <Section eyebrow="BAĞLAM" id="similarity">
-        <Text style={styles.groupTitle}>Havuz desteği</Text>
-        <View style={styles.capRow}>
-          <Text style={styles.capLabel}>Kazanan / toplam</Text>
-          <View accessibilityElementsHidden style={styles.capTrack}>
-            <View style={[styles.capFill, styles.poolFill, { flex: record.poolWins }]} />
-            {record.poolTotal > record.poolWins ? <View style={{ flex: record.poolTotal - record.poolWins }} /> : null}
-          </View>
-          <Text style={styles.capValue}>{support.counts}</Text>
+        <View style={styles.tiles}>
+          <Tile label="En düşük kayıtlı tavan" color={colors.gold} value={lowestCap === null ? "—" : `${lowestCap}/5`} />
+          <Tile label="Karara verilen yıldız" value={`${record.stars}/5`} />
         </View>
-        <Text style={styles.groupTitle}>Yıldız tavanları</Text>
-        {Object.entries(record.caps).map(([key, value]) => (
-          <CapBar key={key} label={capLabel[key] ?? key} value={value} />
+        {caps.map(({ key, value }) => (
+          <CapBar key={key} label={capLabel[key] ?? key} value={value} lowest={value !== null && value === lowestCap} />
         ))}
-        <View style={styles.rows}>
-          <Row label="Yıldız"><RatingStars rating={record.stars} size={13} /></Row>
-        </View>
         <View style={styles.note}>
           <MaterialCommunityIcons color={colors.textMuted} name="information-outline" size={iconSizes.small} />
-          <Text style={styles.noteText}>Yıldız: tutarlılık ve kanıt kalitesi. Havuz desteği farklı arşiv referans kayıtlarını sayar; fiziksel maç tekilliği doğrulanmamıştır.</Text>
+          <Text style={styles.noteText}>Tavan, verilebilecek yıldız için üst sınırdır. Havuz, farklı arşiv referans kayıtlarını sayar. Fiziksel maç tekilliği doğrulanmamıştır.</Text>
         </View>
       </Section>
     ),
@@ -377,78 +372,21 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
       )
     }));
 
-  const identity = (
-    <View style={[styles.identity, wide && styles.identityWide]}>
-      <PitchMarkings boxes={false} circle={116} />
-      <View style={styles.identityMeta}>
-        <Text style={styles.league}>{detail?.league ?? facts?.league ?? "Super kararı"}</Text>
-        {kickoff ? <Text style={styles.kickoff}>{kickoff}</Text> : null}
-      </View>
-      <View style={styles.teamsRow}>
-        <View style={styles.teamCell}>
-          <TeamLogo name={record.homeTeam} participantId={detail?.homeParticipantId} size="hero" />
-          <Text style={styles.teamName}>{record.homeTeam}</Text>
-        </View>
-        <Text style={styles.versus}>–</Text>
-        <View style={styles.teamCell}>
-          <TeamLogo name={record.awayTeam} participantId={detail?.awayParticipantId} size="hero" />
-          <Text style={styles.teamName}>{record.awayTeam}</Text>
-        </View>
-      </View>
-    </View>
-  );
-  const decision = (
-    <View style={[styles.band, wide && styles.bandWide]}>
-      <Text style={styles.eyebrowBronze}>KARAR ANI · {record.minute}′</Text>
-      <Text style={styles.bandLabel}>{published.day} · {published.time} · İstanbul</Text>
-      <View style={styles.bandMarket}>
-        <Text style={styles.market}>{formatSelection(record.market)}</Text>
-        <EvidenceQuality stars={record.stars} />
-      </View>
-      <View style={styles.bandRow}>
-        <View style={styles.bandMetric}>
-          <Text style={styles.bandLabel}>Karar skoru</Text>
-          <Text style={styles.score}>{record.homeScore}–{record.awayScore}</Text>
-          {halfTime ? <Text style={styles.bandLabel}>{halfTime}</Text> : null}
-        </View>
-        <View style={styles.bandMetric}>
-          <Text style={styles.bandLabel}>Seçim oranı</Text>
-          <Text style={styles.price}>{formatQuote(record.quote)}</Text>
-        </View>
-      </View>
-    </View>
-  );
-  const outcome = (
-    <View style={[styles.band, wide && styles.outcomeWide]}>
-      <View style={styles.outcomeResult}>
-        <Text style={styles.outcomeTitle}>Kararın sonucu</Text>
-        <View style={styles.resultRow}>
-          <ResultPill state={record.result.state} />
-          {record.result.net !== null ? (
-            <Text style={styles.bandLabel}>
-              <Text style={[styles.historyNet, { color: tone === "neutral" ? colors.textMuted : toneColor[tone] }]}>{formatUnits(record.result.net)}</Text>
-              {" varsayımsal birim"}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      <View style={styles.matchStatus}>
-        <Text style={styles.outcomeTitle}>Maç durumu</Text>
-        {now.score !== "—" ? <Text style={[styles.score, now.live ? { color: semantic.live } : null]}>{now.score}</Text> : null}
-        <Text style={styles.bandLabel}>{now.label}</Text>
-      </View>
-      {matchKey ? (
-        <Pressable
-          accessibilityHint="Bu karşılaşmanın güncel maç detayını açar"
-          accessibilityLabel="Maç detayını aç"
-          accessibilityRole="button"
-          onPress={openMatch}
-          style={({ hovered, pressed }) => [styles.outcomeAction, hovered && styles.hover, pressed && styles.pressed]}
-        >
-          <Text style={styles.disclosureText}>Maç detayını aç</Text>
-          <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="chevron-right" size={iconSizes.control} />
-        </Pressable>
-      ) : null}
+  const decisionScore = `${record.homeScore}–${record.awayScore}`;
+  const selectionLabel = formatSelection(record.market);
+  const sectionNavigation = (
+    <View role={Platform.OS === "web" ? "navigation" : undefined} aria-label="Karar bölümleri">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sectionShortcuts}>
+        {items.map(({ id }) => (
+          <Pressable key={id} accessibilityLabel={`${sectionTitles[id]} bölümüne git`} accessibilityRole="button"
+            onPress={() => jumpToModule(id)} style={styles.sectionTarget}>
+            {({ hovered, pressed }) => <View style={[styles.sectionShortcut, hovered && styles.hover, pressed && styles.pressed]}>
+              <Text style={styles.disclosureText}>{sectionLabels[id]}</Text>
+              <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="arrow-down" size={iconSizes.small} />
+            </View>}
+          </Pressable>
+        ))}
+      </ScrollView>
     </View>
   );
 
@@ -458,6 +396,11 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
       <Screen
         contentStyle={styles.screen}
         edgeSwipeBack
+        fixedHeader={compactHeader ? <View style={styles.pinned} testID="super-decision-pinned">
+          <Text numberOfLines={1} style={styles.pinnedTitle}>{selectionLabel} · {record.minute}′ · {decisionScore}</Text>
+          <Text numberOfLines={2} style={styles.bandLabel}>{latestScore.score !== "—" ? `${latestScore.score} · ${latestScore.label} · ` : ""}Karar sonucu {resultPresentation[record.result.state].label.toLocaleLowerCase("tr-TR")}</Text>
+          {sectionNavigation}
+        </View> : null}
         onEdgeSwipeBack={onEdgeSwipeBack}
         scrollProps={{
           alwaysBounceVertical: true,
@@ -476,59 +419,74 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
         scrollRef={scrollRef}
         wide
       >
-        <View collapsable={false} ref={contentTopRef}>
+        <View collapsable={false} ref={contentTopRef} onLayout={event => { heroHeight.current = event.nativeEvent.layout.height; }}>
           <TutorialTarget id="super-summary" radius={22}>
-            <View style={[styles.hero, wide && styles.heroWide]}>
+            <View style={styles.hero} testID="super-decision-summary">
               <SurfaceMaterial radius={22} />
-              {wide ? (
-                <>
-                  {identity}
-                  <View style={styles.heroDividerVertical} />
-                  {decision}
-                  <TicketSeam inset={0} orientation="vertical" />
-                  {outcome}
-                </>
-              ) : (
-                <>
-                  {identity}
-                  <View style={styles.heroDivider} />
-                  {decision}
-                  <View style={styles.seamGap} />
-                  <TicketSeam inset={16} />
-                  {outcome}
-                </>
-              )}
+              <View style={styles.flexRow}>
+                <Text style={styles.league}>{detail?.league ?? facts?.league ?? "Super kararı"}</Text>
+                {kickoff ? <Text style={styles.bandLabel}>{kickoff}</Text> : null}
+              </View>
+              <View style={styles.teamsRow}>
+                <View style={styles.teamCell}>
+                  <TeamLogo name={record.homeTeam} participantId={detail?.homeParticipantId} size="standard" />
+                  <Text style={styles.teamName}>{record.homeTeam}</Text>
+                </View>
+                <Text style={styles.versus}>–</Text>
+                <View style={styles.teamCell}>
+                  <TeamLogo name={record.awayTeam} participantId={detail?.awayParticipantId} size="standard" />
+                  <Text style={styles.teamName}>{record.awayTeam}</Text>
+                </View>
+              </View>
+              <View style={styles.decisionReadout}>
+                <View style={styles.marketCopy}>
+                  <Text accessibilityRole="header" aria-level={1} style={styles.market}>{selectionLabel}</Text>
+                  <EvidenceQuality stars={record.stars} size={13} />
+                </View>
+                <View style={styles.priceReadout}>
+                  <Text style={styles.price}>{formatQuote(record.quote)}</Text>
+                  <Text style={styles.bandLabel}>Karar anındaki oran</Text>
+                </View>
+              </View>
+              <View style={styles.scoreGrid}>
+                <View style={styles.scoreCell} testID="super-decision-frozen">
+                  <Text style={styles.outcomeTitle}>Karar anı · {record.minute}′</Text>
+                  <Text style={styles.score}>{decisionScore}</Text>
+                  <Text style={styles.bandLabel}>{published.day} · {published.time} · İstanbul</Text>
+                </View>
+                <View style={styles.scoreCell} testID="super-decision-current">
+                  <Text accessibilityLabel={latestHeading} style={styles.outcomeTitle}>{compactScore ? final ? "Sonuç skoru" : "Son skor" : latestHeading}</Text>
+                  {latestScore.score !== "—" ? <Text style={[styles.score, latestScore.live && styles.liveScore]}>{latestScore.score}</Text> : null}
+                  <Text style={styles.bandLabel}>{latestScore.label}</Text>
+                </View>
+                <View style={[styles.scoreCell, compactScore && styles.compactResult]} testID="super-decision-result">
+                  <Text style={styles.outcomeTitle}>Karar sonucu</Text>
+                  <View style={styles.resultRow}><ResultPill state={record.result.state} /></View>
+                  {record.result.net !== null ? <Text style={styles.bandLabel}>
+                    <Text style={[styles.historyNet, { color: tone === "neutral" ? colors.textMuted : toneColor[tone] }]}>{formatUnits(record.result.net)}</Text>
+                    {" varsayımsal birim"}
+                  </Text> : null}
+                </View>
+              </View>
+              {scoreStatus ? <View style={styles.condition} testID="super-decision-condition">
+                <Text style={[styles.outcomeTitle, scoreStatus.tone === "warning" && styles.conditionWarning]}>{scoreStatus.label}</Text>
+                <Text style={styles.contextNote}>{scoreStatus.text}</Text>
+              </View> : null}
+              {matchKey ? (
+                <Pressable
+                  accessibilityHint="Bu karşılaşmanın güncel maç detayını açar"
+                  accessibilityLabel="Maç detayını aç"
+                  accessibilityRole="button"
+                  onPress={openMatch}
+                  style={({ hovered, pressed }) => [styles.outcomeAction, hovered && styles.hover, pressed && styles.pressed]}>
+                  <Text style={styles.disclosureText}>Maç detayını aç</Text>
+                  <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="chevron-right" size={iconSizes.control} />
+                </Pressable>
+              ) : null}
             </View>
           </TutorialTarget>
         </View>
-        <View role={Platform.OS === "web" ? "navigation" : undefined} aria-label="Karar bölümleri" style={styles.sectionNav}>
-          {!wide ? (
-            <Pressable
-              accessibilityLabel="Bölümlere git"
-              accessibilityRole="button"
-              accessibilityState={{ expanded: showSections }}
-              aria-controls={showSections ? sectionListId : undefined}
-              aria-expanded={showSections}
-              onPress={() => setShowSections((visible) => !visible)}
-              style={({ hovered, pressed }) => [styles.sectionShortcut, hovered && styles.hover, pressed && styles.pressed]}
-            >
-              <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="format-list-bulleted" size={iconSizes.small} />
-              <Text style={styles.disclosureText}>Bölümlere git</Text>
-              <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={showSections ? "chevron-up" : "chevron-down"} size={iconSizes.small} />
-            </Pressable>
-          ) : null}
-          {wide || showSections ? (
-            <View nativeID={sectionListId} style={styles.sectionShortcuts}>
-              {items.map(({ id }) => (
-                <Pressable key={id} accessibilityLabel={sectionTitles[id]} accessibilityRole="button" onPress={() => jumpToModule(id)}
-                  style={({ hovered, pressed }) => [styles.sectionShortcut, hovered && styles.hover, pressed && styles.pressed]}>
-                  <Text style={styles.disclosureText}>{sectionTitles[id]}</Text>
-                  <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="arrow-down" size={iconSizes.small} />
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-        </View>
+        <View style={styles.sectionNav}>{compactHeader ? null : sectionNavigation}</View>
         {wide ? (
           <View style={styles.grid}>
             {items.map((item) => (
@@ -544,6 +502,7 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
             scrollRef={scrollRef}
           />
         )}
+        {matchKey && reviewable ? <JinxDecisionReview key={`${record.decisionId}:${record.result.revision}`} matchKey={matchKey} decisionId={record.decisionId} /> : null}
       </Screen>
     </>
   );
@@ -556,48 +515,43 @@ const styles = StyleSheet.create({
   hover: { backgroundColor: colors.surfaceStrong },
   pressed: { opacity: 0.72 },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  hero: { borderRadius: 22, borderWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: 16, paddingBottom: 16, ...shadows.card },
-  heroWide: { flexDirection: "row", alignItems: "stretch", paddingBottom: 0, paddingHorizontal: 0, minHeight: 156 },
-  identity: { gap: 14, paddingVertical: 16, marginHorizontal: -16, paddingHorizontal: 16, overflow: "hidden" },
-  identityWide: { width: 272, marginHorizontal: 0, paddingHorizontal: 20 },
-  identityMeta: { zIndex: 1 },
+  hero: { borderRadius: 22, borderWidth: 1, borderColor: colors.borderSoft, padding: spacing.md, gap: spacing.md, ...shadows.card },
+  flexRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: spacing.md, rowGap: 2 },
   league: { color: colors.textMuted, ...typeScale.eyebrow },
-  kickoff: { color: colors.textMuted, ...typeScale.label, letterSpacing: 0 },
-  teamsRow: { zIndex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  teamCell: { flex: 1, minWidth: 0, alignItems: "center", gap: 6 },
-  teamName: { color: colors.text, ...typeScale.identity, fontWeight: "700", textAlign: "center" },
-  versus: { color: colors.textMuted, fontSize: 20, lineHeight: 24 },
-  heroDivider: { height: 1, backgroundColor: colors.border, opacity: 0.7 },
-  seamGap: { height: 16 },
-  heroDividerVertical: { width: 1, backgroundColor: colors.border, opacity: 0.7 },
-  band: { gap: 10, paddingTop: 14 },
-  bandWide: { flex: 1, minWidth: 0, paddingHorizontal: 24, paddingVertical: 20 },
-  outcomeWide: { width: 300, paddingHorizontal: 24, paddingVertical: 20 },
-  bandRow: { flexDirection: "row", gap: spacing.md },
-  bandMarket: { gap: 6 },
-  bandMetric: { flex: 1, minWidth: 0, gap: 2, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
-  eyebrowBronze: { color: colors.bronze, ...typeScale.eyebrow },
+  teamsRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  teamCell: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  teamName: { flex: 1, minWidth: 0, color: colors.text, ...typeScale.bodyCompact, fontWeight: "700" },
+  versus: { color: colors.textMuted, ...typeScale.bodyCompact },
+  decisionReadout: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm,
+    borderTopWidth: 1, borderTopColor: colors.borderSoft, paddingTop: spacing.sm },
+  marketCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 124, minWidth: 0, gap: 4 },
+  priceReadout: { alignItems: "flex-start", gap: 2 },
+  scoreGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
+  scoreCell: { flexGrow: 1, flexShrink: 1, flexBasis: 75, minWidth: 0, gap: spacing.xs, padding: spacing.sm,
+    borderRadius: 12, backgroundColor: colors.backgroundElevated },
+  compactResult: { flexBasis: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm },
   score: { color: colors.text, ...typeScale.score, fontSize: 32, lineHeight: 34, fontWeight: "800" },
+  liveScore: { color: semantic.live },
   market: { color: colors.text, ...typeScale.decision },
   price: { color: colors.text, ...typeScale.metric, fontSize: 26, lineHeight: 28 },
   bandLabel: { color: colors.textMuted, ...typeScale.label, letterSpacing: 0, fontWeight: "500" },
-  outcomeTitle: { color: colors.text, ...typeScale.bodyCompact, fontWeight: "700" },
-  outcomeResult: { gap: 6 },
-  resultRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
-  matchStatus: { gap: 4, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
-  outcomeAction: { alignSelf: "stretch", minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6, borderRadius: 12, borderWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: 12, paddingVertical: 6 },
-  sectionNav: { alignItems: "flex-start", gap: spacing.sm },
-  sectionShortcuts: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  sectionShortcut: { minHeight: interaction.minTouchTarget, maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 12, borderWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: 12, paddingVertical: 6 },
+  outcomeTitle: { color: colors.text, ...typeScale.label, letterSpacing: 0, fontWeight: "700" },
+  resultRow: { flexDirection: "row", alignItems: "center" },
+  condition: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: spacing.sm, rowGap: 2,
+    borderRadius: 10, backgroundColor: colors.backgroundElevated, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  conditionWarning: { color: semantic.warning },
+  outcomeAction: { alignSelf: "flex-start", minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 12, borderWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: 12, paddingVertical: 6 },
+  pinned: { backgroundColor: colors.background, borderBottomWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: 2 },
+  pinnedTitle: { color: colors.text, ...typeScale.identity, fontWeight: "700" },
+  sectionNav: { minHeight: interaction.minTouchTarget },
+  sectionShortcuts: { flexDirection: "row", gap: spacing.sm },
+  sectionTarget: { minHeight: interaction.minTouchTarget, justifyContent: "center" },
+  sectionShortcut: { minHeight: 32, flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 12, borderWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: 10, backgroundColor: colors.backgroundElevated },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg },
   gridCell: { flexBasis: "48%", flexGrow: 1, minWidth: 320 },
   sectionCard: { gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.borderSoft },
-  headline: { color: colors.text, ...typeScale.decision },
-  bigFigure: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 10 },
-  bigValue: { color: colors.text, ...typeScale.display, fontSize: 46, lineHeight: 48 },
-  bigLabel: { color: colors.textMuted, ...typeScale.bodyCompact, fontWeight: "700" },
-  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  tile: { flexBasis: "45%", flexGrow: 1, minWidth: 120, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, backgroundColor: colors.surfaceStrong },
+  tiles: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
+  tile: { flexBasis: 63, flexGrow: 1, minWidth: 0, padding: spacing.sm, borderRadius: 10, backgroundColor: colors.surfaceStrong },
   tileValue: { color: colors.text, ...typeScale.metric, fontSize: 24, lineHeight: 26, fontWeight: "800" },
   tileLabel: { color: colors.textMuted, ...typeScale.label, letterSpacing: 0 },
   disclosure: { alignSelf: "flex-start", minHeight: interaction.minTouchTarget, marginVertical: -6, flexDirection: "row", alignItems: "center", gap: 4 },
@@ -607,8 +561,6 @@ const styles = StyleSheet.create({
   rowLabel: { flexShrink: 1, color: colors.textMuted, ...typeScale.bodyCompact },
   rowValue: { flexShrink: 1, textAlign: "right", color: colors.text, ...typeScale.metricCompact },
   formula: { color: colors.textMuted, ...typeScale.label, letterSpacing: 0, paddingTop: spacing.sm },
-  statement: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, backgroundColor: semantic.intelligenceSoft },
-  statementText: { flex: 1, color: colors.text, ...typeScale.bodyCompact },
   balance: { gap: 6 },
   balanceTitle: { color: colors.text, ...typeScale.bodyCompact, fontWeight: "700" },
   balanceBar: { flexDirection: "row", gap: 3, height: 8 },
@@ -617,17 +569,18 @@ const styles = StyleSheet.create({
   balanceLabel: { flex: 1, ...typeScale.label, letterSpacing: 0, fontWeight: "700" },
   alignEnd: { textAlign: "right" },
   voteRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
-  voteText: { flex: 1, color: colors.text, ...typeScale.bodyCompact },
+  voteCopy: { flex: 1, minWidth: 0, gap: 3 },
+  voteText: { color: colors.text, ...typeScale.bodyCompact },
   muted: { color: colors.textMuted, ...typeScale.bodyCompact },
   warning: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   warningText: { flex: 1, color: colors.gold, ...typeScale.label, letterSpacing: 0 },
-  groupTitle: { color: colors.text, ...typeScale.bodyCompact, fontWeight: "700" },
   capRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 28 },
   capLabel: { width: "50%", maxWidth: 132, color: colors.textMuted, ...typeScale.label, letterSpacing: 0 },
   capTrack: { flex: 1, height: 8, flexDirection: "row", borderRadius: 4, overflow: "hidden", backgroundColor: colors.surfaceStrong },
   capFill: { borderRadius: 4, backgroundColor: semantic.intelligence },
   poolFill: { backgroundColor: colors.gold },
   capValue: { minWidth: 40, textAlign: "right", color: colors.text, ...typeScale.metricCompact },
+  lowestCapText: { color: colors.gold, fontWeight: "700" },
   note: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   noteText: { flex: 1, color: colors.textMuted, ...typeScale.label, letterSpacing: 0, lineHeight: 18 },
   contextNote: { color: colors.textMuted, ...typeScale.label, letterSpacing: 0, lineHeight: 18 },

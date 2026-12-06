@@ -4,13 +4,12 @@ import { readFile } from "node:fs/promises";
 
 const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("Maçın yolu is its own card under Jinx, outside the evidence grid and its chips", async () => {
-  // v45 boards W-MacYolu / M-MacYolu, owner approval 2026-10-22.
+test("Maçın yolu precedes the evidence grid and optional Jinx tools", async () => {
   const source = await read("../screens/MatchDetailView.tsx");
   const jinx = source.indexOf("<RebuildJinxCard");
   const card = source.indexOf("<MatchPathCard");
   const evidence = source.indexOf(">Maçın kanıtları<");
-  assert.ok(jinx > 0 && card > jinx && evidence > card);
+  assert.ok(card > 0 && evidence > card && jinx > evidence);
   const nodes = source.slice(source.indexOf("const moduleNodes"), source.indexOf("const moduleItems"));
   assert.ok(!nodes.includes("matchPath: ("));
   assert.ok(!source.includes('{ id: "matchPath", label: "Yol" }'));
@@ -50,8 +49,8 @@ test("every mark is a 44 pt target and the chart owns physical input in one gest
 
 test("the section shortcuts stay pinned once the hero scrolls away (NXT-OBS-250)", async () => {
   const view = await read("../screens/MatchDetailView.tsx");
-  assert.match(view, /pinnedChips.*\[\{ id: "matchPath",[^}]*\}, \.\.\.visibleChips\]/, "Maçın yolu leads the pinned row");
-  assert.ok(view.includes("{pinnedChips.map((chip) => chipButton(chip, true))}"));
-  assert.ok(view.includes("{pinnedChips.map((chip) => chipButton(chip, false))}"), "the in-page row shares the module links");
+  assert.match(view, /const shortcuts:[^=]*=\s*\[\s*\{ id: "matchPath"/, "Maçın yolu leads the section shortcuts");
+  assert.match(view, /fixedHeader=\{compactHeader[\s\S]*?\{sectionNavigation\}/);
+  assert.ok(view.includes("{compactHeader ? null : sectionNavigation}"), "only one row of section controls is interactive");
   assert.ok(view.includes("pinnedChipTarget: { minHeight: interaction.minTouchTarget"), "a 32 pt pinned chip keeps a 44 pt target");
 });

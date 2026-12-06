@@ -242,6 +242,7 @@ test("keeps the checked-in OpenAPI document parseable and route-complete", async
       "/v1/btb/daily-coupons/v2",
       "/v1/btb/daily-coupons/v2/window/{through}/{days}",
       "/v1/btb/jinx/daily-lines",
+      "/v1/btb/jinx/v1/super-news",
       "/v1/btb/matches",
       "/v1/btb/matches/{key}",
       "/v1/btb/matches/{key}/analysis-context",

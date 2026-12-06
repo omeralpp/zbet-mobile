@@ -439,6 +439,20 @@ paths:
               schema: { $ref: "#/components/schemas/AnalysisContext" }
         default:
           $ref: "#/components/responses/Error"
+  /v1/btb/jinx/v1/super-news:
+    get:
+      operationId: getJinxSuperNews
+      description: Reads checked news highlights prepared by the BFF for recently published live Super selections. This request does not generate AI content.
+      responses:
+        "200":
+          description: Available briefs keyed by match.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/JinxNewsBrief" }
+        default:
+          $ref: "#/components/responses/Error"
   /v1/btb/matches/{key}/news-brief:
     get:
       operationId: getJinxNewsBrief
@@ -629,6 +643,7 @@ paths:
       operationId: getTotoProgram
       parameters:
         - $ref: "#/components/parameters/TotoDisplayVersion"
+        - $ref: "#/components/parameters/TotoEvidenceVersion"
         - name: gcNo
           in: path
           required: true
@@ -644,6 +659,10 @@ paths:
       responses:
         "200":
           description: Exact Toto program version.
+          headers:
+            X-BTB-Toto-Evidence:
+              description: Echoes the accepted evidence version when requested.
+              schema: { type: string, enum: [btb-toto-evidence.v1] }
           content:
             application/json:
               schema:
@@ -810,6 +829,12 @@ components:
       required: false
       description: Opts Toto program reads into SAP facts already computed for the program - coupon close (payinEndsAt), cost unit (costCurrency, unitPrice), best column (bestColumnHits) and prize tiers (payouts). Absent preserves the published shape. Unknown versions are rejected with 400. Responses vary by this header.
       schema: { type: string, enum: [btb-toto-display.v1] }
+    TotoEvidenceVersion:
+      name: X-BTB-Toto-Evidence
+      in: header
+      required: false
+      description: Adds nullable, read-only pick evidence to an exact Toto program version. Absent omits evidence. Unsupported versions return 400.
+      schema: { type: string, enum: [btb-toto-evidence.v1] }
     SelectionDisplayVersion:
       name: X-BTB-Selection-Display
       in: header
@@ -1266,7 +1291,7 @@ components:
       unevaluatedProperties: false
     TotoPrediction:
       allOf:
-        - $ref: "#/components/schemas/TotoFixture"
+        - $ref: "#/components/schemas/TotoFixtureFields"
         - type: object
           required:
             - mainPick
@@ -1287,10 +1312,40 @@ components:
             result:
               type: string
               enum: [OPEN, MAIN_HIT, COVERED, MISS]
+            evidence:
+              oneOf:
+                - $ref: "#/components/schemas/TotoPickEvidence"
+                - type: "null"
       unevaluatedProperties: false
-    TotoFixture:
+    TotoPickEvidence:
       type: object
       additionalProperties: false
+      required: [reasonCode, reasonText, draw, recordedAt, similarMatches, scoreGap, scores, removedPicks]
+      properties:
+        reasonCode: { type: [string, "null"] }
+        reasonText: { type: [string, "null"] }
+        draw: { type: boolean }
+        recordedAt: { type: [string, "null"], format: date-time }
+        similarMatches: { type: [integer, "null"], minimum: 0 }
+        scoreGap: { type: [number, "null"], minimum: 0 }
+        scores:
+          type: [object, "null"]
+          description: Recorded model points for ranking the three outcomes, on a 0–100 scale.
+          required: [home, draw, away]
+          additionalProperties: false
+          properties:
+            home: { type: [number, "null"], minimum: 0, maximum: 100 }
+            draw: { type: [number, "null"], minimum: 0, maximum: 100 }
+            away: { type: [number, "null"], minimum: 0, maximum: 100 }
+        removedPicks:
+          type: array
+          description: Recorded options removed to fit the column limit in the same final run.
+          items: { type: string, enum: ["1", X, "2"] }
+    TotoFixture:
+      $ref: "#/components/schemas/TotoFixtureFields"
+      unevaluatedProperties: false
+    TotoFixtureFields:
+      type: object
       required:
         - matchNo
         - matchName

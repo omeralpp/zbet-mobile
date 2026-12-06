@@ -132,16 +132,19 @@ export function MetricTile({
 }
 
 /** The tiles as one surface, divided by hairlines rather than gaps. */
-export function MetricStrip({ children }: { children: ReactNode }) {
+export function MetricStrip({ children, stackLast = false }: { children: ReactNode; stackLast?: boolean }) {
   const tiles = Children.toArray(children).filter(isValidElement);
   return (
-    <View style={styles.strip}>
+    <View style={[styles.strip, stackLast && styles.stripStacked]}>
       <SurfaceMaterial radius={18} />
-      {tiles.map((tile, index) => (
-        <View key={tile.key ?? index} style={[styles.cell, index > 0 && styles.cellDivided]}>
-          {tile}
-        </View>
-      ))}
+      <View style={styles.stripRow}>
+        {(stackLast ? tiles.slice(0, -1) : tiles).map((tile, index) => (
+          <View key={tile.key ?? index} style={[styles.cell, index > 0 && styles.cellDivided]}>
+            {tile}
+          </View>
+        ))}
+      </View>
+      {stackLast ? <View style={styles.stackedCell}>{tiles.at(-1)}</View> : null}
     </View>
   );
 }
@@ -151,10 +154,12 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSoft,
     borderRadius: 18,
     borderWidth: 1,
-    flexDirection: "row",
     width: "100%",
     ...shadows.card
   },
+  stripStacked: { overflow: "hidden" },
+  stripRow: { flexDirection: "row" },
+  stackedCell: { borderTopWidth: 1, borderTopColor: colors.border },
   cell: {
     flex: 1,
     minWidth: 0

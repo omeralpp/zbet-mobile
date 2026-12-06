@@ -20,6 +20,7 @@ export function BilyonerButton({
   style,
   icon = "open-in-new",
   role = "link",
+  variant = "primary",
   busy = false
 }: {
   hint: string;
@@ -29,8 +30,10 @@ export function BilyonerButton({
   /** Filling the owner's Bilyoner betslip stays in the app: a button with its own icon. */
   icon?: "open-in-new" | "ticket-confirmation-outline";
   role?: "link" | "button";
+  variant?: "primary" | "secondary";
   busy?: boolean;
 }) {
+  const secondary = variant === "secondary";
   return (
     <Pressable
       accessibilityHint={hint}
@@ -38,10 +41,10 @@ export function BilyonerButton({
       accessibilityRole={role}
       accessibilityState={{ busy }}
       onPress={onPress}
-      style={({ hovered, pressed }) => [styles.button, hovered && styles.hover, pressed && styles.pressed, style]}
+      style={({ hovered, pressed }) => [styles.button, secondary && styles.secondary, hovered && styles.hover, pressed && styles.pressed, style]}
     >
-      <Text style={styles.label}>{label}</Text>
-      <MaterialCommunityIcons color={colors.background} name={icon} size={iconSizes.small} />
+      <Text style={[styles.label, secondary && styles.secondaryLabel]}>{label}</Text>
+      <MaterialCommunityIcons aria-hidden color={secondary ? colors.blue : colors.background} name={icon} size={iconSizes.small} />
     </Pressable>
   );
 }
@@ -61,5 +64,7 @@ const styles = StyleSheet.create({
   },
   hover: { opacity: 0.9 },
   pressed: { opacity: 0.8 },
-  label: { ...typeScale.identity, color: colors.background, fontWeight: "700" }
+  label: { ...typeScale.identity, color: colors.background, fontWeight: "700" },
+  secondary: { alignSelf: "flex-start", minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 12, backgroundColor: colors.backgroundElevated, borderColor: colors.borderSoft, borderWidth: 1 },
+  secondaryLabel: { ...typeScale.bodyCompact, color: colors.blue, fontWeight: "700" }
 });

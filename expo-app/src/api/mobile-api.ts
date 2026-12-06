@@ -61,19 +61,20 @@ export interface MobileApi {
   getMatchAnalysisContext(key: string, signal?: AbortSignal): Promise<AnalysisContext>;
   /** Jinx Maç gündemi: grounded, display-only news brief; `refresh` asks for a new one. */
   getJinxNewsBrief(key: string, refresh?: boolean, signal?: AbortSignal): Promise<JinxNewsBrief>;
+  getJinxSuperNews(signal?: AbortSignal): Promise<JinxNewsBrief[]>;
   /** Jinx notes: stored one-sentence notes for a match moment (display only). */
   getJinxNotes(key: string, signal?: AbortSignal): Promise<JinxNotes>;
   /** Mascot line pool: neutral lines about today, for the mascot bubble. */
   getJinxDailyLines(signal?: AbortSignal): Promise<JinxDailyLines>;
   /** Jinx insights (NXT-OBS-268): fact-cited readings, display only. */
   getJinxCouponReading(date: string, tier: "BANKO" | "DENGELI" | "RISKLI", fixtureId: string, signal?: AbortSignal): Promise<JinxInsight>;
-  getJinxDailyBrief(signal?: AbortSignal): Promise<JinxInsight>;
+  getJinxDailyBrief(signal?: AbortSignal, generate?: boolean): Promise<JinxInsight>;
   getJinxMatchStory(key: string, signal?: AbortSignal): Promise<JinxInsight>;
   getJinxTotoReading(gcNo: number, version: number, signal?: AbortSignal): Promise<JinxInsight>;
   /* Owner 2026-12-04 (Jinx review items 4-8): analyst readings. Each may come
      back `pending` with its facts while the model writes in the background. */
   getJinxMatchDossier(key: string, signal?: AbortSignal): Promise<JinxInsight>;
-  getJinxWeeklyMemo(signal?: AbortSignal): Promise<JinxInsight>;
+  getJinxWeeklyMemo(signal?: AbortSignal, generate?: boolean): Promise<JinxInsight>;
   getJinxDecisionReview(key: string, decisionId: string, signal?: AbortSignal): Promise<JinxInsight>;
   getJinxLiveMoment(key: string, signal?: AbortSignal): Promise<JinxInsight>;
   getJinxSearch(query: string, signal?: AbortSignal): Promise<JinxSearch>;

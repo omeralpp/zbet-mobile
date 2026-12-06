@@ -169,7 +169,7 @@ function SelectedMoment({ moment, match, model, showBack, onBack, onDecisionPres
   );
 }
 
-export const MatchPathCard = memo(function MatchPathCard({ match, model, synthetic, analysisText, collapsed, onToggleCollapse, onDecisionPress, wide, footer, activity }: {
+export const MatchPathCard = memo(function MatchPathCard({ match, model, synthetic, analysisText, collapsed, onToggleCollapse, onDecisionPress, wide, footer, activity, initialDecisionId }: {
   match: MatchDetail;
   model: PathModel;
   /** The legacy line came from a synthetic sample (shows ÖRNEK VERİ). */
@@ -180,6 +180,7 @@ export const MatchPathCard = memo(function MatchPathCard({ match, model, synthet
   onToggleCollapse: () => void;
   onDecisionPress: (decisionId: string) => void;
   wide: boolean;
+  initialDecisionId?: string | null;
   footer?: ReactNode;
   activity?: { intervals: readonly PressureInterval[]; failed: boolean; loading: boolean };
 }) {
@@ -192,7 +193,7 @@ export const MatchPathCard = memo(function MatchPathCard({ match, model, synthet
   const [cardWidth, setCardWidth] = useState(0);
   const sideBySide = wide && cardWidth >= 820;
   const reduceMotion = useReducedMotion();
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(initialDecisionId ? `btb:${initialDecisionId}` : null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [analysisOpen, setAnalysisOpen] = useState(false);
@@ -403,7 +404,7 @@ export const MatchPathCard = memo(function MatchPathCard({ match, model, synthet
     </View>
   );
 
-  const detailPanel = <SelectedMoment match={match} model={model} moment={selected} onBack={() => chooseMoment("latest")}
+  const detailPanel = <SelectedMoment match={match} model={model} moment={selected} onBack={() => { setPicked(null); setCursor(null); }}
     activityReading={chartActivity ? activityAt(chartActivity.intervals, selected?.minute ?? 0) : undefined}
     onDecisionPress={onDecisionPress} showBack={model.nowMinute !== null && selectedKey !== "latest"} />;
 

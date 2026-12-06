@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Link, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import type { TotoPrediction } from "@/src/api/schemas";
-import { BilyonerButton } from "./BilyonerButton";
-import { colors, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
-import { formatFixtureDateTime, formatPercentage } from "@/src/utils/format";
+import { colors, iconSizes, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
+import { formatFixtureDateTime } from "@/src/utils/format";
 import { couponCells, totoLiveLabel } from "@/src/web/toto-coupon";
 
 type ResultPresentation = (result: TotoPrediction["result"], row?: { actualResult: string | null; live?: TotoPrediction["live"] }) => { color: string; label: string };
@@ -11,13 +11,11 @@ type ResultPresentation = (result: TotoPrediction["result"], row?: { actualResul
 /**
  * Phone Toto coupon: the desktop grid's 1/X/2 encoding in one compact row per
  * match (main pick filled, other coverage outlined, settled result ringed),
- * with a result stripe. A row opens its details and the Bilyoner link, so the
- * whole coupon fits about one screen instead of fifteen cards.
+ * with a result stripe. A row opens the saved selection details.
  */
-export function TotoCouponList({ predictions, presentResult, onOpen }: {
-  predictions: readonly TotoPrediction[]; presentResult: ResultPresentation; onOpen: (eventId: number | null) => void;
+export function TotoCouponList({ predictions, presentResult, pickHref }: {
+  predictions: readonly TotoPrediction[]; presentResult: ResultPresentation; pickHref: (matchNo: number) => Href;
 }) {
-  const [expanded, setExpanded] = useState<number | null>(null);
   const { width, fontScale } = useWindowDimensions();
   const stacked = width / Math.max(1, fontScale) < 310;
   const anyProvisional = predictions.some(prediction => !prediction.actualResult && prediction.live?.provisionalResult);
@@ -29,31 +27,27 @@ export function TotoCouponList({ predictions, presentResult, onOpen }: {
         <View style={styles.legendItem}><View style={[styles.legendCell, styles.legendActual]} /><Text style={styles.meta}>Gerçekleşen sonuç</Text></View>
         {anyProvisional ? <View style={styles.legendItem}><View style={[styles.legendCell, styles.legendProvisional]} /><Text style={styles.meta}>Geçici sonuç</Text></View> : null}
       </View>
-      <Text style={styles.hint}>Satıra dokun: ayrıntılar ve Bilyoner bağlantısı.</Text>
+      <Text style={styles.hint}>Seçim gerekçesi için maçı aç.</Text>
       <View style={styles.table}>
         {!stacked ? <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[styles.row, styles.headRow]}>
           <View style={styles.stripe} />
           <Text style={[styles.head, styles.no]}>#</Text>
           <Text style={[styles.head, styles.match]}>Maç</Text>
           {["1", "X", "2"].map(outcome => <Text key={outcome} style={[styles.head, styles.cellColumn]}>{outcome}</Text>)}
+          <View style={styles.arrow} />
         </View> : null}
         {predictions.map((prediction, index) => {
-          const open = expanded === prediction.matchNo;
           const presentation = presentResult(prediction.result, prediction);
           const score = prediction.homeScore !== null && prediction.awayScore !== null ? `${prediction.homeScore}-${prediction.awayScore}` : null;
           const when = formatFixtureDateTime(prediction.matchDate, prediction.matchTime);
           const live = totoLiveLabel(prediction);
           return (
-            <View key={prediction.matchNo} style={[index % 2 === 1 && styles.zebra, open && styles.openRow]}>
+            <Link key={prediction.matchNo} href={pickHref(prediction.matchNo)} push asChild>
               <Pressable
-                accessibilityHint="Maç ayrıntılarını açar"
-                accessibilityLabel={`${prediction.matchNo}. ${prediction.matchName}, ana tahmin ${prediction.mainPick}, kapsama ${prediction.coverage}, ${presentation.label}${prediction.actualResult ? `, sonuç ${prediction.actualResult}` : ""}${live ? `, ${live.text}` : ""}`}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: open }}
-                // React Native Web does not forward expanded state; name it for the web reader.
-                aria-expanded={open}
-                onPress={() => setExpanded(open ? null : prediction.matchNo)}
-                style={({ pressed, hovered }) => [styles.row, styles.matchRow, hovered && styles.hover, pressed && styles.pressed]}
+                accessibilityHint="Seçim gerekçesini açar"
+                accessibilityLabel={`${prediction.matchNo}. ${prediction.matchName}, ${prediction.evidence?.draw ? "kura üçlüsü" : `ana tahmin ${prediction.mainPick}`}, kapsama ${prediction.coverage}, ${presentation.label}${prediction.actualResult ? `, sonuç ${prediction.actualResult}` : ""}${live ? `, ${live.text}` : ""}`}
+                accessibilityRole="link"
+                style={StyleSheet.flatten([styles.row, styles.matchRow, index % 2 === 1 && styles.zebra])}
               >
                 <View style={[styles.stripe, prediction.result !== "OPEN" && { backgroundColor: presentation.color }]} />
                 <View style={[styles.matchAndOutcome, stacked && styles.matchAndOutcomeStacked]}>
@@ -62,6 +56,7 @@ export function TotoCouponList({ predictions, presentResult, onOpen }: {
                     <View style={styles.match}>
                       <Text style={styles.matchName}>{prediction.matchName}</Text>
                       <Text style={[styles.meta, live?.inPlay && styles.liveText]}>{live ? live.text : score ? `Skor ${score}` : when}</Text>
+                      {!stacked ? <Text style={[styles.outcomeLabel, { color: presentation.color }]}>{presentation.label}</Text> : null}
                     </View>
                   </View>
                   <View style={[styles.outcome, stacked && styles.outcomeStacked]}>
@@ -77,21 +72,9 @@ export function TotoCouponList({ predictions, presentResult, onOpen }: {
                     </View>
                   </View>
                 </View>
+                <MaterialCommunityIcons aria-hidden style={styles.arrow} name="chevron-right" size={iconSizes.inline} color={semantic.intelligence} />
               </Pressable>
-              {open ? (
-                <View style={styles.details}>
-                  <Text style={[styles.status, { color: presentation.color }]}>{presentation.label}</Text>
-                  <Text style={styles.detailName}>{prediction.matchName}</Text>
-                  <Text style={styles.detail}>{when}{score ? ` · Skor ${score}` : ""}</Text>
-                  {live ? <Text style={[styles.detail, live.inPlay && styles.liveText]}>{live.text}{live.text.includes("geçici") ? " · resmî sonuç değildir" : ""}</Text> : null}
-                  <Text style={styles.detail}>Ana tahmin {prediction.mainPick} · Kapsama {prediction.coverage}{prediction.actualResult ? ` · Sonuç ${prediction.actualResult}` : ""}</Text>
-                  <Text style={styles.detail}>Model güveni {formatPercentage(prediction.confidence)} · kazanma olasılığı değildir</Text>
-                  {prediction.eventId ? (
-                    <BilyonerButton hint="Karşılaşmayı Bilyoner uygulamasında veya web sitesinde açar" onPress={() => onOpen(prediction.eventId)} style={styles.external} />
-                  ) : null}
-                </View>
-              ) : null}
-            </View>
+            </Link>
           );
         })}
       </View>
@@ -120,9 +103,6 @@ const styles = StyleSheet.create({
   headRow: { minHeight: 32, backgroundColor: colors.background },
   head: { ...typeScale.micro, color: colors.textSubtle, textTransform: "uppercase" },
   zebra: { backgroundColor: `${colors.surface}40` },
-  openRow: { backgroundColor: colors.surface },
-  hover: { backgroundColor: colors.surface },
-  pressed: { opacity: 0.76 },
   // The result stripe repeats the row's outcome colour at the edge; open rows stay blank.
   stripe: { alignSelf: "stretch", width: 3, backgroundColor: "transparent" },
   no: { width: 22, textAlign: "center" },
@@ -141,9 +121,5 @@ const styles = StyleSheet.create({
   cellText: { ...typeScale.metricCompact, fontSize: 14, lineHeight: 16, color: colors.text },
   cellTextMain: { color: colors.background },
   cellTextOff: { color: colors.textSubtle, opacity: 0.5 },
-  details: { gap: 4, paddingLeft: 34, paddingRight: spacing.md, paddingBottom: spacing.md },
-  status: { ...typeScale.micro },
-  detailName: { ...typeScale.identityCompact, color: colors.text },
-  detail: { ...typeScale.label, letterSpacing: 0, color: colors.textMuted },
-  external: { marginTop: spacing.xs }
+  arrow: { width: 16, textAlign: "center" }
 });

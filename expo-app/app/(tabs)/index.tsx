@@ -15,7 +15,8 @@ import {
   type NativeSyntheticEvent
 } from "react-native";
 import { DailyCouponsOverview } from "@/src/components/DailyCouponsOverview";
-import { JinxDailyBrief, JinxWeeklyMemo } from "@/src/components/JinxInsights";
+import { JinxDailyBrief } from "@/src/components/JinxInsights";
+import { JinxSuperNews } from "@/src/components/JinxSuperNews";
 import { MatchCard } from "@/src/components/MatchCard";
 import { MetricStrip, MetricTile } from "@/src/components/MetricCard";
 import { RefreshToast } from "@/src/components/RefreshToast";
@@ -25,25 +26,20 @@ import { ErrorState, LoadingState } from "@/src/components/StateView";
 import { SurfaceMaterial } from "@/src/components/SurfaceMaterial";
 import { TodayResultCard } from "@/src/components/TodayResultCard";
 import { TotoProgramCard } from "@/src/components/TotoProgramCard";
-import { dashboardQuery, matchInsightsQuery, matchesQuery } from "@/src/api/queries";
+import { allMatchesQuery, dashboardQuery, jinxSuperNewsQuery, matchInsightsQuery, matchesQuery } from "@/src/api/queries";
 import { usePublishedSelections } from "@/src/api/use-published-selections";
 import { resolveLiveMatchCount } from "@/src/api/live-match-count";
 import { RecentRecommendations, useRebuildClock } from "@/src/components/RebuildEvidencePanel";
-import { activeMatch, activeStarCounts, publishedStarCounts } from "@/src/utils/rebuild-cards";
-import { overviewLiveSelections } from "@/src/utils/overview-live-selections";
-import { describeNextKickoff, nextKickoff, overviewStoryLine, timeOfDayGreeting } from "@/src/utils/overview-story";
+import { overviewFallbackMatches, overviewLiveSelections } from "@/src/utils/overview-live-selections";
+import { nextKickoff, overviewStoryLine } from "@/src/utils/overview-story";
 import { isAtLeast } from "@/src/layout/breakpoints";
 import { ReorderableModuleList } from "@/src/layout/ReorderableModuleList";
 import { useModuleLayout } from "@/src/layout/module-layout-store";
 import type { OverviewModuleId } from "@/src/layout/module-registry";
 import { useBreakpoint } from "@/src/layout/use-breakpoint";
-import { useLiveStarFilter } from "@/src/preferences/LiveStarFilterProvider";
 import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { canRefreshScreenQuery } from "@/src/web/refresh-data";
-import {
-  liveStarMetricCount,
-  starMetricLabel
-} from "@/src/utils/decision-filters";
+import { RefreshDataButton } from "@/src/web/RefreshDataButton";
 import { TutorialTarget } from "@/src/tutorial/TutorialTarget";
 import { formatTodayEyebrow } from "@/src/utils/format";
 
@@ -52,20 +48,26 @@ export default function DashboardScreen() {
   const focused = useIsFocused();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { filter: liveStarFilter } = useLiveStarFilter();
   const query = useQuery(dashboardQuery);
-  const hasRebuild = query.data?.liveStarSelections !== undefined || !!query.data?.featuredMatches.some(match=>match.rebuild);
   // Share the Live screen's complete snapshot cache; featured matches alone
   // are capped and cannot supply a truthful star count.
-  const snapshots = useQuery({...matchesQuery,enabled:hasRebuild});
-  const now = Math.max(clock,snapshots.dataUpdatedAt);
-  const publications = usePublishedSelections(hasRebuild ? snapshots.data ?? query.data?.featuredMatches : undefined);
+  const dashboard = query.data;
+  const snapshots = useQuery({ ...matchesQuery, enabled: Boolean(dashboard), ...(!focused ? { refetchInterval: false as const } : {}) });
+  const now = Math.max(clock, snapshots.dataUpdatedAt);
+  const publications = usePublishedSelections(snapshots.data);
+  const selectionUnavailable = publications.unavailable || snapshots.isError;
+  const selectionsLoading = snapshots.isPending || publications.pending;
+  const selectedMatches = overviewLiveSelections(snapshots.data ?? [], publications.records, now, selectionUnavailable);
+  // The full fixture list is needed only for the fallback. Parked fixtures can
+  // have a live score even when the prediction list has no live matches.
+  const fallbackEnabled = Boolean(dashboard) && !selectionsLoading && selectedMatches.length === 0;
+  const fixtures = useQuery({ ...allMatchesQuery, enabled: fallbackEnabled, refetchInterval: focused ? 30_000 : false });
   const insights = useQuery(matchInsightsQuery);
   const breakpoint = useBreakpoint();
-  // Desktop (v40 W-Özet): the two counts as tiles with Jinx's day beside them,
-  // and each featured match as one horizontal row.
+  const desktop = Platform.OS === "web" && isAtLeast(breakpoint, "medium");
   const wideWeb = Platform.OS === "web" && isAtLeast(breakpoint, "wide");
   const [reordering, setReordering] = useState(false);
+  const [editingLayout, setEditingLayout] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const [refreshedAt, setRefreshedAt] = useState<number | null>(null);
@@ -76,8 +78,7 @@ export default function DashboardScreen() {
     setRefreshing(true);
     setRefreshFailed(false);
     try {
-      // Use the same scope as the header refresh: figures, Jinx and recent
-      // decisions all share the report, which the old pull gesture omitted.
+      // General refresh only reads visible data, including already prepared Super news.
       await queryClient.refetchQueries({ type: "active", predicate: item => canRefreshScreenQuery(item.queryKey) }, { throwOnError: true });
       // The gesture ends in an answer: a short confirmation and a light tap.
       setRefreshedAt(Date.now());
@@ -104,39 +105,44 @@ export default function DashboardScreen() {
     [insights.data]
   );
 
-  const dashboard = query.data;
   const liveCount = resolveLiveMatchCount(snapshots, query);
-  const selectionUnavailable = publications.unavailable || snapshots.isError;
-  const starCounts = hasRebuild ? snapshots.isPending || publications.pending || selectionUnavailable ? null
-    : publishedStarCounts(snapshots.data ?? [],publications.records,now)
-    : dashboard ? activeStarCounts(dashboard,now) : null;
-  const activeSelection = (match: NonNullable<typeof dashboard>["featuredMatches"][number]) => activeMatch(match,now,publications.records,selectionUnavailable);
-  const hasLiveMatches = hasRebuild && (snapshots.data ?? []).some(match=>["LIVE","HALF_TIME"].includes(match.status));
-  const selectionsLoading = hasRebuild && (snapshots.isPending || publications.pending);
-  const showLiveSelections = hasRebuild && (hasLiveMatches || selectionsLoading || selectionUnavailable);
-  const selectedMatches = overviewLiveSelections(snapshots.data ?? [],publications.records,liveStarFilter,now,selectionUnavailable).slice(0,3);
-  const featuredMatches = showLiveSelections ? selectedMatches : [...(dashboard?.featuredMatches ?? [])].sort((a,b)=>activeSelection(b).rating-activeSelection(a).rating);
-  const featuredMode = selectedMatches.length ? "SELECTED_LIVE" : dashboard?.featuredMatchMode === "SELECTED_LIVE" && !featuredMatches.some(match=>activeSelection(match).selectedOdd)
-    ? "PRESSURE_LIVE" : dashboard?.featuredMatchMode ?? "EMPTY";
-  // What comes next, from the fixtures the screen already holds.
-  const next = nextKickoff(snapshots.data ?? (dashboard?.featuredMatchMode === "UPCOMING" ? dashboard.featuredMatches : []), now);
-  const greeting = timeOfDayGreeting(clock);
-  const story = overviewStoryLine({ liveCount, next, now });
+  const superNews = useQuery(jinxSuperNewsQuery(focused && (liveCount ?? 0) > 0));
+  const newsByMatch = new Map(superNews.data?.map((brief) => [brief.matchKey, brief]));
+  const liveMatches = new Map((snapshots.isError ? [] : [...selectedMatches, ...(snapshots.data ?? [])])
+    .filter((match) => match.status === "LIVE" || match.status === "HALF_TIME").map((match) => [match.key, match]));
+  const headlines = [...liveMatches.values()].flatMap((match) => {
+    const brief = newsByMatch.get(match.key);
+    return brief?.status === "AVAILABLE" ? [{ match, brief }] : [];
+  }).slice(0, 3);
+  const showSelections = selectedMatches.length > 0;
+  const fullFixtures = fallbackEnabled && fixtures.isSuccess;
+  const fixtureSource = fullFixtures ? fixtures.data : !snapshots.isError ? snapshots.data ?? [] : [];
+  const fixtureClock = fullFixtures ? Math.max(now, fixtures.dataUpdatedAt) : now;
+  const fallback = overviewFallbackMatches(fixtureSource, fixtureClock);
+  const waitingForFixtures = fallbackEnabled && fixtures.isPending;
+  const featuredMatches = (showSelections ? selectedMatches :
+    fallback.mode === "PRESSURE_LIVE" || !waitingForFixtures ? fallback.matches : []).slice(0, 3);
+  const featuredMode = showSelections ? "SELECTED_LIVE" : featuredMatches.length ? fallback.mode : "EMPTY";
+  const next = nextKickoff(fixtureSource, fixtureClock);
+  const story = overviewStoryLine({ liveCount, next, now: fixtureClock });
   const featuredSection = ({
-    SELECTED_LIVE: { title: "Öne çıkan canlı maçlar", icon: "live" },
-    PRESSURE_LIVE: { title: "Takipteki canlı maçlar", icon: "live" },
-    UPCOMING: { title: "Sıradaki maçlar", icon: "clock" },
-    EMPTY: { title: "Maç görünümü", icon: "sections" }
+    SELECTED_LIVE: { title: "Canlı BTB seçimleri", icon: "live", caption: "Yıldızı en yüksek aktif seçimler", action: "Seçimleri gör", scope: "STAR" },
+    PRESSURE_LIVE: { title: "Takipteki canlı maçlar", icon: "live", caption: selectionUnavailable || selectionsLoading
+      ? "Seçim durumu doğrulanıyor · maç verisine göre sıralı" : "Aktif seçim yok · maç verisine göre sıralı", action: "Canlı maçları gör", scope: "LIVE" },
+    UPCOMING: { title: "Sıradaki maçlar", icon: "clock", caption: "Başlama saatine göre sıralı", action: "Fikstürü gör", scope: "FIXTURE" },
+    EMPTY: { title: "Maç görünümü", icon: "sections", caption: undefined, action: "Fikstürü gör", scope: "FIXTURE" }
   } as const)[featuredMode];
-  const starThreshold = starMetricLabel(liveStarFilter);
-  const featuredCaption = showLiveSelections ? `${starThreshold} · güncel oranı bulunan son seçimler` :
-    dashboard?.featuredMatchMode === "UPCOMING"
-      ? "Başlama zamanı en yakın aktif fikstürler"
-      : "Skor, seçim ve güncel oran";
+  const featuredLoading = selectionsLoading || waitingForFixtures;
+  const fixturesUnavailable = fixtures.isError || snapshots.isError;
+  const openSelections = () => router.push({ pathname: "/live", params: { scope: "STAR", allStars: "1" } } as never);
+  const openFeatured = () => {
+    if (showSelections) return openSelections();
+    router.push({ pathname: "/live", params: { scope: featuredSection.scope, ...(fullFixtures ? { fixtures: "all" } : {}) } } as never);
+  };
   const liveCountStatus = liveCount === null
     ? snapshots.isPending && !snapshots.isError ? "Yükleniyor" : "Veri alınamadı"
     : undefined;
-  const starCount = starCounts ? liveStarMetricCount(starCounts, liveStarFilter) : null;
+  const starCount = selectionsLoading || selectionUnavailable ? null : selectedMatches.length;
   const starCountStatus = starCount === null
     ? selectionsLoading ? "Yükleniyor" : "Veri alınamadı"
     : undefined;
@@ -148,7 +154,7 @@ export default function DashboardScreen() {
       accent={semantic.live}
       accessibilityHint="Devam eden tüm maçları açar"
       accessibilityLabel={`Canlı maç: ${liveCount ?? liveCountStatus}`}
-      detail={liveCountStatus}
+      detail={liveCountStatus ?? "Canlı maçları gör"}
       icon="access-point"
       key="live"
       label="Canlı maç"
@@ -163,65 +169,28 @@ export default function DashboardScreen() {
     />,
     <MetricTile
       accent={colors.gold}
-      accessibilityHint="Seçili yıldız eşiğindeki canlı BTB seçimlerini açar"
-      accessibilityLabel={`Aktif seçim: ${starCount ?? starCountStatus}, ${starThreshold}`}
-      detail={starCountStatus ?? starThreshold}
+      accessibilityHint="Tüm yıldızlardaki aktif BTB seçimlerini açar"
+      accessibilityLabel={`Aktif seçim: ${starCount ?? starCountStatus}`}
+      detail={starCountStatus ?? "Tüm yıldız seviyeleri"}
       icon="star"
       key="stars"
-      label="Aktif seçim"
-      onPress={() =>
-        router.push({
-          pathname: "/live",
-          params: { scope: "STAR", decision: liveStarFilter }
-        } as never)
-      }
+      label="Aktif BTB seçimi"
+      onPress={openSelections}
       value={starCount === null ? "—" : String(starCount)}
     />
   ] : [];
 
   const moduleNodes: Partial<Record<OverviewModuleId, ReactNode>> = {
-    // NXT-OBS-268 b: Jinx's Günün özeti sits under the counts it summarises.
-    metrics: dashboard ? (<View style={styles.metricsStack}>{
-      wideWeb ? (
-        <View style={styles.metricRow}>
-          {/* One divided strip, as on the phone: two counts read as one
-              "right now" summary instead of two half-empty cards. */}
-          <TutorialTarget id="home-hero" radius={18} style={styles.metricCard}>
-            <SurfaceMaterial radius={18} />
-            <MetricStrip>{tiles}</MetricStrip>
-          </TutorialTarget>
-          {/* Today's rebuild result at the original quote, one hypothetical
-              unit per recommendation, told by Jinx; the full report and its
-              caveats live on the Super tab. */}
-          <TutorialTarget id="home-super-metric" style={styles.todayTile}>
-            <TodayResultCard now={clock} variant="tile" />
-          </TutorialTarget>
-        </View>
-      ) : (
-        <View style={styles.metrics}>
-          <TutorialTarget id="home-hero" radius={18}>
-            <MetricStrip>{tiles}</MetricStrip>
-          </TutorialTarget>
-          <TutorialTarget id="home-super-metric" radius={18}>
+    metrics: dashboard ? (
+      <TutorialTarget id="home-hero" radius={18}>
+        <MetricStrip stackLast={!desktop}>
+          {tiles}
+          <TutorialTarget id="home-super-metric" radius={18} style={styles.todayMetric}>
             <TodayResultCard now={clock} />
           </TutorialTarget>
-        </View>
-      )}
-      {/* Owner 2026-12-04 (Jinx review item 5): the last full week against the one before.
-          Wide web pairs the day and the week, as the counts above are paired,
-          so their short lines do not stretch across the whole page. */}
-      {wideWeb ? (
-        <View style={styles.jinxRow}>
-          <JinxDailyBrief style={styles.jinxColumn} />
-          <JinxWeeklyMemo style={styles.jinxColumn} />
-        </View>
-      ) : (
-        <>
-          <JinxDailyBrief />
-          <JinxWeeklyMemo teaser />
-        </>
-      )}
-    </View>) : null,
+        </MetricStrip>
+      </TutorialTarget>
+    ) : null,
     // Always present (v40 board), with its own state while nothing is published.
     // Today's coupons with live and final scores; history is in Karar günlüğü.
     dailyCoupons: <DailyCouponsOverview active={focused} now={clock} />,
@@ -229,7 +198,6 @@ export default function DashboardScreen() {
       <>
         <SectionHeader
           actionLabel="Tüm kararlar"
-          caption="En yeni kararlar"
           icon="star"
           onAction={() => router.push("/super" as never)}
           title="Son Super kararları"
@@ -243,51 +211,55 @@ export default function DashboardScreen() {
     moduleNodes.featured = (
       <>
         <SectionHeader
-          actionLabel={showLiveSelections ? "Seçimleri gör" : featuredMode === "UPCOMING" ? "Fikstürü gör" : "Maçları gör"}
-          caption={featuredCaption}
-          icon={showLiveSelections ? "live" : featuredSection.icon}
-          onAction={() => router.push(showLiveSelections ? {pathname:"/live",params:{scope:"STAR",decision:liveStarFilter}} as never :
-            {pathname:"/live",params:{scope:featuredMode === "UPCOMING" ? "FIXTURE" : "LIVE"}} as never)}
-          title={showLiveSelections ? "Canlı BTB seçimleri" : featuredSection.title}
+          {...(featuredMatches.length ? {
+            actionLabel: featuredSection.action,
+            ...(featuredSection.caption ? { caption: featuredSection.caption } : {}),
+            onAction: openFeatured
+          } : {})}
+          icon={featuredSection.icon}
+          title={featuredSection.title}
         />
         {!featuredMatches.length ? (
           <View accessibilityLiveRegion="polite" style={[styles.selectionState, wideWeb && styles.selectionStateRow]}>
             <SurfaceMaterial radius={18} />
-            <MaterialCommunityIcons color={selectionUnavailable && !selectionsLoading ? semantic.warning : semantic.intelligence}
-              name={selectionsLoading ? "progress-clock" : selectionUnavailable ? "cloud-alert-outline" : "soccer-field"} size={iconSizes.control} />
-            <View style={wideWeb ? styles.stateTextRow : styles.stateText}>
-            <Text accessibilityRole="header" aria-level={3} style={styles.stateTitle}>
-              {selectionsLoading ? "Seçimler yükleniyor" : selectionUnavailable ? "Seçimler doğrulanamıyor" : hasLiveMatches
-                ? `${starThreshold} için aktif seçim yok` : "Şu anda canlı maç yok"}
-            </Text>
-            <Text style={styles.stateMessage}>
-              {selectionsLoading ? "Maçlar ve son yayımlanan kararlar kontrol ediliyor." : selectionUnavailable
-                ? "Veriler alınamadığı için aktif seçim sayısı gösterilemiyor. Canlı maçları yine de inceleyebilirsin." : hasLiveMatches
-                  ? "Canlı maçlar devam ediyor. Bu yıldız eşiğinde, güncel oranı bulunan bir seçim yok."
-                  : next
-                    ? `Sıradaki maç: ${describeNextKickoff(next, now)}. Başladığında burada görünecek.`
-                    : "Yeni maçlar başladığında burada görünecek. Sıradaki maçlar için fikstürü açabilirsin."}
-            </Text>
+            <MaterialCommunityIcons color={fixturesUnavailable && !featuredLoading ? semantic.warning : semantic.intelligence}
+              name={featuredLoading ? "progress-clock" : fixturesUnavailable ? "cloud-alert-outline" : "soccer-field"} size={iconSizes.control} />
+            <View style={[styles.stateCopy, wideWeb && styles.stateCopyRow]}>
+              <Text accessibilityRole="header" aria-level={3} style={styles.stateTitle}>
+                {featuredLoading ? "Maçlar yükleniyor" : fixturesUnavailable ? "Maç verisi doğrulanamıyor"
+                  : "Canlı veya başlayacak maç yok"}
+              </Text>
+              {!featuredLoading && fixturesUnavailable ? <Text style={styles.stateMessage}>Fikstürü yeniden kontrol edebilirsin.</Text> : null}
             </View>
-            {selectionsLoading ? null : (
-              <Pressable accessibilityRole="button" accessibilityLabel={hasLiveMatches || selectionUnavailable ? "Tüm canlı maçları gör" : "Fikstürü gör"}
-                onPress={() => router.push({pathname:"/live",params:{scope:hasLiveMatches || selectionUnavailable ? "LIVE" : "FIXTURE"}} as never)}
+            {featuredLoading ? null : (
+              <Pressable accessibilityRole="button" accessibilityLabel="Fikstürü gör" onPress={openFeatured}
                 style={({ pressed, hovered }) => [styles.stateAction, wideWeb && styles.stateActionRow, hovered && styles.stateActionHover, pressed && { opacity: 0.78 }]}>
-                <Text style={styles.stateActionText}>{hasLiveMatches || selectionUnavailable ? "Tüm canlı maçları gör" : "Fikstürü gör"}</Text>
+                <Text style={styles.stateActionText}>Fikstürü gör</Text>
                 <MaterialCommunityIcons aria-hidden color={colors.blue} name="arrow-right" size={iconSizes.inline} />
               </Pressable>
             )}
           </View>
         ) : null}
-        {featuredMatches.map((match, index) =>
-          index === 0 ? (
-            <TutorialTarget id="home-featured" key={match.key}>
-              <MatchCard clock={now} compact horizontal={wideWeb} insight={insightMap.get(match.key)} match={match} />
-            </TutorialTarget>
-          ) : (
-            <MatchCard clock={now} compact horizontal={wideWeb} insight={insightMap.get(match.key)} key={match.key} match={match} />
-          )
-        )}
+        {featuredMatches.length ? (
+          <View style={[styles.featuredCards, wideWeb && styles.featuredGrid]}>
+            {featuredMatches.map((match, index) => {
+              const card = <MatchCard clock={showSelections ? now : fixtureClock} compact fixtureOnly={!showSelections} insight={insightMap.get(match.key)} match={match} />;
+              return (
+                <View key={match.key} style={wideWeb ? styles.featuredCell : undefined}>
+                  {index === 0 ? <TutorialTarget id="home-featured">{card}</TutorialTarget> : card}
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+        {headlines.length ? <>
+          <SectionHeader title="Jinx · Super gündemi" icon="sections" />
+          <View style={[styles.featuredCards, wideWeb && styles.featuredGrid]}>
+            {headlines.map(({ match, brief }) => <View key={match.key} style={wideWeb ? styles.featuredCell : undefined}>
+              <JinxSuperNews brief={brief} matchName={`${match.homeTeam} – ${match.awayTeam}`} />
+            </View>)}
+          </View>
+        </> : null}
       </>
     );
   }
@@ -297,13 +269,12 @@ export default function DashboardScreen() {
       <>
         <SectionHeader
           actionLabel="Programlar"
-          caption="Güncel Spor Toto programı"
           icon="calendar"
           onAction={() => router.push("/toto" as never)}
           title="Spor Toto"
         />
         {/* The coverage/cost source note lives on the program page, as on the Toto tab. */}
-        <TotoProgramCard program={dashboard.latestTotoProgram} showContextNote={false} />
+        <TotoProgramCard overview program={dashboard.latestTotoProgram} showContextNote={false} />
       </>
     );
   }
@@ -315,15 +286,25 @@ export default function DashboardScreen() {
     .map((id) => ({
       id,
       node: moduleNodes[id],
-      fullWidth: id === "metrics" || id === "dailyCoupons"
+      fullWidth: id === "metrics" || id === "dailyCoupons" || id === "featured"
     }));
 
   return (
     <Screen
       brand
+      brandMascotDock={false}
       eyebrow={formatTodayEyebrow()}
-      title={greeting}
-      titleAccessibilityLabel={`Özet. ${greeting}`}
+      title="Özet"
+      action={Platform.OS === "web" ? (
+        <View style={styles.headerActions}>
+          <Pressable accessibilityRole="button" accessibilityLabel={editingLayout ? "Düzenlemeyi bitir" : "Özet düzenini düzenle"}
+            aria-pressed={editingLayout} onPress={() => setEditingLayout(!editingLayout)}
+            style={({ hovered }) => [styles.layoutButton, (editingLayout || hovered) && styles.layoutButtonActive]}>
+            <MaterialCommunityIcons aria-hidden name={editingLayout ? "check" : "view-dashboard-edit-outline"} color={semantic.intelligence} size={iconSizes.control} />
+          </Pressable>
+          {desktop ? <RefreshDataButton /> : null}
+        </View>
+      ) : null}
       {...(story ? { subtitle: story } : {})}
       // The header trace lights only while matches are really in play.
       {...(liveCount ? { accent: semantic.live } : {})}
@@ -347,9 +328,10 @@ export default function DashboardScreen() {
       <RefreshToast token={refreshedAt} />
       {!dashboard ? query.isLoading ? <LoadingState label="Maç ve program özeti hazırlanıyor" /> : <ErrorState error={query.error} onRetry={() => { void refresh(); }} /> : query.isError || refreshFailed ? <Text accessibilityRole="alert" style={styles.scopeNote}>Bazı özet verileri yenilenemedi. İlgili bölümde son durum gösteriliyor.</Text> : null}
       <ReorderableModuleList
+        inlineWebEditing={editingLayout}
         items={moduleItems}
-        masonry
         maxColumns={2}
+        sectionGap={spacing.lg}
         onDragStateChange={setReordering}
         onReorder={(from, to) =>
           reorderVisible(
@@ -361,7 +343,8 @@ export default function DashboardScreen() {
         scrollOffsetRef={scrollOffset}
         scrollRef={scrollRef}
       />
-      {/* The phone's reorder hint (v40 board); desktop shows handles on hover.
+      {dashboard ? <JinxDailyBrief /> : null}
+      {/* The phone's reorder hint (v40 board); desktop has a layout editor.
           It teaches the gesture until the user has an order of their own, then
           offers the way back instead. */}
       {Platform.OS !== "web" && dashboard ? (
@@ -380,11 +363,15 @@ export default function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerActions: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  layoutButton: { width: interaction.minTouchTarget, height: interaction.minTouchTarget, alignItems: "center", justifyContent: "center",
+    borderRadius: radii.md, borderWidth: 1, borderColor: colors.borderSoft },
+  layoutButtonActive: { backgroundColor: colors.surfaceStrong },
   selectionState: { gap: spacing.sm, padding: spacing.lg, borderRadius: 18, borderWidth: 1, borderColor: colors.borderSoft },
   // Desktop: an empty state is one quiet line, not a second card's worth of space.
   selectionStateRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
-  stateText: { gap: spacing.sm },
-  stateTextRow: { flex: 1, minWidth: 0, gap: 2 },
+  stateCopy: { flexShrink: 1, minWidth: 0, gap: 2 },
+  stateCopyRow: { flex: 1 },
   stateActionRow: { marginTop: 0, alignSelf: "center" },
   stateTitle: { ...typeScale.body, color: colors.text, fontWeight: "700" },
   stateMessage: { ...typeScale.bodyCompact, color: colors.textMuted },
@@ -395,29 +382,10 @@ const styles = StyleSheet.create({
   content: {
     paddingTop: spacing.md
   },
-  metricsStack: { gap: spacing.md },
-  jinxRow: { flexDirection: "row", alignItems: "stretch", gap: spacing.md },
-  jinxColumn: { flex: 1, minWidth: 0 },
-  metrics: {
-    width: "100%",
-    gap: spacing.md
-  },
-  todayTile: {
-    flex: 2,
-    minWidth: 0
-  },
-  metricRow: {
-    flexDirection: "row",
-    gap: spacing.md,
-    width: "100%"
-  },
-  metricCard: {
-    flex: 2,
-    minWidth: 0,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.borderSoft
-  },
+  todayMetric: { flex: 1, minWidth: 0 },
+  featuredCards: { gap: spacing.sm },
+  featuredGrid: { flexDirection: "row", flexWrap: "wrap" },
+  featuredCell: { flexGrow: 1, flexBasis: "31%", minWidth: 240 },
   scopeNote: { ...typeScale.bodyCompact, color: colors.textMuted, lineHeight: 19 },
   reorderHint: {
     flexDirection: "row",

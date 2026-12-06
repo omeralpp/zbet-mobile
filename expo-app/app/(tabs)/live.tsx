@@ -17,7 +17,6 @@ import { allMatchesQuery, matchInsightsQuery, matchesQuery } from "@/src/api/que
 import { usePublishedSelections } from "@/src/api/use-published-selections";
 import { BtbIcon } from "@/src/components/BtbIcon";
 import { DecisionFilterChip } from "@/src/components/DecisionFilterChip";
-import { FilterChip } from "@/src/components/FilterChip";
 import { SegmentedControl } from "@/src/components/FilterControls";
 import { MatchCard } from "@/src/components/MatchCard";
 import { useRebuildClock } from "@/src/components/RebuildEvidencePanel";
@@ -153,6 +152,7 @@ export default function LiveScreen() {
     scope?: string | string[];
     decision?: string | string[];
     fixtures?: string | string[];
+    allStars?: string | string[];
   }>();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -175,14 +175,16 @@ export default function LiveScreen() {
   }, [queryClient]);
   const { filter: persistedStarFilter, setFilter: setPersistedStarFilter } =
     useLiveStarFilter();
+  const tab = routeTab(params.scope, params.filter, params.decision);
+  const allStars = tab === "STAR" && firstParam(params.allStars) === "1";
   const routeStarFilter = firstParam(params.decision);
-  const starFilter = isStarDecisionFilter(routeStarFilter)
+  const starFilter = allStars ? "STAR_1_PLUS" : isStarDecisionFilter(routeStarFilter)
     ? routeStarFilter
     : persistedStarFilter;
-  const tab = routeTab(params.scope, params.filter, params.decision);
   const [decisionOpen, setDecisionOpen] = useState(false);
   const [extraFiltersOpen, setExtraFiltersOpen] = useState(false);
   const [filtersFocused, setFiltersFocused] = useState(false);
+  const [fixtureSwitchFocused, setFixtureSwitchFocused] = useState(false);
   const cardGrid = useCardGrid();
   // Desktop (≥1200 px, platform exception): the list and the selected match's
   // full detail side by side; the list then keeps a single column.
@@ -224,12 +226,14 @@ export default function LiveScreen() {
   useEffect(() => {
     if (
       tab === "STAR" &&
+      !allStars &&
       isStarDecisionFilter(routeStarFilter) &&
       routeStarFilter !== persistedStarFilter
     ) {
       setPersistedStarFilter(routeStarFilter);
     }
   }, [
+    allStars,
     persistedStarFilter,
     routeStarFilter,
     setPersistedStarFilter,
@@ -298,15 +302,28 @@ export default function LiveScreen() {
   const changeTab = (nextTab: LiveMatchTab) => {
     if (nextTab === tab) return;
     setDecisionOpen(false);
-    router.setParams({scope:nextTab,decision:nextTab === "STAR" ? starFilter : undefined,filter:undefined});
+    router.setParams({scope:nextTab,decision:nextTab === "STAR" ? persistedStarFilter : undefined,allStars:"0",filter:undefined});
   };
 
-  const allFixturesChip = (
-    <FilterChip
-      label="Tahminsizler dahil"
-      selected={allFixtures}
-      onPress={() => router.setParams({ fixtures: allFixtures ? undefined : "all" })}
-    />
+  const toggleFixtures = () => router.setParams({ fixtures: allFixtures ? "predicted" : "all" });
+  const allFixturesSwitch = (
+    <Pressable accessibilityRole="switch" accessibilityLabel="Tahminsizler dahil"
+      accessibilityHint="Canlı ve Tümü görünümlerinde tahmini olmayan maçları da gösterir"
+      accessibilityState={{ checked: allFixtures }} aria-checked={allFixtures}
+      onFocus={() => setFixtureSwitchFocused(true)} onBlur={() => setFixtureSwitchFocused(false)}
+      onPress={toggleFixtures} {...(Platform.OS === "web" ? { onKeyDown(event: KeyboardEvent) {
+        if (event.key === " ") {
+          event.preventDefault();
+          if (!event.repeat) toggleFixtures();
+        }
+      } } : {})}
+      style={({ hovered, pressed }) => [styles.fixtureSwitch, hovered && styles.fixtureSwitchHover,
+        Platform.OS === "web" && fixtureSwitchFocused && styles.searchFieldFocusedWeb, pressed && styles.segmentPressed]}>
+      <Text style={styles.fixtureSwitchLabel}>Tahminsizler dahil</Text>
+      <View aria-hidden style={[styles.fixtureSwitchTrack, allFixtures && styles.fixtureSwitchTrackOn]}>
+        <View style={[styles.fixtureSwitchThumb, allFixtures && styles.fixtureSwitchThumbOn]} />
+      </View>
+    </Pressable>
   );
   const starCountKnown = countsKnown && !publications.pending && !publications.unavailable;
   const extraFilterCount = Number(allFixtures) + Number(tab === "STAR" && starFilter !== defaultLiveStarFilter);
@@ -317,7 +334,7 @@ export default function LiveScreen() {
       onPress={() => {
         setDecisionOpen(false);
         if (tab === "STAR") setPersistedStarFilter(defaultLiveStarFilter);
-        router.setParams({ fixtures: undefined, ...(tab === "STAR" ? { decision: defaultLiveStarFilter } : {}) });
+        router.setParams({ fixtures: "predicted", allStars: "0", ...(tab === "STAR" ? { decision: defaultLiveStarFilter } : {}) });
         if (Platform.OS === "web") requestAnimationFrame(() => document.getElementById(compactFilters ? "canli-filtre-dugmesi" : "canli-filtre-kapsam")?.focus());
       }} style={({ pressed }) => [styles.resetFilters, pressed && styles.segmentPressed]}>
       <BtbIcon color={colors.blue} name="reset" size={iconSizes.small} />
@@ -330,7 +347,7 @@ export default function LiveScreen() {
       onActivate={() => changeTab("STAR")}
       onChange={(value) => {
         setPersistedStarFilter(value);
-        router.setParams({ scope: "STAR", decision: value });
+        router.setParams({ scope: "STAR", decision: value, allStars: "0" });
       }}
       onOpenChange={setDecisionOpen}
       open={decisionOpen}
@@ -384,7 +401,7 @@ export default function LiveScreen() {
             value={tab}
           />
           {splitLayout ? starFilterChip : null}
-          {splitLayout ? allFixturesChip : null}
+          {splitLayout ? allFixturesSwitch : null}
           {splitLayout ? resetFilters : null}
         </View>
       </TutorialTarget>
@@ -429,11 +446,11 @@ export default function LiveScreen() {
             <Text style={styles.filtersToggleText}>Filtreler</Text>
             {extraFilterCount ? <Text aria-hidden style={styles.filtersCount}>{extraFilterCount}</Text> : null}
           </Pressable>
-        ) : !splitLayout ? allFixturesChip : null}
+        ) : !splitLayout ? allFixturesSwitch : null}
       </View>
       {compactFilters && extraFiltersOpen ? (
         <View nativeID="canli-ek-filtreler" style={styles.extraFilters}>
-          {allFixturesChip}
+          {allFixturesSwitch}
           {starFilterChip}
           {resetFilters}
         </View>
@@ -622,6 +639,15 @@ const styles = StyleSheet.create({
     borderColor: colors.border, borderWidth: 1, borderRadius: 14, backgroundColor: colors.backgroundElevated },
   filtersToggleOpen: { borderColor: semantic.intelligence, backgroundColor: colors.blueSoft },
   filtersToggleText: { ...typeScale.bodyCompact, color: colors.text, fontWeight: "700" },
+  fixtureSwitch: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.sm,
+    borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.backgroundElevated },
+  fixtureSwitchHover: { backgroundColor: colors.surfaceStrong },
+  fixtureSwitchLabel: { ...typeScale.bodyCompact, color: colors.text, fontWeight: "700" },
+  fixtureSwitchTrack: { width: 38, height: 22, borderWidth: 1, borderColor: colors.border, borderRadius: radii.round,
+    paddingHorizontal: 3, backgroundColor: colors.background, justifyContent: "center" },
+  fixtureSwitchTrackOn: { alignItems: "flex-end", borderColor: colors.actionFill, backgroundColor: colors.actionFill },
+  fixtureSwitchThumb: { width: 14, height: 14, borderRadius: radii.round, backgroundColor: colors.textMuted },
+  fixtureSwitchThumbOn: { backgroundColor: colors.onAction },
   filtersCount: { ...typeScale.meta, color: colors.onAction, fontWeight: "800", minWidth: 18, textAlign: "center",
     paddingHorizontal: spacing.xs, borderRadius: radii.round, backgroundColor: colors.actionFill },
   resetFilters: { minHeight: interaction.minTouchTarget, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xs },

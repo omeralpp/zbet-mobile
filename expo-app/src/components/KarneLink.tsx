@@ -8,7 +8,7 @@ import { colors, iconSizes, interaction, radii, spacing, typeScale } from "@/src
  * and Daha Fazla: the analytical blue on its soft fill, like SectionHeader's
  * "more of the same data" action, never the green primary action.
  */
-export function KarneLink({ label = "Karne", style }: { label?: string; style?: StyleProp<ViewStyle> }) {
+export function KarneLink({ compact = false, label = "Karne", style }: { compact?: boolean; label?: string; style?: StyleProp<ViewStyle> }) {
   const router = useRouter();
   return (
     <Pressable accessibilityHint="Model başladığından beri performans ekranını açar" accessibilityRole="link" accessibilityLabel={label}
@@ -16,7 +16,7 @@ export function KarneLink({ label = "Karne", style }: { label?: string; style?: 
       style={({ hovered, pressed }) => [styles.button, hovered && styles.hovered, pressed && styles.pressed, style]}>
       <MaterialCommunityIcons aria-hidden color={colors.blue} name="chart-line" size={iconSizes.inline} />
       <Text style={styles.text}>{label}</Text>
-      <MaterialCommunityIcons aria-hidden color={colors.blue} name="chevron-right" size={iconSizes.inline} />
+      {compact ? null : <MaterialCommunityIcons aria-hidden color={colors.blue} name="chevron-right" size={iconSizes.inline} />}
     </Pressable>
   );
 }

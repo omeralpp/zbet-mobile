@@ -22,19 +22,21 @@ type ReorderableModuleListProps = {
   scrollOffsetRef?: RefObject<number>;
   /** Caps the masonry columns, e.g. 1 inside the Canlı split-view pane. */
   maxColumns?: number;
+  sectionGap?: number;
   /**
    * Each module takes only its own height in its column instead of the row's
    * tallest module (Maç detayı, NXT-OBS-241). DOM and keyboard order stay the
    * saved order; only the empty space under a short module is reclaimed.
    */
   masonry?: boolean;
+  inlineWebEditing?: boolean;
 };
 
 // Grid row unit for masonry: a module spans as many units as its height needs.
 const masonryUnit = 4;
 
 /** Measures every module so the masonry grid can give it exactly its height. */
-function useMasonrySpans(enabled: boolean) {
+function useMasonrySpans(enabled: boolean, sectionGap: number) {
   const [spans, setSpans] = useState<Record<string, number>>({});
   const observer = useRef<ResizeObserver | null>(null);
   const nodes = useRef(new Map<string, HTMLDivElement>());
@@ -52,7 +54,7 @@ function useMasonrySpans(enabled: boolean) {
           if (!id) {
             continue;
           }
-          const span = Math.max(1, Math.ceil((entry.target.getBoundingClientRect().height + spacing.xxl) / masonryUnit));
+          const span = Math.max(1, Math.ceil((entry.target.getBoundingClientRect().height + sectionGap) / masonryUnit));
           if (next[id] !== span) {
             next = { ...next, [id]: span };
           }
@@ -68,7 +70,7 @@ function useMasonrySpans(enabled: boolean) {
       resize.disconnect();
       observer.current = null;
     };
-  }, [enabled]);
+  }, [enabled, sectionGap]);
 
   const register = useCallback((id: string) => {
     let ref = refs.current.get(id);
@@ -104,7 +106,9 @@ export function ReorderableModuleList({
   onReorder,
   onDragStateChange,
   maxColumns,
-  masonry = false
+  sectionGap = spacing.xxl,
+  masonry = false,
+  inlineWebEditing
 }: ReorderableModuleListProps) {
   const [active, setActive] = useState<string | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -114,7 +118,7 @@ export function ReorderableModuleList({
   // Grid follows DOM/keyboard order across each row. Saved module order stays intact.
   const columns = Math.max(1, Math.min(moduleColumns(useBreakpoint()), maxColumns ?? 3));
   const packed = masonry && columns > 1;
-  const { spans, register } = useMasonrySpans(packed);
+  const { spans, register } = useMasonrySpans(packed, sectionGap);
 
   const endDrag = () => {
     setDragIndex(null);
@@ -125,10 +129,12 @@ export function ReorderableModuleList({
   return (
     <div style={columns > 1 ? {
       ...columnsStyle,
+      gap: sectionGap,
       gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-      ...(packed ? { gridAutoRows: `${masonryUnit}px`, rowGap: 0, columnGap: spacing.xxl } : null)
+      ...(packed ? { gridAutoRows: `${masonryUnit}px`, rowGap: 0 } : null)
     } : listStyle}>
       {items.map((item, index) => {
+        const inline = inlineWebEditing !== undefined;
         const shown = active === item.id || dragIndex === index;
         const dropHere = dragIndex !== null && overIndex === index && dragIndex !== index;
         return (
@@ -173,12 +179,14 @@ export function ReorderableModuleList({
             }}
           >
             {item.node}
-            <div
+            {inline && !inlineWebEditing ? null : <div
               style={{
                 ...toolbarStyle,
-                transition,
-                opacity: shown ? 1 : 0,
-                pointerEvents: shown ? "auto" : "none"
+                ...(inline ? inlineToolbarStyle : {
+                  transition,
+                  opacity: shown ? 1 : 0,
+                  pointerEvents: shown ? "auto" : "none"
+                })
               }}
             >
               <div
@@ -223,7 +231,7 @@ export function ReorderableModuleList({
               >
                 <MaterialCommunityIcons color={colors.text} name="chevron-down" size={iconSizes.small} />
               </Pressable>
-            </div>
+            </div>}
           </div>
         );
       })}
@@ -277,6 +285,12 @@ const toolbarStyle = {
   right: spacing.sm,
   top: -spacing.md,
   zIndex: 2
+} as const;
+
+const inlineToolbarStyle = {
+  position: "static",
+  alignSelf: "flex-end",
+  marginTop: spacing.xs
 } as const;
 
 const handleStyle = {
