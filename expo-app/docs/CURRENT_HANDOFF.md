@@ -1,7 +1,7 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-07
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / e71ac59` (BFF `f54f3d3`). Next batch: NXT-OBS-276/279/288, see below.
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / e594777` (BFF `71b00a8`). Batch NXT-OBS-276/279/288 delivered, see below.
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
@@ -45,6 +45,16 @@ and the dated release reports/receipts.
   card; Raporlar swipes Karar günlüğü to Günlük kuponlar; Canlı swipes Tümü
   to Seçimler without opening the match under the finger. Jinx POST actions
   need the new BFF, so they are checked in the paired smoke.
+- Release COMPLETE 2026-12-07: APK `87649B7A…C520` (arm64, 39,318,196 bytes,
+  private Drive, owner-installed), web `20261207T172348Z-e594777` (80/80 served
+  files, Access gate 302), BFF PID 49800 from
+  `C:/dev/btb-runtime/releases/mobile-ux288-e594777-cap-71b00a8`; the BFF task
+  points there. Owner smoke passed on both surfaces, Jinx actions included.
+  Receipts: `btb-codex/docs/evidence/mobile-ux-e594777-*.json`. Local APKs:
+  only the e594777 one remains.
+- Release note: the publisher refuses a BFF running from another release
+  folder; after re-registering the task, stop the verified old BFF and publish
+  at once with `-ExportRoot` set to the verified workspace export.
 
 
 - Owner decision: C2 is now a form and league-table filter on the champion's
