@@ -47,6 +47,12 @@ test("every mark is a 44 pt target and the chart owns physical input in one gest
   assert.ok(source.includes("kazanma olasılığı değildir"));
 });
 
+test("the Android timeline leaves vertical drags to the scroll view without manual cancellation", async () => {
+  const source = await read("./MatchPathCard.tsx");
+  assert.match(source, /if \(Platform.OS === "android"\) \{[^}]+pan\.activeOffsetX\(\[-12, 12\]\)\.failOffsetY\(\[-8, 8\]\);\s*\} else \{\s*pan\.manualActivation\(true\)/);
+  assert.ok(source.includes('touchAction="pan-y"'));
+});
+
 test("the section shortcuts stay pinned once the hero scrolls away (NXT-OBS-250)", async () => {
   const view = await read("../screens/MatchDetailView.tsx");
   assert.match(view, /const shortcuts:[^=]*=\s*\[\s*\{ id: "matchPath"/, "Maçın yolu leads the section shortcuts");

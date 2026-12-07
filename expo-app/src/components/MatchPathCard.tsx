@@ -271,22 +271,29 @@ export const MatchPathCard = memo(function MatchPathCard({ match, model, synthet
   const startY = useSharedValue(0);
   const dragging = useSharedValue(false);
   const gesture = useMemo(() => {
-    const pan = Gesture.Pan().manualActivation(true).maxPointers(1)
-      .onTouchesDown((event) => { "worklet"; const touch = event.changedTouches[0]; if (touch) { startX.set(touch.x); startY.set(touch.y); dragging.set(false); } })
-      .onTouchesMove((event, manager) => {
-        "worklet";
-        if (event.numberOfTouches !== 1) { manager.fail(); return; }
-        if (dragging.get()) return;
-        const touch = event.allTouches[0];
-        if (!touch) { manager.fail(); return; }
-        const intent = journeyDragIntent(touch.x - startX.get(), touch.y - startY.get());
-        if (intent === "SCROLL") manager.fail();
-        else if (intent === "SCRUB") { dragging.set(true); manager.activate(); }
-      })
-      .onTouchesUp((_event, manager) => { "worklet"; if (!dragging.get()) manager.fail(); })
-      .onTouchesCancelled((_event, manager) => { "worklet"; manager.fail(); })
-      .onUpdate((event) => { "worklet"; scheduleOnRN(pickLatest, event.x, null); })
-      .onFinalize(() => { "worklet"; dragging.set(false); });
+    const pan = Gesture.Pan().maxPointers(1)
+      .onUpdate((event) => { "worklet"; scheduleOnRN(pickLatest, event.x, null); });
+    if (Platform.OS === "android") {
+      // A tap that stops a native scroll fling can cancel the chart handler
+      // before it is attached. Native thresholds let Android cancel safely.
+      pan.activeOffsetX([-12, 12]).failOffsetY([-8, 8]);
+    } else {
+      pan.manualActivation(true)
+        .onTouchesDown((event) => { "worklet"; const touch = event.changedTouches[0]; if (touch) { startX.set(touch.x); startY.set(touch.y); dragging.set(false); } })
+        .onTouchesMove((event, manager) => {
+          "worklet";
+          if (event.numberOfTouches !== 1) { manager.fail(); return; }
+          if (dragging.get()) return;
+          const touch = event.allTouches[0];
+          if (!touch) { manager.fail(); return; }
+          const intent = journeyDragIntent(touch.x - startX.get(), touch.y - startY.get());
+          if (intent === "SCROLL") manager.fail();
+          else if (intent === "SCRUB") { dragging.set(true); manager.activate(); }
+        })
+        .onTouchesUp((_event, manager) => { "worklet"; if (!dragging.get()) manager.fail(); })
+        .onTouchesCancelled((_event, manager) => { "worklet"; manager.fail(); })
+        .onFinalize(() => { "worklet"; dragging.set(false); });
+    }
     const tap = Gesture.Tap().maxDistance(8).runOnJS(true).onEnd((event, success) => { if (success) pickLatest(event.x, event.y); });
     return Gesture.Exclusive(pan, tap);
   }, [dragging, pickLatest, startX, startY]);
