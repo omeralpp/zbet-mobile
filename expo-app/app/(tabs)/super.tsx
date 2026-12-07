@@ -13,7 +13,6 @@ import { SelectionRuleLog } from "@/src/components/SelectionRuleLog";
 import { spacing } from "@/src/theme/theme";
 import { isAtLeast } from "@/src/layout/breakpoints";
 import { useBreakpoint } from "@/src/layout/use-breakpoint";
-import { RefreshDataButton } from "@/src/web/RefreshDataButton";
 
 type LogView = "CHAMPION" | "COUPONS" | "LAB";
 const views = [
@@ -52,8 +51,8 @@ export default function SuperScreen() {
   const setView = (next: LogView) => router.setParams({ view: next === "CHAMPION" ? "" : next });
   const setLabRule = (next: SelectionRule) => router.setParams({ view: "LAB", rule: next });
   return (
-    <Screen action={<View style={styles.actions}><RefreshDataButton variant={desktop ? "button" : "icon"} /><KarneLink compact={!desktop} /></View>}
-      brand brandMascotDock={false} brandRefresh={false} contentStyle={styles.screen} scroll={false} title="Raporlar" wide>
+    <Screen action={<KarneLink compact={!desktop} />}
+      brand brandMascotDock={false} contentStyle={styles.screen} scroll={false} title="Raporlar" wide>
       <View style={styles.body}>
         <ViewTabs label="Rapor görünümleri" onChange={setView} options={views} panelIdPrefix={viewPanelPrefix} value={current} />
         <LocalTabPager
@@ -83,7 +82,6 @@ export default function SuperScreen() {
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm },
   screen: {
     paddingBottom: 0
   },

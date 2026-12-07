@@ -723,10 +723,13 @@ export function MatchDetailView({
       <Text style={styles.chipText}>{chip.label}</Text>
     </>
   );
+  // NXT-OBS-279: on desktop the links wrap, so no section is cut off at the pane edge;
+  // touch screens keep the swipeable row, and the pinned header always scrolls.
   const sectionNavigation = (
     <View role={Platform.OS === "web" ? "navigation" : undefined} aria-label="Maç bölümleri">
-      <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.pinnedChipRow} style={styles.pinnedChipScroll}>
+      <ScrollView horizontal={!(desktop && !compactHeader)} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}
+        contentContainerStyle={desktop && !compactHeader ? styles.sectionChipWrap : styles.pinnedChipRow}
+        style={desktop && !compactHeader ? undefined : styles.pinnedChipScroll}>
         {shortcuts.map(chip => (
           <Pressable accessibilityLabel={`${chip.label} bölümüne git`} accessibilityRole="button" key={chip.id}
             onPress={() => jumpToModule(chip.id)} style={styles.pinnedChipTarget}>
@@ -783,6 +786,8 @@ export function MatchDetailView({
       edgeSwipeBack={!embedded}
       onEdgeSwipeBack={handleEdgeSwipeBack}
       wide={!embedded || expanded}
+      // Canlı's own header already refreshes every visible query, the embedded detail included.
+      desktopRefresh={!embedded}
       showPreviewNotice={!embedded}
       contentStyle={styles.screen}
       scrollRef={scrollRef}
@@ -957,7 +962,7 @@ export function MatchDetailView({
       </TutorialTarget>
       </View>
 
-      {superBrief ? <JinxSuperNews brief={superBrief} limit={2} /> : null}
+      {superBrief ? <View style={styles.superNews}><JinxSuperNews brief={superBrief} limit={2} /></View> : null}
       <View style={styles.sectionShortcuts}>{compactHeader ? null : sectionNavigation}</View>
       <DataQualityNotice compact issues={dataIssues} style={styles.dataQuality} />
 
@@ -1167,7 +1172,7 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 14
+    borderRadius: 22
   },
   scoreBlock: {
     alignItems: "center"
@@ -1206,7 +1211,7 @@ const styles = StyleSheet.create({
   resetText: { color: semantic.intelligence, ...typeScale.bodyCompact, fontWeight: "700" },
   sectionShortcuts: { minHeight: interaction.minTouchTarget },
   dataQuality: { marginBottom: spacing.xs },
-  analysisStack: { gap: spacing.sm },
+  analysisStack: { gap: spacing.sm, marginTop: spacing.md },
   sectionsToggle: { minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.sm,
     paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.surface },
   sectionsLabel: { ...typeScale.bodyCompact, color: colors.text, fontWeight: "700", flex: 1, minWidth: 0 },
@@ -1225,6 +1230,8 @@ const styles = StyleSheet.create({
   pinnedChipTarget: { minHeight: interaction.minTouchTarget, justifyContent: "center" },
   pinnedChipScroll: { marginHorizontal: -spacing.lg },
   pinnedChipRow: { gap: spacing.sm, paddingHorizontal: spacing.lg },
+  superNews: { marginTop: spacing.md },
+  sectionChipWrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   chipHover: { backgroundColor: colors.surfaceStrong },
   chipPressed: { opacity: 0.72 },
   chipText: { color: colors.text, ...typeScale.bodyCompact, fontWeight: "700" },

@@ -47,3 +47,11 @@ test("disabled hides the block; empty, limited and failures explain themselves",
   const failed = jinxNewsView(brief({ status: "FAILED", bullets: [], sources: [], refreshAvailableAt: "2026-11-25T20:02:00Z" }), { loading: false, error: false, now: NOW });
   assert.equal(failed.kind === "FAILED" && !failed.canRefresh, true);
 });
+
+test("NXT-OBS-276: an unscanned brief offers the scan instead of searching on its own", () => {
+  const view = jinxNewsView(brief({ status: "NOT_SCANNED", generatedAt: null, refreshAvailableAt: undefined, bullets: [], sources: [] } as Partial<JinxNewsBrief>),
+    { loading: false, error: false, now: NOW });
+  if (view.kind !== "IDLE") return assert.fail(view.kind);
+  assert.equal(view.canRefresh, true);
+  assert.match(view.message, /istek üzerine/);
+});

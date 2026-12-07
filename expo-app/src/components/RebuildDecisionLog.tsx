@@ -608,8 +608,10 @@ export function RebuildDecisionLog() {
     );
   }
 
-  // Phone: Tümü and the star page stay real sibling pages under one native
-  // pager (the earlier owner decision), each its own list with its summary.
+  // Phone: Tümü and the star page stay real sibling pages (both mounted, each
+  // its own list with its summary). They sit inside Raporlar's view pager, so
+  // only the chips switch them; a swipe always moves between Raporlar views
+  // (owner gesture rule 2026-12-07, NXT-OBS-288).
   const phoneToolbar = (
     <View style={styles.phoneHead}>
       {scrollToolbar ? searchField : null}
@@ -623,6 +625,8 @@ export function RebuildDecisionLog() {
       {scrollToolbar ? null : phoneToolbar}
       <LocalTabPager
         activeKey={tab}
+        animateSelection={false}
+        swipeEnabled={false}
         onSelect={(next) => {
           closeMenus();
           setTab(next);

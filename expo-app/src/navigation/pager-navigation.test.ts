@@ -7,16 +7,16 @@ function source(path: string): string {
   return readFileSync(join(process.cwd(), path), "utf8");
 }
 
-test("main tabs use a native, eagerly painted pager with a fixed bottom bar", () => {
+test("main tabs use a fixed bottom bar and change only by tap, instantly (NXT-OBS-288)", () => {
   const layout = source("app/(tabs)/_layout.tsx");
 
   assert.match(layout, /from "expo-router\/js-top-tabs"/);
   assert.match(layout, /tabBarPosition="bottom"/);
   assert.match(layout, /lazy: false/);
   assert.match(layout, /tabBar=\{\(props\) => <BottomTabBar \{\.\.\.props\} \/>\}/);
-  assert.match(layout, /const animatePages = Platform\.OS !== "web" && !reduceMotion/);
-  assert.match(layout, /swipeEnabled: animatePages/);
-  assert.match(layout, /animationEnabled: animatePages/);
+  // Owner 2026-12-07: a horizontal swipe changes only the current screen's own views.
+  assert.match(layout, /swipeEnabled: false/);
+  assert.match(layout, /animationEnabled: false/);
 });
 
 test("pager scene and stack share the BTB background token", () => {
@@ -31,14 +31,17 @@ test("pager scene and stack share the BTB background token", () => {
   assert.equal(/scene:\s*\{\s*backgroundColor:\s*["'#]/.test(tabs), false);
 });
 
-test("report gestures stay in the nested report pagers at the main tab boundary", () => {
+test("no screen hands a swipe to the main tabs; nested report pages change by their own control", () => {
   const nativeTabs = source("app/(tabs)/_layout.tsx");
   const reports = source("app/(tabs)/super.tsx");
   const webTabs = source("app/(tabs)/_layout.web.tsx");
+  const decisionLog = source("src/components/RebuildDecisionLog.tsx");
 
-  assert.match(nativeTabs, /name="super" options=\{\{ title: "Raporlar", swipeEnabled: false \}\}/);
+  assert.match(nativeTabs, /name="super" options=\{\{ title: "Raporlar" \}\}/);
   assert.equal(nativeTabs.match(/swipeEnabled: false/g)?.length, 1);
   assert.match(reports, /<LocalTabPager\s+activeKey=\{current\}\s+onSelect=\{setView\}/);
+  // A pager inside a pager would fight over the same gesture.
+  assert.match(decisionLog, /swipeEnabled=\{false\}/);
   assert.match(webTabs, /swipeEnabled: false/);
 });
 

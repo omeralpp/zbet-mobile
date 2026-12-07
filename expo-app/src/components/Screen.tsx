@@ -1,6 +1,8 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
+  useRef,
   type PropsWithChildren,
   type ReactNode,
   type RefObject
@@ -13,6 +15,7 @@ import {
   Text,
   View,
   useWindowDimensions,
+  type GestureResponderEvent,
   type ScrollViewProps,
   type StyleProp,
   type ViewStyle
@@ -34,6 +37,7 @@ import { RefreshDataButton } from "@/src/web/RefreshDataButton";
 import {
   edgeSwipe,
   shouldActivateEdgeSwipe,
+  shouldClaimSideSwipe,
   shouldCommitEdgeSwipe
 } from "@/src/navigation/tab-swipe";
 import {
@@ -83,6 +87,12 @@ type ScreenProps = PropsWithChildren<{
   brand?: boolean;
   brandMascotDock?: boolean;
   brandRefresh?: boolean;
+  /**
+   * Desktop web (≥768 px): the refresh control sits at the end of the title
+   * row on every page, so it is always in the same place and never floats over
+   * content. A page that has nothing to refresh sets this to false.
+   */
+  desktopRefresh?: boolean;
   showPreviewNotice?: boolean;
 }>;
 
@@ -122,11 +132,17 @@ export function Screen({
   brand = false,
   brandMascotDock = true,
   brandRefresh = true,
+  desktopRefresh = true,
   showPreviewNotice = true
 }: ScreenProps) {
   const { width } = useWindowDimensions();
-  const showsBrandBar =
-    brand && (Platform.OS !== "web" || !isAtLeast(resolveBreakpoint(width), "medium"));
+  const desktopWeb = Platform.OS === "web" && isAtLeast(resolveBreakpoint(width), "medium");
+  const showsBrandBar = brand && !desktopWeb;
+  const refreshControl = desktopWeb && desktopRefresh ? <RefreshDataButton /> : null;
+  const actions = action || refreshControl ? (
+    // Desktop keeps the top-right corner for the Jinx mascot (68 pt), as the old shell toolbar did.
+    <View style={[styles.actions, desktopWeb && styles.actionsBesideMascot]}>{action}{refreshControl}</View>
+  ) : null;
   const widened =
     wide && Platform.OS === "web"
       ? { maxWidth: wideContentMaxWidth(resolveBreakpoint(width)), paddingHorizontal: spacing.xxl }
@@ -249,6 +265,15 @@ export function Screen({
     swipeX,
     swipeWidth
   ]);
+  const touchStart = useRef({ x: 0, y: 0 });
+  const recordTouchStart = useCallback((event: GestureResponderEvent) => {
+    touchStart.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY };
+    return false;
+  }, []);
+  const claimSideSwipe = useCallback((event: GestureResponderEvent) => shouldClaimSideSwipe(
+    event.nativeEvent.pageX - touchStart.current.x,
+    event.nativeEvent.pageY - touchStart.current.y
+  ), []);
   const gestureEnabled = edgeSwipeBack;
   const gestureStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: swipeX.get() }]
@@ -258,16 +283,21 @@ export function Screen({
   // interface instead of as a divider, which is the whole difference between a
   // signature and a border. It is drawn only while the screen has a state to
   // report, so an inert screen has no rule under its title at all.
+  // One header grammar on every page: eyebrow above, then the title and the
+  // page's buttons on one centred row, then the subtitle. Buttons therefore
+  // line up with the title whatever context surrounds it.
   const header =
-    title || eyebrow || action ? (
+    title || eyebrow || actions ? (
       <View style={styles.headerBlock}>
         <View style={[styles.header, showsBrandBar && styles.headerUnderBrand]}>
-          <View style={styles.headerCopy}>
-            {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-            {title ? <Text accessibilityLabel={titleAccessibilityLabel} accessibilityRole="header" role="heading" aria-level={1} style={styles.title}>{title}</Text> : null}
-            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
+          <View style={styles.titleRow}>
+            <View style={styles.headerCopy}>
+              {title ? <Text accessibilityLabel={titleAccessibilityLabel} accessibilityRole="header" role="heading" aria-level={1} style={styles.title}>{title}</Text> : null}
+            </View>
+            {actions}
           </View>
-          {action}
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
         {accent ? (
           <LinearGradient
@@ -296,6 +326,12 @@ export function Screen({
       {showPreviewNotice && runtimeConfig.useMocks ? <View style={styles.previewNotice}><Text style={styles.previewText}>Örnek veriler · canlı veri değil</Text></View> : null}
       <GestureDetector gesture={panGesture}>
         <Animated.View
+          // A sideways swipe is never a tap (NXT-OBS-288): claiming it cancels the
+          // press under the finger. Web keeps the browser rule (a dragged touch
+          // never clicks), so only native screens claim.
+          onStartShouldSetResponderCapture={Platform.OS === "web" ? undefined : recordTouchStart}
+          onMoveShouldSetResponderCapture={Platform.OS === "web" ? undefined : claimSideSwipe}
+          onResponderTerminationRequest={() => true}
           style={[styles.gestureRoot, gestureEnabled ? gestureStyle : null]}
         >
           {fixedHeader}
@@ -368,11 +404,21 @@ const styles = StyleSheet.create({
   header: {
     minHeight: 64,
     paddingTop: spacing.lg,
+    justifyContent: "flex-end"
+  },
+  titleRow: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.md
   },
+  actions: {
+    flexDirection: "row",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: spacing.sm
+  },
+  actionsBesideMascot: { marginRight: 80 },
   headerUnderBrand: {
     minHeight: 0,
     paddingTop: 2

@@ -50,6 +50,8 @@ const requestTimeoutMs = 15_000;
 const totoDisplayHeaders = { "X-BTB-Toto-Display": "btb-toto-display.v1" };
 // This client reads `pending` (owner 2026-12-04): a reading still being written answers at once with its facts.
 const jinxPending = { headers: { "X-BTB-Jinx-Pending": "1" } };
+/** NXT-OBS-276: a GET reads facts or saved text; only an explicit POST may start a generation. */
+const jinxRead = (generate?: boolean) => (generate ? { ...jinxPending, method: "POST" } : jinxPending);
 const decisionContextHeaders = { "X-BTB-Decision-Context": "decision-context.v3", "X-BTB-Rebuild": "btb-rebuild.v1", "X-BTB-Selection-Display": "btb-selection-display.v2", "X-BTB-Match-Clock":"match-clock.v1" };
 
 export function createHttpMobileApi(baseUrl: string): MobileApi {
@@ -315,29 +317,29 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
       request("/v1/btb/matches/" + encodeURIComponent(key) + "/news-brief", jinxNewsBriefSchema,
         { headers: { "X-BTB-Jinx-News": "btb-jinx-news.v1", ...(refresh ? { "X-BTB-Jinx-News-Refresh": "1" } : {}) } }, signal, 70_000),
     getJinxSuperNews: (signal) => request("/v1/btb/jinx/v1/super-news", z.array(jinxNewsBriefSchema), {}, signal),
-    getJinxNotes: (key, signal) =>
+    getJinxNotes: (key, signal, generate) =>
       request("/v1/btb/matches/" + encodeURIComponent(key) + "/jinx-notes", jinxNotesSchema,
-        { headers: { "X-BTB-Jinx-Notes": "btb-jinx-notes.v1" } }, signal),
+        { headers: { "X-BTB-Jinx-Notes": "btb-jinx-notes.v1" }, ...(generate ? { method: "POST" } : {}) }, signal, generate ? 45_000 : undefined),
     getJinxDailyLines: (signal) =>
       request("/v1/btb/jinx/daily-lines", jinxDailyLinesSchema, { headers: { "X-BTB-Jinx-Lines": "btb-jinx-lines.v1" } }, signal),
-    getJinxCouponReading: (date, tier, fixtureId, signal) =>
-      request(`/v1/btb/jinx/v1/coupon-reading?date=${encodeURIComponent(date)}&tier=${tier}&fixture=${encodeURIComponent(fixtureId)}`, jinxInsightSchema, jinxPending, signal, 30_000),
+    getJinxCouponReading: (date, tier, fixtureId, signal, generate) =>
+      request(`/v1/btb/jinx/v1/coupon-reading?date=${encodeURIComponent(date)}&tier=${tier}&fixture=${encodeURIComponent(fixtureId)}`, jinxInsightSchema, jinxRead(generate), signal, 30_000),
     getJinxDailyBrief: (signal, generate) => request("/v1/btb/jinx/v1/daily-brief", jinxInsightSchema,
       generate ? { method: "POST" } : {}, signal, generate ? 65_000 : 30_000),
-    getJinxMatchStory: (key, signal) =>
-      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/story`, jinxInsightSchema, jinxPending, signal, 30_000),
-    getJinxTotoReading: (gcNo, version, signal) =>
-      request(`/v1/btb/jinx/v1/toto/${gcNo}/${version}`, jinxInsightSchema, jinxPending, signal, 30_000),
-    getJinxMatchDossier: (key, signal) =>
-      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/dossier`, jinxInsightSchema, jinxPending, signal, 30_000),
+    getJinxMatchStory: (key, signal, generate) =>
+      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/story`, jinxInsightSchema, jinxRead(generate), signal, 30_000),
+    getJinxTotoReading: (gcNo, version, signal, generate) =>
+      request(`/v1/btb/jinx/v1/toto/${gcNo}/${version}`, jinxInsightSchema, jinxRead(generate), signal, 30_000),
+    getJinxMatchDossier: (key, signal, generate) =>
+      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/dossier`, jinxInsightSchema, jinxRead(generate), signal, 30_000),
     getJinxWeeklyMemo: (signal, generate) => request("/v1/btb/jinx/v1/weekly", jinxInsightSchema,
       generate ? { method: "POST" } : {}, signal, generate ? 65_000 : 30_000),
-    getJinxDecisionReview: (key, decisionId, signal) =>
-      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/decisions/${encodeURIComponent(decisionId)}/review`, jinxInsightSchema, jinxPending, signal, 30_000),
-    getJinxLiveMoment: (key, signal) =>
-      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/moment`, jinxInsightSchema, jinxPending, signal, 30_000),
-    getJinxSearch: (query, signal) =>
-      request(`/v1/btb/jinx/v1/search?q=${encodeURIComponent(query)}`, jinxSearchSchema, {}, signal, 20_000),
+    getJinxDecisionReview: (key, decisionId, signal, generate) =>
+      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/decisions/${encodeURIComponent(decisionId)}/review`, jinxInsightSchema, jinxRead(generate), signal, 30_000),
+    getJinxLiveMoment: (key, signal, generate) =>
+      request(`/v1/btb/jinx/v1/matches/${encodeURIComponent(key)}/moment`, jinxInsightSchema, jinxRead(generate), signal, 30_000),
+    getJinxSearch: (query, signal, explicit) =>
+      request(`/v1/btb/jinx/v1/search?q=${encodeURIComponent(query)}`, jinxSearchSchema, explicit ? { method: "POST" } : {}, signal, 20_000),
     askJinx: (question, previous) =>
       request("/v1/btb/jinx/v1/ask", jinxAskSchema, { method: "POST", headers: { "X-BTB-Jinx-Ask": "v2" },
         body: JSON.stringify(previous ? { question, previous } : { question }) }, undefined, 45_000),

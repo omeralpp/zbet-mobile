@@ -15,7 +15,7 @@ import { decisionFilterMenuLayout } from "./decision-filter-menu";
  * instead of a row of full-height pills.
  */
 export const controlHeight = 36;
-export const controlRadius = 10;
+export const controlRadius = radii.round;
 export const controlHitSlop = { top: (interaction.minTouchTarget - controlHeight) / 2, bottom: (interaction.minTouchTarget - controlHeight) / 2 };
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];

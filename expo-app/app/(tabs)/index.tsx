@@ -39,7 +39,6 @@ import type { OverviewModuleId } from "@/src/layout/module-registry";
 import { useBreakpoint } from "@/src/layout/use-breakpoint";
 import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { canRefreshScreenQuery } from "@/src/web/refresh-data";
-import { RefreshDataButton } from "@/src/web/RefreshDataButton";
 import { TutorialTarget } from "@/src/tutorial/TutorialTarget";
 import { formatTodayEyebrow } from "@/src/utils/format";
 
@@ -302,7 +301,6 @@ export default function DashboardScreen() {
             style={({ hovered }) => [styles.layoutButton, (editingLayout || hovered) && styles.layoutButtonActive]}>
             <MaterialCommunityIcons aria-hidden name={editingLayout ? "check" : "view-dashboard-edit-outline"} color={semantic.intelligence} size={iconSizes.control} />
           </Pressable>
-          {desktop ? <RefreshDataButton /> : null}
         </View>
       ) : null}
       {...(story ? { subtitle: story } : {})}
@@ -365,7 +363,7 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   headerActions: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   layoutButton: { width: interaction.minTouchTarget, height: interaction.minTouchTarget, alignItems: "center", justifyContent: "center",
-    borderRadius: radii.md, borderWidth: 1, borderColor: colors.borderSoft },
+    borderRadius: radii.round, borderWidth: 1, borderColor: colors.border },
   layoutButtonActive: { backgroundColor: colors.surfaceStrong },
   selectionState: { gap: spacing.sm, padding: spacing.lg, borderRadius: 18, borderWidth: 1, borderColor: colors.borderSoft },
   // Desktop: an empty state is one quiet line, not a second card's worth of space.

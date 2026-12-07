@@ -460,6 +460,8 @@ paths:
         Gemini model writes Turkish lines that may cite only those headlines. Every bullet cites a listed source; DISABLED
         unless the BFF enables it.
         Display only; never feeds a BTB decision. Cache-Control no-store; the BFF caches briefs and spaces refreshes.
+        NXT-OBS-276 AI budget - a plain read never searches or calls the model; it returns the saved brief or
+        NOT_SCANNED. A scan needs the refresh header or POST (scanNewsBrief).
       parameters:
         - in: path
           name: key
@@ -487,13 +489,63 @@ paths:
               schema: { $ref: "#/components/schemas/JinxNewsBrief" }
         default:
           $ref: "#/components/responses/Error"
+    post:
+      operationId: scanNewsBrief
+      description: Explicit scan of the Jinx Maç gündemi (NXT-OBS-276); same answer as a GET with the refresh header.
+        Spacing and the daily cap still apply, so a repeat returns the saved brief.
+      parameters:
+        - in: path
+          name: key
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: X-BTB-Jinx-News
+          required: true
+          schema:
+            type: string
+            enum:
+              - btb-jinx-news.v1
+      responses:
+        "200":
+          description: The match's news brief or why there is none.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JinxNewsBrief" }
+        default:
+          $ref: "#/components/responses/Error"
   /v1/btb/matches/{key}/jinx-notes:
     get:
       operationId: getJinxNotes
       description: Jinx notes. One stored Turkish sentence per match moment (PRE from the cached news brief, DECISION per
         RB1 decision, POST once the match and its decisions are settled), written by a free Gemini model from
-        server-written facts; every number must come from the cited facts. A read generates at most one missing note.
+        server-written facts; every number must come from the cited facts. NXT-OBS-276 - a GET serves stored notes only;
+        POST (writeJinxNote) writes at most one missing note and returns the same shape.
         DISABLED unless the BFF enables it. Display only; never feeds a BTB decision.
+      parameters:
+        - in: path
+          name: key
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: X-BTB-Jinx-Notes
+          required: true
+          schema:
+            type: string
+            enum:
+              - btb-jinx-notes.v1
+      responses:
+        "200":
+          description: The match's stored notes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JinxNotes" }
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: writeJinxNote
+      description: Explicit request for the missing Jinx note (NXT-OBS-276). Writes at most one note; a stored note is reused.
       parameters:
         - in: path
           name: key
@@ -1852,7 +1904,7 @@ components:
       properties:
         schemaVersion: { type: string, enum: [btb-jinx-news.v1] }
         matchKey: { type: string, minLength: 1 }
-        status: { type: string, enum: [AVAILABLE, NO_RECENT_NEWS, DISABLED, FAILED, LIMITED, SKIPPED] }
+        status: { type: string, enum: [AVAILABLE, NO_RECENT_NEWS, DISABLED, FAILED, LIMITED, SKIPPED, NOT_SCANNED] }
         displayOnly: { type: boolean, enum: [true] }
         generatedAt: { type: [string, "null"], format: date-time }
         observedAt: { type: string, format: date-time }

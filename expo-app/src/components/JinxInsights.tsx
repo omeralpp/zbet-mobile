@@ -1,5 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMutation, useQuery, useQueryClient, type QueryKey, type UseQueryOptions } from "@tanstack/react-query";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -13,14 +12,18 @@ import { KarneLink } from "./KarneLink";
 import type { JinxInsight } from "@/src/api/jinx-insights-schema";
 
 /*
- * The four Jinx readings (NXT-OBS-268). Each hides itself while loading, on
- * an error or when the BFF has no facts, so a screen never waits for Jinx.
+ * The Jinx readings (NXT-OBS-268). Each hides itself while loading, on an
+ * error or when the BFF has no facts, so a screen never waits for Jinx.
+ * NXT-OBS-276 (AI budget): opening a screen only reads. A text written
+ * earlier shows at once; otherwise one tap asks the BFF to write it (POST),
+ * and the same facts reuse that text on every later read.
  */
 
 /** (c) Coupon match detail: the archive, the model's estimate and the price, compared. */
 export function JinxCouponReading({ day, tier, fixtureId }: { day: string; tier: "BANKO" | "DENGELI" | "RISKLI"; fixtureId: string }) {
-  const query = useQuery(jinxCouponReadingQuery(day, tier, fixtureId));
-  return <JinxInsightCard insight={query.isError ? undefined : query.data} standalone={false} title="Jinx'in okuması" />;
+  const config = jinxCouponReadingQuery(day, tier, fixtureId);
+  return <OnDemandReading action="Jinx yorumlasın" title="Jinx'in okuması" config={config} showFacts
+    generate={() => mobileApi.getJinxCouponReading(day, tier, fixtureId, undefined, true)} />;
 }
 
 /**
@@ -46,9 +49,8 @@ export function JinxDailyBrief() {
 
 /** (f) Toto program: its coupon shape, strongest and most uncertain picks. */
 export function JinxTotoReading({ gcNo, version }: { gcNo: number; version: number }) {
-  const [requested, setRequested] = useState(false);
-  const query = useQuery({ ...jinxTotoReadingQuery(gcNo, version, requested), refetchOnWindowFocus: false, refetchOnReconnect: false });
-  return <OnDemandReading action="Programı Jinx yorumlasın" title="Jinx programı anlatıyor" query={query} requested={requested} onRequest={() => setRequested(true)} />;
+  return <OnDemandReading action="Programı Jinx yorumlasın" title="Jinx programı anlatıyor" config={jinxTotoReadingQuery(gcNo, version)}
+    generate={() => mobileApi.getJinxTotoReading(gcNo, version, undefined, true)} />;
 }
 
 /* Owner 2026-12-04 (Jinx review items 4-8): analyst readings. Each shows its
@@ -68,7 +70,7 @@ function JinxReport({ period }: { period: "daily" | "weekly" }) {
     mutationFn: () => daily ? mobileApi.getJinxDailyBrief(undefined, true) : mobileApi.getJinxWeeklyMemo(undefined, true),
     onSuccess: async (insight) => {
       await client.cancelQueries({ queryKey: config.queryKey, exact: true });
-      client.setQueryData(config.queryKey, insight);
+      client.setQueryData<JinxInsight>(config.queryKey, insight);
     }
   });
   const insight = query.data;
@@ -103,38 +105,63 @@ function JinxReport({ period }: { period: "daily" | "weekly" }) {
 
 /** Karar incelemesi: what happened after one settled decision; it never grades the decision. */
 export function JinxDecisionReview({ matchKey, decisionId }: { matchKey: string; decisionId: string }) {
-  const [requested, setRequested] = useState(false);
-  const query = useQuery({ ...jinxDecisionReviewQuery(matchKey, decisionId, requested), refetchOnWindowFocus: false, refetchOnReconnect: false });
-  return <OnDemandReading action="Jinx karar incelemesini aç" title="Karar incelemesi" query={query} requested={requested} onRequest={() => setRequested(true)} />;
+  return <OnDemandReading action="Jinx karar incelemesini aç" title="Karar incelemesi" config={jinxDecisionReviewQuery(matchKey, decisionId)}
+    generate={() => mobileApi.getJinxDecisionReview(matchKey, decisionId, undefined, true)} />;
 }
 
 export function JinxMatchAnalysis({ matchKey, phase }: { matchKey: string; phase: "live" | "before" | "after" }) {
-  const [requested, setRequested] = useState(false);
-  const config = phase === "live" ? jinxLiveMomentQuery(matchKey, requested)
-    : phase === "before" ? jinxMatchDossierQuery(matchKey, requested) : jinxMatchStoryQuery(matchKey, requested);
-  const query = useQuery({ ...config, refetchOnWindowFocus: false, refetchOnReconnect: false });
+  const config = phase === "live" ? jinxLiveMomentQuery(matchKey)
+    : phase === "before" ? jinxMatchDossierQuery(matchKey) : jinxMatchStoryQuery(matchKey);
+  const generate = () => phase === "live" ? mobileApi.getJinxLiveMoment(matchKey, undefined, true)
+    : phase === "before" ? mobileApi.getJinxMatchDossier(matchKey, undefined, true) : mobileApi.getJinxMatchStory(matchKey, undefined, true);
   const title = phase === "live" ? "Canlı an" : phase === "before" ? "Maç dosyası" : "Maç hikâyesi";
   const action = phase === "live" ? "Canlı anı yorumla" : phase === "before" ? "Maç dosyasını hazırla" : "Maç hikâyesini hazırla";
-  return <OnDemandReading action={action} title={title} query={query} requested={requested} onRequest={() => setRequested(true)} />;
+  return <OnDemandReading action={action} title={title} config={config} generate={generate} />;
 }
 
-function OnDemandReading({ action, title, query, requested, onRequest }: {
-  action: string; title: string; query: UseQueryResult<JinxInsight>; requested: boolean; onRequest: () => void;
+
+/**
+ * One on-demand reading. The passive read (GET) never calls the model: it
+ * shows a text written before, or only the action. The action asks the BFF
+ * to write (POST); a `pending` answer is read again until the text lands.
+ * `showFacts` keeps the facts card visible before any request (coupon detail).
+ */
+function OnDemandReading<TKey extends QueryKey>({ action, title, config, generate, showFacts = false }: {
+  action: string; title: string; config: UseQueryOptions<JinxInsight, Error, JinxInsight, TKey> & { queryKey: TKey }; generate: () => Promise<JinxInsight>; showFacts?: boolean;
 }) {
-  const busy = requested && (query.isFetching || query.data?.pending === true);
-  const insight = requested ? query.data : undefined;
-  const message = requested && query.isError ? "Jinx yorumu alınamadı."
-    : insight?.status === "NO_FACTS" ? "Yorum için henüz yeterli veri yok."
-    : busy && !insight ? "Jinx yorumu hazırlanıyor…" : null;
+  const client = useQueryClient();
+  const query = useQuery({ ...config, refetchOnWindowFocus: false, refetchOnReconnect: false });
+  const write = useMutation({
+    mutationFn: generate,
+    onSuccess: async (insight) => {
+      await client.cancelQueries({ queryKey: config.queryKey, exact: true });
+      client.setQueryData<JinxInsight>(config.queryKey, insight);
+    }
+  });
+  const insight = query.isError && !write.isSuccess ? undefined : query.data;
+  if (!insight && query.isLoading) return null;
+  const written = insight?.source === "MODEL";
+  const noFacts = insight?.status === "NO_FACTS";
+  const requested = write.isPending || write.isSuccess || write.isError;
+  // A reading with no facts has nothing to write about: a passive read hides it.
+  if (noFacts && !requested) return null;
+  const busy = write.isPending || (requested && insight?.pending === true);
+  const message = write.isError ? "Jinx yorumu şu anda alınamadı."
+    : noFacts ? "Yorum için henüz yeterli veri yok."
+    : busy && !written ? "Jinx yorumu hazırlanıyor…"
+    : requested && !written ? "Jinx yorumu şu anda alınamadı; ölçülen bilgiler gösteriliyor." : null;
   return (
     <View style={styles.analysis}>
-      <Pressable accessibilityRole="button" accessibilityState={{ busy }} disabled={query.isFetching}
-        onPress={() => requested ? void query.refetch() : onRequest()}
-        style={({ pressed }) => [styles.ask, pressed && styles.pressed]}>
-        <Text style={styles.askText}>{query.isFetching ? "Hazırlanıyor…" : action}</Text>
-      </Pressable>
+      {written ? null : (
+        <Pressable accessibilityRole="button" accessibilityState={{ busy }} disabled={busy}
+          onPress={() => write.mutate()}
+          style={({ hovered, pressed }) => [styles.ask, (hovered || pressed || busy) && styles.pressed]}>
+          <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="creation-outline" size={iconSizes.inline} />
+          <Text style={styles.askText}>{busy ? "Hazırlanıyor…" : action}</Text>
+        </Pressable>
+      )}
       {message ? <Text accessibilityLiveRegion="polite" style={styles.reportDetail}>{message}</Text> : null}
-      <JinxInsightCard insight={insight} title={title} />
+      {written || requested || showFacts ? <JinxInsightCard insight={insight} standalone={!showFacts} title={title} /> : null}
     </View>
   );
 }

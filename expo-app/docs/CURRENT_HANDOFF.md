@@ -1,13 +1,51 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-12-05
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / d23c7c2`. C2 BFF `998357c` live.
+Son güncelleme: 2026-12-07
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / e71ac59` (BFF `f54f3d3`). Next batch: NXT-OBS-276/279/288, see below.
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## C2 form filter (2026-12-05, released)
+## Consistency and AI-budget batch (2026-12-07, NXT-OBS-276/279/288)
+
+- Owner request ("btb next cutover start", then: implement 276 and 279, run a
+  user consistency test on Android and web, apply the findings and deploy them
+  together). Owner popup decision: **Kaydırma = ekran içi**.
+- Gestures (288): the main tabs change only by the bottom bar or the desktop
+  rail, instantly (`swipeEnabled: false`, `animationEnabled: false`); a
+  horizontal swipe changes only the screen's own views (Canlı list views,
+  Raporlar report views). The decision log's inner Tümü/star pager no longer
+  swipes inside the report pager. Supersedes the NXT-OBS-286 exception.
+  A sideways swipe is never a tap: on native, `Screen` claims a horizontal
+  move beyond 12 dp in the capture phase so the card under the finger does not
+  open (emulator finding: an Özet card swipe opened Raporlar).
+- Buttons (288): `Screen` lays out eyebrow / title + actions / subtitle; on
+  desktop web the in-flow Yenile replaces the shell's floating toolbar and keeps
+  80 pt clear for the Jinx mascot. Pressable controls use `radii.round`;
+  text inputs, the owner-chosen 56 pt Bilyoner button and the v40 module toggle
+  keep their shapes. Raporlar's phone brand bar shows refresh like the others.
+- AI budget (276): Jinx GETs never call the model (coupon reading, story,
+  Toto, dossier, review, moment, notes, news brief, search); POST (or the
+  existing `X-BTB-Jinx-News-Refresh: 1`) writes, and a GET joins a running
+  generation. News adds status `NOT_SCANNED` (client schema and OpenAPI).
+  Clients show a saved text at once, otherwise one turquoise action. Ctrl+K
+  uses rule-only search; a submitted Jinx'e sor question may use the model.
+  Platform exception: Ctrl+K and the desktop split exist on web only.
+- Canlı (279): one page-level Yenile, wrapping section links in the desktop
+  detail pane, spacing between the scorecard and the news highlight, short
+  search hint on phones up to 440 pt. Source freshness beside the score still
+  waits for NXT-OBS-032.
+- Checks: `npm run check` 970/970, Expo Doctor 20/20, Android production JS
+  export (mock profile), verified web export, 1,224 BFF tests, CAP production
+  build. Edge headless captures before/after at 390 and 1440 px, both themes:
+  `.codex-artifacts/ux-consistency-20261207/`.
+- Emulator (x86_64 smoke APK against BFF f54f3d3): bottom-bar tabs change
+  instantly; a swipe over Özet cards stays on Özet while a tap still opens the
+  card; Raporlar swipes Karar günlüğü to Günlük kuponlar; Canlı swipes Tümü
+  to Seçimler without opening the match under the finger. Jinx POST actions
+  need the new BFF, so they are checked in the paired smoke.
+
 
 - Owner decision: C2 is now a form and league-table filter on the champion's
   decisions (BTB `BTB_C2_FORM_FILTER_V1`, TASK-0268). The single-fixture

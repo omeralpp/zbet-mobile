@@ -1,16 +1,19 @@
 import { useMemo } from "react";
 import { TopTabs } from "expo-router/js-top-tabs";
-import { Platform, StyleSheet, useWindowDimensions } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import { BottomTabBar } from "@/src/navigation/BottomTabBar";
-import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 import { colors } from "@/src/theme/theme";
 
+/**
+ * One gesture rule on every surface (owner decision 2026-12-07, NXT-OBS-288):
+ * main destinations change only through the bottom bar (Android) or the
+ * rail/tabs (web), and open at once. A horizontal swipe never leaves a screen;
+ * it only moves between that screen's own views (Canlı scopes, Raporlar
+ * views). This follows the Material bottom-navigation rule and removes the
+ * nested-pager edge handoff that let Canlı and Raporlar drift to a neighbour.
+ */
 export default function TabLayout() {
   const { width } = useWindowDimensions();
-  const reduceMotion = useReducedMotion();
-  // Web changes destinations through its tabs/rail. Avoid retaining a moving
-  // swipe offset across responsive width changes; Android keeps native swipes.
-  const animatePages = Platform.OS !== "web" && !reduceMotion;
   const initialLayout = useMemo(() => ({ width }), [width]);
 
   return (
@@ -19,19 +22,17 @@ export default function TabLayout() {
       keyboardDismissMode="on-drag"
       overScrollMode="never"
       screenOptions={{
-        animationEnabled: animatePages,
+        animationEnabled: false,
         lazy: false,
         sceneStyle: styles.scene,
-        swipeEnabled: animatePages
+        swipeEnabled: false
       }}
       tabBar={(props) => <BottomTabBar {...props} />}
       tabBarPosition="bottom"
     >
       <TopTabs.Screen name="index" options={{ title: "Özet" }} />
       <TopTabs.Screen name="live" options={{ title: "Canlı" }} />
-      {/* Raporlar has nested native pagers. Their boundary drags otherwise
-          hand off immediately to the neighbouring main tab on Android. */}
-      <TopTabs.Screen name="super" options={{ title: "Raporlar", swipeEnabled: false }} />
+      <TopTabs.Screen name="super" options={{ title: "Raporlar" }} />
       <TopTabs.Screen name="toto" options={{ title: "Toto" }} />
       <TopTabs.Screen name="more" options={{ title: "Daha Fazla" }} />
     </TopTabs>

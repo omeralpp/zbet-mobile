@@ -137,7 +137,8 @@ export function jinxSuperNewsQuery(focused: boolean) {
     enabled: focused, staleTime: 30_000, refetchInterval: focused ? 30_000 : false, retry: false });
 }
 /**
- * Jinx notes: one read when the match note opens. The BFF may write a missing note.
+ * Jinx notes: one read when the match note opens. NXT-OBS-276: the read serves
+ * stored notes only; a missing note is written on an explicit request.
  */
 export function jinxNotesQuery(key: string) {
   return queryOptions({ queryKey: ["jinxNotes", key], enabled: Boolean(key),
@@ -148,8 +149,10 @@ export function jinxNotesQuery(key: string) {
 export const jinxDailyLinesQuery = queryOptions({ queryKey: ["jinxDailyLines"], queryFn: ({ signal }) => mobileApi.getJinxDailyLines(signal),
   staleTime: 10 * 60_000, refetchInterval: 15 * 60_000, retry: false });
 /* Jinx insights (NXT-OBS-268). Each is stored server-side; reads are cheap and never retried.
-   A `pending` reading (owner 2026-12-04) shows its facts at once and asks again
-   while the model writes in the background, for at most PENDING_POLLS reads. */
+   NXT-OBS-276: these GETs never call the model. They show facts or a text written
+   earlier; an explicit request (POST, see JinxInsights) writes one. A `pending`
+   reading (owner 2026-12-04) is read again while the model writes in the
+   background, for at most PENDING_POLLS reads. */
 const PENDING_POLL_MS = 8_000, PENDING_POLLS = 12;
 function pendingPoll(otherwise: number | false) {
   return (query: { state: { data?: JinxInsight | undefined; dataUpdateCount: number } }) =>
@@ -161,35 +164,36 @@ export function jinxCouponReadingQuery(date: string, tier: "BANKO" | "DENGELI" |
 }
 export const jinxDailyBriefQuery = queryOptions({ queryKey: ["jinxDailyBrief"], queryFn: ({ signal }) => mobileApi.getJinxDailyBrief(signal),
   staleTime: 10 * 60_000, refetchInterval: 20 * 60_000, retry: false });
-export function jinxMatchStoryQuery(key: string, enabled: boolean) {
-  return queryOptions({ queryKey: ["jinxMatchStory", key], enabled: Boolean(key) && enabled,
+export function jinxMatchStoryQuery(key: string) {
+  return queryOptions({ queryKey: ["jinxMatchStory", key], enabled: Boolean(key),
     queryFn: ({ signal }) => mobileApi.getJinxMatchStory(key, signal), staleTime: 30 * 60_000, refetchInterval: pendingPoll(false), retry: false });
 }
-export function jinxTotoReadingQuery(gcNo: number, version: number, requested: boolean) {
-  return queryOptions({ queryKey: ["jinxTotoReading", gcNo, version], enabled: gcNo > 0 && version > 0 && requested,
+export function jinxTotoReadingQuery(gcNo: number, version: number) {
+  return queryOptions({ queryKey: ["jinxTotoReading", gcNo, version], enabled: gcNo > 0 && version > 0,
     queryFn: ({ signal }) => mobileApi.getJinxTotoReading(gcNo, version, signal), staleTime: 15 * 60_000, refetchInterval: pendingPoll(false), retry: false });
 }
 /** Maç dosyası: written before kickoff and stored; afterwards the stored text stays. */
-export function jinxMatchDossierQuery(key: string, enabled: boolean) {
-  return queryOptions({ queryKey: ["jinxMatchDossier", key], enabled: Boolean(key) && enabled,
+export function jinxMatchDossierQuery(key: string) {
+  return queryOptions({ queryKey: ["jinxMatchDossier", key], enabled: Boolean(key),
     queryFn: ({ signal }) => mobileApi.getJinxMatchDossier(key, signal), staleTime: 30 * 60_000, refetchInterval: pendingPoll(false), retry: false });
 }
 /** Haftanın analizi: the last full week; it changes only when a new week closes. */
 export const jinxWeeklyMemoQuery = queryOptions({ queryKey: ["jinxWeeklyMemo"], queryFn: ({ signal }) => mobileApi.getJinxWeeklyMemo(signal),
   staleTime: 60 * 60_000, retry: false });
 /** Karar incelemesi: one settled decision; settled history does not change. */
-export function jinxDecisionReviewQuery(key: string, decisionId: string, enabled: boolean) {
-  return queryOptions({ queryKey: ["jinxDecisionReview", key, decisionId], enabled: Boolean(key && decisionId) && enabled,
+export function jinxDecisionReviewQuery(key: string, decisionId: string) {
+  return queryOptions({ queryKey: ["jinxDecisionReview", key, decisionId], enabled: Boolean(key && decisionId),
     queryFn: ({ signal }) => mobileApi.getJinxDecisionReview(key, decisionId, signal), staleTime: 60 * 60_000, refetchInterval: pendingPoll(false), retry: false });
 }
 /** Canlı an: poll only while an explicitly requested reading is pending. */
-export function jinxLiveMomentQuery(key: string, live: boolean) {
-  return queryOptions({ queryKey: ["jinxLiveMoment", key], enabled: Boolean(key) && live,
+export function jinxLiveMomentQuery(key: string) {
+  return queryOptions({ queryKey: ["jinxLiveMoment", key], enabled: Boolean(key),
     queryFn: ({ signal }) => mobileApi.getJinxLiveMoment(key, signal), staleTime: 30_000, refetchInterval: pendingPoll(false), retry: false });
 }
-export function jinxSearchQuery(query: string) {
-  return queryOptions({ queryKey: ["jinxSearch", query], enabled: query.trim().length >= 3,
-    queryFn: ({ signal }) => mobileApi.getJinxSearch(query.trim(), signal), staleTime: 60 * 60_000, retry: false });
+/** `explicit` (a submitted question) may use the model; typing (Ctrl+K) reads with the rules alone. */
+export function jinxSearchQuery(query: string, explicit = false) {
+  return queryOptions({ queryKey: ["jinxSearch", query, explicit], enabled: query.trim().length >= 3,
+    queryFn: ({ signal }) => mobileApi.getJinxSearch(query.trim(), signal, explicit), staleTime: 60 * 60_000, retry: false });
 }
 export const jinxAiStatusQuery = queryOptions({ queryKey: ["jinxAiStatus"], queryFn: ({ signal }) => mobileApi.getJinxAiStatus(signal),
   staleTime: 30_000, refetchInterval: 60_000, retry: false });

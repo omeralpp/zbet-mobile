@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
-import { colors, iconSizes, spacing, typeScale } from "@/src/theme/theme";
+import { colors, iconSizes, radii, spacing, typeScale } from "@/src/theme/theme";
 
 /**
  * The app's one way to open Bilyoner (owner requests 2026-11-03, NXT-OBS-243).
@@ -65,6 +65,6 @@ const styles = StyleSheet.create({
   hover: { opacity: 0.9 },
   pressed: { opacity: 0.8 },
   label: { ...typeScale.identity, color: colors.background, fontWeight: "700" },
-  secondary: { alignSelf: "flex-start", minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 12, backgroundColor: colors.backgroundElevated, borderColor: colors.borderSoft, borderWidth: 1 },
+  secondary: { alignSelf: "flex-start", minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radii.round, backgroundColor: colors.backgroundElevated, borderColor: colors.borderSoft, borderWidth: 1 },
   secondaryLabel: { ...typeScale.bodyCompact, color: colors.blue, fontWeight: "700" }
 });

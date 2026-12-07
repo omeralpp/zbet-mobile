@@ -45,8 +45,8 @@ export function JinxNewsBrief({ matchKey, finished = false, standalone = false }
         {!finished && (view.canRefresh || refreshing) ? (
           <Pressable accessibilityRole="button" accessibilityState={{ busy: refreshing }} disabled={refreshing} onPress={() => { void refresh(); }}
             style={({ pressed, hovered }) => [styles.refresh, hovered && styles.hover, pressed && styles.pressed]}>
-            <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="refresh" size={iconSizes.inline} />
-            <Text style={styles.refreshText}>{refreshing ? "Taranıyor…" : "Yeniden tara"}</Text>
+            <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name={view.kind === "IDLE" ? "magnify" : "refresh"} size={iconSizes.inline} />
+            <Text style={styles.refreshText}>{refreshing ? "Taranıyor…" : view.kind === "IDLE" ? "Gündemi tara" : "Yeniden tara"}</Text>
           </Pressable>
         ) : null}
       </View>

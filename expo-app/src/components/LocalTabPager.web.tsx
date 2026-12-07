@@ -7,6 +7,7 @@ type LocalTabPagerProps<T extends string> = {
   tabPanelIdPrefix?: string;
   onSelect: (key: T) => void;
   renderPage: (key: T) => ReactNode;
+  swipeEnabled?: boolean;
   tabs: readonly T[];
 };
 

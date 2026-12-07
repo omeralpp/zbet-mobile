@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet } from "react-native";
-import { colors, interaction } from "@/src/theme/theme";
+import { colors, interaction, radii } from "@/src/theme/theme";
 
 /**
  * The brand bar's way into Bugün neler oldu (owner 2026-12-05), beside the
@@ -20,7 +20,7 @@ export function TodayButton() {
 }
 
 const styles = StyleSheet.create({
-  button: { width: interaction.minTouchTarget, height: interaction.minTouchTarget, alignItems: "center", justifyContent: "center", borderRadius: 14 },
+  button: { width: interaction.minTouchTarget, height: interaction.minTouchTarget, alignItems: "center", justifyContent: "center", borderRadius: radii.round },
   hovered: { backgroundColor: colors.surfaceStrong },
   pressed: { opacity: 0.6 }
 });

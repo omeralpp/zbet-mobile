@@ -10,6 +10,9 @@ type LocalTabPagerProps<T extends string> = {
   tabPanelIdPrefix?: string;
   onSelect: (key: T) => void;
   renderPage: (key: T) => ReactNode;
+  /** A pager nested inside another screen-level pager sets this to false, so
+   *  one swipe always means one thing: the screen's own views. */
+  swipeEnabled?: boolean;
   tabs: readonly T[];
 };
 
@@ -23,6 +26,7 @@ export function LocalTabPager<T extends string>({
   animateSelection = true,
   onSelect,
   renderPage,
+  swipeEnabled = true,
   tabs
 }: LocalTabPagerProps<T>) {
   const pagerRef = useRef<PagerView>(null);
@@ -60,7 +64,7 @@ export function LocalTabPager<T extends string>({
       }}
       overScrollMode="never"
       ref={pagerRef}
-      scrollEnabled={!reduceMotion}
+      scrollEnabled={swipeEnabled && !reduceMotion}
       style={styles.pager}
     >
       {tabs.map((key, index) => (

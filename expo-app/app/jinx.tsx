@@ -51,7 +51,7 @@ export default function JinxAskScreen() {
   const [asked, setAsked] = useState("");
   const [previous, setPrevious] = useState<JinxAskPrevious | null>(null);
   const ask = useMutation({ mutationFn: ({ question, previous: turn }: { question: string; previous: JinxAskPrevious | null }) => mobileApi.askJinx(question, turn) });
-  const search = useQuery(jinxSearchQuery(asked));
+  const search = useQuery(jinxSearchQuery(asked, true));
   const target = asked && !search.isError ? intentTarget(search.data?.intent) : null;
 
   const submit = (text = draft) => {

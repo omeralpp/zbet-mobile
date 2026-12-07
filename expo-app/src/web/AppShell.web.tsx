@@ -1,6 +1,6 @@
 import { useCallback, useState, useSyncExternalStore, type PropsWithChildren } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { usePathname, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { edgeRecoveryNeeded, reopenEdgeSession, subscribeToEdgeRecovery } from "@/src/auth/edge-session";
 import { isAtLeast } from "@/src/layout/breakpoints";
@@ -9,7 +9,6 @@ import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } f
 import { CommandPalette } from "./CommandPalette";
 import { DesktopSidebar } from "./DesktopSidebar";
 import { ShortcutHelp } from "./ShortcutHelp";
-import { RefreshDataButton } from "./RefreshDataButton";
 import type { ShortcutAction } from "./shortcuts";
 import { useDesktopShortcuts } from "./use-desktop-shortcuts";
 import { useSidebarPreference } from "./sidebar-preference";
@@ -24,7 +23,6 @@ const mainContentId = "btb-main-content";
  */
 export function AppShell({ children, signedIn, immersive = false }: PropsWithChildren<{ signedIn: boolean; immersive?: boolean }>) {
   const router = useRouter();
-  const pathname = usePathname();
   const breakpoint = useBreakpoint();
   const [overlay, setOverlay] = useState<"palette" | "help" | null>(null);
   const [returnFocus, setReturnFocus] = useState<HTMLElement | null>(null);
@@ -113,7 +111,6 @@ export function AppShell({ children, signedIn, immersive = false }: PropsWithChi
         ) : null}
         <View style={styles.content}>
           {children}
-          {desktop && pathname !== "/" && pathname !== "/super" ? <View style={styles.toolbar}><RefreshDataButton /></View> : null}
         </View>
       </View>
       {navigationEnabled && overlay === "palette" ? <AccessibleDialog label="Yüklenen verilerde ara" onClose={close} returnFocus={returnFocus}><CommandPalette onClose={close} /></AccessibleDialog> : null}
@@ -123,7 +120,6 @@ export function AppShell({ children, signedIn, immersive = false }: PropsWithChi
 }
 
 const styles = StyleSheet.create({
-  toolbar: { position: "absolute", top: 18, right: 96, zIndex: 2 },
   shell: {
     backgroundColor: colors.background,
     flex: 1,
@@ -138,6 +134,6 @@ const styles = StyleSheet.create({
   recoveryCopy: { flex: 1, minWidth: 0 },
   recoveryTitle: { ...typeScale.bodyCompact, fontWeight: "700", color: colors.text },
   recoveryText: { ...typeScale.bodyCompact, color: colors.textMuted },
-  recoveryButton: { justifyContent: "center", minHeight: interaction.minTouchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.md, backgroundColor: colors.actionFill },
+  recoveryButton: { justifyContent: "center", minHeight: interaction.minTouchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg, borderRadius: radii.round, backgroundColor: colors.actionFill },
   recoveryButtonText: { ...typeScale.bodyCompact, fontWeight: "700", color: colors.onAction }
 });

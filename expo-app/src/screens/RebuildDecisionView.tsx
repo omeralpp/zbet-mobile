@@ -31,7 +31,7 @@ import { useModuleLayout } from "@/src/layout/module-layout-store";
 import { ReorderableModuleList } from "@/src/layout/ReorderableModuleList";
 import { useBreakpoint } from "@/src/layout/use-breakpoint";
 import { TutorialTarget } from "@/src/tutorial/TutorialTarget";
-import { colors, iconSizes, interaction, semantic, shadows, spacing, typeScale } from "@/src/theme/theme";
+import { colors, iconSizes, interaction, radii, semantic, shadows, spacing, typeScale } from "@/src/theme/theme";
 import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 import { formatFixtureDateTime, formatSelection } from "@/src/utils/format";
 import { decisionMatchState } from "@/src/utils/decision-match-state";
@@ -511,7 +511,7 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
 const styles = StyleSheet.create({
   // The same room under the header as match detail (NXT-OBS-257).
   screen: { paddingTop: spacing.lg, gap: spacing.md },
-  headerAction: { width: interaction.minTouchTarget, height: interaction.minTouchTarget, alignItems: "center", justifyContent: "center", borderRadius: 14 },
+  headerAction: { width: interaction.minTouchTarget, height: interaction.minTouchTarget, alignItems: "center", justifyContent: "center", borderRadius: radii.round },
   hover: { backgroundColor: colors.surfaceStrong },
   pressed: { opacity: 0.72 },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
   condition: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: spacing.sm, rowGap: 2,
     borderRadius: 10, backgroundColor: colors.backgroundElevated, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
   conditionWarning: { color: semantic.warning },
-  outcomeAction: { alignSelf: "flex-start", minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 12, borderWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: 12, paddingVertical: 6 },
+  outcomeAction: { alignSelf: "flex-start", minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: radii.round, borderWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: 12, paddingVertical: 6 },
   pinned: { backgroundColor: colors.background, borderBottomWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: 2 },
   pinnedTitle: { color: colors.text, ...typeScale.identity, fontWeight: "700" },
   sectionNav: { minHeight: interaction.minTouchTarget },

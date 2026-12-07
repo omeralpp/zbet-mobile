@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, iconSizes, interaction, semantic, spacing, typeScale } from "@/src/theme/theme";
+import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { canRefreshScreenQuery } from "./refresh-data";
 
 /**
@@ -41,8 +41,8 @@ export function RefreshDataButton({ variant = "button" }: { variant?: "button" |
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm },
   button: { minHeight: interaction.minTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg,
-    borderRadius: 14, borderWidth: 1, borderColor: colors.border },
-  iconButton: { width: interaction.minTouchTarget, height: interaction.minTouchTarget, alignItems: "center", justifyContent: "center", borderRadius: 14 },
+    borderRadius: radii.round, borderWidth: 1, borderColor: colors.border },
+  iconButton: { width: interaction.minTouchTarget, height: interaction.minTouchTarget, alignItems: "center", justifyContent: "center", borderRadius: radii.round },
   hovered: { backgroundColor: colors.surfaceStrong },
   text: { color: colors.blue, ...typeScale.bodyCompact, fontWeight: "700" },
   status: { color: semantic.warning, ...typeScale.label },

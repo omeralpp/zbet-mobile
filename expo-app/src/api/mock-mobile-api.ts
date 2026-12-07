@@ -2,6 +2,7 @@ import { adaptationDeviationsSchema, type AdaptationDeviations } from "./adaptat
 import { mockDailyCouponWindow, mockDailyCoupons } from "./mock-daily-coupons";
 import { mockBetslipLegs, mockCreateBetslipFill, mockGetBetslipFill } from "./mock-betslip-fill";
 import { mockJinxDailyLines, mockJinxNewsBrief, mockJinxNotes } from "./mock-jinx-news";
+import type { JinxInsight } from "./jinx-insights-schema";
 import { mockJinxAiStatus, mockJinxAsk, mockJinxCouponReading, mockJinxDailyBrief, mockJinxDecisionReview, mockJinxLiveMoment, mockJinxMatchDossier, mockJinxMatchStory,
   mockJinxSearch, mockJinxTotoReading, mockJinxWeeklyMemo } from "./mock-jinx-insights";
 import { istanbulDay } from "@/src/utils/rebuild-log";
@@ -89,6 +90,15 @@ const mockAdaptations: AdaptationDeviations = {
     { deviation: "0.15", counter: 180, active: true }, { deviation: "0.20", counter: 200, active: true }, { deviation: "0.30", counter: 300, active: false }],
   changes: []
 };
+
+/* NXT-OBS-276: the mock keeps the BFF's budget rule. A read shows facts (or
+   a reading written earlier); an explicit request "writes" the model text. */
+const mockGenerated = new Set<string>();
+function mockOnDemand(key: string, insight: JinxInsight, generate?: boolean): JinxInsight {
+  if (generate) mockGenerated.add(key);
+  if (mockGenerated.has(key) || insight.source !== "MODEL") return insight;
+  return { ...insight, source: "FACTS", model: null, generatedAt: null, lines: insight.facts.map((fact) => ({ text: fact.text, facts: [fact.id] })) };
+}
 
 export const mockMobileApi: MobileApi = {
   async getDailyCoupons(date, signal) {
@@ -257,26 +267,33 @@ export const mockMobileApi: MobileApi = {
       valueEvidence: null });
     return packet;
   },
-  async getJinxNewsBrief(key, _refresh, signal) {
+  async getJinxNewsBrief(key, refresh, signal) {
     await mockDelay(signal);
-    return mockJinxNewsBrief(key);
+    // NXT-OBS-276: the brief is scanned only on request.
+    if (refresh) mockGenerated.add(`news:${key}`);
+    const brief = mockJinxNewsBrief(key);
+    return mockGenerated.has(`news:${key}`) || brief.status !== "AVAILABLE" ? brief
+      : { ...brief, status: "NOT_SCANNED", generatedAt: null, bullets: [], sources: [] };
   },
   async getJinxSuperNews(signal) {
     await mockDelay(signal);
     return mockMatches.filter((match) => (match.status === "LIVE" || match.status === "HALF_TIME") && match.rating > 0 && match.selectedOdd)
       .map((match) => mockJinxNewsBrief(match.key));
   },
-  async getJinxNotes(key, signal) {
+  async getJinxNotes(key, signal, generate) {
     await mockDelay(signal);
-    return mockJinxNotes(key);
+    // NXT-OBS-276: a read serves stored notes only; an explicit request writes one.
+    if (generate) mockGenerated.add(`notes:${key}`);
+    const notes = mockJinxNotes(key);
+    return mockGenerated.has(`notes:${key}`) ? notes : { ...notes, notes: [] };
   },
   async getJinxDailyLines(signal) {
     await mockDelay(signal);
     return mockJinxDailyLines();
   },
-  async getJinxCouponReading(date, tier, fixtureId, signal) {
+  async getJinxCouponReading(date, tier, fixtureId, signal, generate) {
     await mockDelay(signal);
-    return mockJinxCouponReading(date, tier, fixtureId);
+    return mockOnDemand(`coupon:${date}:${tier}:${fixtureId}`, mockJinxCouponReading(date, tier, fixtureId), generate);
   },
   async getJinxDailyBrief(signal, generate) {
     await mockDelay(signal);
@@ -284,17 +301,17 @@ export const mockMobileApi: MobileApi = {
     return generate ? brief : { ...brief, source: "FACTS", model: null, generatedAt: null,
       lines: brief.facts.map(fact => ({ text: fact.text, facts: [fact.id] })) };
   },
-  async getJinxMatchStory(key, signal) {
+  async getJinxMatchStory(key, signal, generate) {
     await mockDelay(signal);
-    return mockJinxMatchStory(key);
+    return mockOnDemand(`story:${key}`, mockJinxMatchStory(key), generate);
   },
-  async getJinxTotoReading(gcNo, version, signal) {
+  async getJinxTotoReading(gcNo, version, signal, generate) {
     await mockDelay(signal);
-    return mockJinxTotoReading(gcNo, version);
+    return mockOnDemand(`toto:${gcNo}:${version}`, mockJinxTotoReading(gcNo, version), generate);
   },
-  async getJinxMatchDossier(key, signal) {
+  async getJinxMatchDossier(key, signal, generate) {
     await mockDelay(signal);
-    return mockJinxMatchDossier(key);
+    return mockOnDemand(`dossier:${key}`, mockJinxMatchDossier(key), generate);
   },
   async getJinxWeeklyMemo(signal, generate) {
     await mockDelay(signal);
@@ -302,13 +319,13 @@ export const mockMobileApi: MobileApi = {
     return generate ? memo : { ...memo, source: "FACTS", model: null, generatedAt: null,
       lines: memo.facts.map(fact => ({ text: fact.text, facts: [fact.id] })) };
   },
-  async getJinxDecisionReview(key, decisionId, signal) {
+  async getJinxDecisionReview(key, decisionId, signal, generate) {
     await mockDelay(signal);
-    return mockJinxDecisionReview(key, decisionId);
+    return mockOnDemand(`review:${key}:${decisionId}`, mockJinxDecisionReview(key, decisionId), generate);
   },
-  async getJinxLiveMoment(key, signal) {
+  async getJinxLiveMoment(key, signal, generate) {
     await mockDelay(signal);
-    return mockJinxLiveMoment(key);
+    return mockOnDemand(`moment:${key}`, mockJinxLiveMoment(key), generate);
   },
   async getJinxSearch(query, signal) {
     await mockDelay(signal);

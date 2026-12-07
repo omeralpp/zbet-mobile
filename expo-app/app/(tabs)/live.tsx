@@ -192,6 +192,8 @@ export default function LiveScreen() {
   const splitLayout = Platform.OS === "web" && isAtLeast(breakpoint, "wide");
   const { width, fontScale } = useWindowDimensions();
   const compactFilters = !splitLayout && width < 380 * Math.max(1, fontScale);
+  // Phones up to 440 pt share the search row with the switch, so the shorter placeholder fits (NXT-OBS-279).
+  const shortSearchHint = !splitLayout && width < 440 * Math.max(1, fontScale);
   const inlineViewCounts = splitLayout || width >= 280 * Math.max(1, fontScale);
   // The phone list can use the Özet card form to fit more matches (NXT-OBS-251).
   const { density } = useListDensity();
@@ -410,7 +412,7 @@ export default function LiveScreen() {
         <View style={[styles.searchField, searchFocused && styles.searchFieldFocused,
           Platform.OS === "web" && searchFocused && styles.searchFieldFocusedWeb]}>
           <MaterialCommunityIcons aria-hidden color={colors.textMuted} name="magnify" size={iconSizes.inline} />
-          <TextInput accessibilityLabel="Takım veya lig ara" accessibilityHint={Platform.OS === "web" ? "Yalnız seçili kapsamın maçlarında arar. Escape aramayı temizler." : "Yalnız seçili kapsamın maçlarında arar."} placeholder={compactFilters ? "Takım / lig ara" : "Takım veya lig ara"}
+          <TextInput accessibilityLabel="Takım veya lig ara" accessibilityHint={Platform.OS === "web" ? "Yalnız seçili kapsamın maçlarında arar. Escape aramayı temizler." : "Yalnız seçili kapsamın maçlarında arar."} placeholder={shortSearchHint ? "Takım / lig ara" : "Takım veya lig ara"}
             placeholderTextColor={colors.textMuted} value={search} onChangeText={setSearch}
             onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)}
             onKeyPress={event => { if (event.nativeEvent.key === "Escape" && search) { event.stopPropagation(); setSearch(""); } }}
@@ -481,7 +483,6 @@ export default function LiveScreen() {
         <View style={[showSplit ? styles.splitList : styles.single, detailExpanded && styles.hiddenList]}>
         <LocalTabPager
           activeKey={tab}
-          animateSelection={false}
           onSelect={changeTab}
           renderPage={(pageTab) => (
             <FlatList
@@ -627,7 +628,7 @@ const styles = StyleSheet.create({
   hiddenList: { display: "none" },
   expandedDetail: { borderLeftWidth: 0 },
   detailActions: { alignItems: "flex-end", paddingBottom: spacing.sm },
-  expandAction: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md },
+  expandAction: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: colors.blueSoft, borderRadius: radii.round },
   expandText: { ...typeScale.label, color: colors.blue },
   searchRow: { flexDirection: "row", gap: spacing.sm, alignItems: "center", marginBottom: spacing.sm },
   searchField: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: "row", alignItems: "center", gap: spacing.sm,
@@ -636,11 +637,11 @@ const styles = StyleSheet.create({
   searchFieldFocused: { borderColor: semantic.intelligence },
   searchFieldFocusedWeb: { outlineColor: semantic.intelligence, outlineOffset: 1, outlineStyle: "solid", outlineWidth: 2 },
   filtersToggle: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs, paddingHorizontal: spacing.sm,
-    borderColor: colors.border, borderWidth: 1, borderRadius: 14, backgroundColor: colors.backgroundElevated },
+    borderColor: colors.border, borderWidth: 1, borderRadius: radii.round, backgroundColor: colors.backgroundElevated },
   filtersToggleOpen: { borderColor: semantic.intelligence, backgroundColor: colors.blueSoft },
   filtersToggleText: { ...typeScale.bodyCompact, color: colors.text, fontWeight: "700" },
   fixtureSwitch: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.sm,
-    borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.backgroundElevated },
+    borderWidth: 1, borderColor: colors.border, borderRadius: radii.round, backgroundColor: colors.backgroundElevated },
   fixtureSwitchHover: { backgroundColor: colors.surfaceStrong },
   fixtureSwitchLabel: { ...typeScale.bodyCompact, color: colors.text, fontWeight: "700" },
   fixtureSwitchTrack: { width: 38, height: 22, borderWidth: 1, borderColor: colors.border, borderRadius: radii.round,
