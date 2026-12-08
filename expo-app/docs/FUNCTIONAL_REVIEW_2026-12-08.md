@@ -6,6 +6,13 @@ deliver a verified release candidate with a release decision per screen.
 Commit/push, BFF restart, signed APK distribution and web publication each
 wait for their own approval. None of them happened in this review.
 
+**Release outcome (added 2026-12-08):** the fixes were committed as `895323d`
+and released as the coordinated pair
+`client-895323d9faf8107414da8b36ccae82f7218a972d-E2919C49F6DD-3098CE17C45C`
+with BFF `feb1bc1` after the owner approved all four gates. The owner passed
+phone tests P1–P7 (B1 did not reproduce on the phone) and the web smoke; the
+batch is COMPLETE. Receipts: `btb-codex/docs/evidence/mobile-functional-895323d-*.json`.
+
 ## Versions (kept separate)
 
 | Version | What it is | State |

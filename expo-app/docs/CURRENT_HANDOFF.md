@@ -1,13 +1,28 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-08
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / e594777` (BFF `71b00a8`). Batch NXT-OBS-276/279/288 delivered, see below.
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 895323d` (BFF `feb1bc1`). Functional review batch delivered, see below.
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Functional review of the jury polish (2026-12-08, local, uncommitted)
+## Accepted pair 895323d (2026-12-08, COMPLETE)
+
+- Carries the Toto coupon budget (d43cd2d), the jury polish (24749e5) and the
+  functional review fixes F1–F6 (895323d), with BFF `feb1bc1`.
+- Batch `client-895323d9faf8107414da8b36ccae82f7218a972d-E2919C49F6DD-3098CE17C45C`:
+  APK `btb-mobile-next-895323d-functional-arm64.apk` (SHA-256
+  `E2919C49F6DD383180A1F559C314BE78FB03C73F185E4F80385234BB713F86C0`, arm64,
+  private Drive, owner-installed, phone tests P1–P7 passed; B1 did not
+  reproduce on the phone), web `20261208T121051Z-895323d` (79/79 served
+  assets verified, Access 302), owner web smoke passed. Status COMPLETE.
+- BFF runs from `C:/dev/btb-runtime/releases/mobile-functional-895323d-cap-feb1bc1`;
+  the BFF task is registered there. Previous pair: `e594777` + BFF `71b00a8`.
+- Receipts: `btb-codex/docs/evidence/mobile-functional-895323d-*.json`. Local
+  APKs: only the 895323d one remains.
+
+## Functional review of the jury polish (2026-12-08, released in 895323d)
 
 - Report, per-screen release decision, blockers and the phone test list:
   [FUNCTIONAL_REVIEW_2026-12-08.md](FUNCTIONAL_REVIEW_2026-12-08.md).
@@ -17,12 +32,11 @@ and the dated release reports/receipts.
   list taller than normal). Android and web both.
 - Tests 991/991, tsc, eslint, Android bundle and verified web export clean.
   Test APK `functional-test2-x86_64` on the emulator only.
-- Blockers: B1 Android recovery after network loss (seen on the emulator,
-  phone check first), B2 BFF `feb1bc1` restart for budget data, B3
-  coordinated release. Commit/push, BFF restart, signed APK distribution and
-  web publication each await separate approval.
+- B1 (Android recovery after network loss) was an emulator-only signature: the
+  phone check passed. B2 (BFF `feb1bc1`) and B3 (coordinated release) are done
+  in the accepted pair above.
 
-## Jury polish batch (2026-12-08, pushed 24749e5, APK delivered, not installed)
+## Jury polish batch (2026-12-08, pushed 24749e5, released in 895323d)
 
 - Screen review, fixes, scores, demo flow and open items:
   [JURY_POLISH_REVIEW_2026-12-08.md](JURY_POLISH_REVIEW_2026-12-08.md).
@@ -32,7 +46,7 @@ and the dated release reports/receipts.
   APK (`-v2`) on the emulator only. Commit/push, BFF restart (budget data), signed
   APK distribution and web publication each await separate approval.
 
-## Toto coupon budget batch (2026-12-08, pushed d43cd2d + BFF feb1bc1, not released)
+## Toto coupon budget batch (2026-12-08, pushed d43cd2d + BFF feb1bc1, released in 895323d)
 
 - Owner request: "Kupon bütçesi" on the Toto program detail, Android and web.
   Status: committed and pushed (owner approval). No BFF restart,
