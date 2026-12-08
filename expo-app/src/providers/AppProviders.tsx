@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { AppState, Platform, type AppStateStatus } from "react-native";
+import { shouldRetryQuery } from "@/src/api/query-retry";
 import { useNotificationRuntime } from "@/src/notifications/notification-runtime";
 import { refreshPerformanceWidgetFromApi } from "@/src/widgets/performance-widget";
 import { AuthProvider } from "@/src/auth/AuthProvider";
@@ -22,7 +23,7 @@ export function AppProviders({ children }: PropsWithChildren) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            retry: 2,
+            retry: shouldRetryQuery,
             gcTime: 15 * 60 * 1000,
             refetchOnReconnect: true
           }

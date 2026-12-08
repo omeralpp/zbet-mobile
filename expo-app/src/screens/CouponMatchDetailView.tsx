@@ -19,6 +19,7 @@ import { Screen } from "@/src/components/Screen";
 import { EmptyState, LoadingState } from "@/src/components/StateView";
 import { SurfaceMaterial } from "@/src/components/SurfaceMaterial";
 import { TeamLogo } from "@/src/components/TeamLogo";
+import { classifyUiError } from "@/src/components/ui-error";
 import { buildBilyonerMatchUrl } from "@/src/external/bilyoner";
 import { isAtLeast } from "@/src/layout/breakpoints";
 import { useBreakpoint } from "@/src/layout/use-breakpoint";
@@ -77,7 +78,8 @@ export function CouponMatchDetailView({ fixture, day, tier: tierId, origin }: { 
   const latest = open && leg ? latestOddsMap(odds.isError ? undefined : odds.data).get(`${tierId}|${leg.fixtureId}`) : undefined;
   const evidence = useQuery(dailyCouponEvidenceQuery(day, valid && Boolean(publication)));
   const record = useQuery({ ...dailyCouponWindowQuery(day, 30, day === today && focused), enabled: valid && Boolean(publication) });
-  // Crests come from the BTB match when the leg is a BTB fixture.
+  // Crests come from the BTB match when the leg is a BTB fixture; its rows are cleared after the day closes,
+  // so the statistics link appears only while the record exists.
   const match = useQuery({ ...matchQuery(leg?.matchKey ?? ""), enabled: Boolean(leg?.matchKey), retry: false });
   const back = () => {
     if (router.canGoBack()) router.back();
@@ -197,9 +199,11 @@ export function CouponMatchDetailView({ fixture, day, tier: tierId, origin }: { 
       ) : null}
       <Text style={styles.footnote}>Arşiv sayıları ve model tahmini yayın anında dondurulmuştur. Oranın karşılığı bahis şirketinin marjını da içerir; hiçbiri sonucun garantisi değildir.</Text>
       <JinxCouponReading day={day} fixtureId={leg.fixtureId} tier={coupon.tier} />
-      {leg.matchKey ? <Action icon="chevron-right" title="Maçın tüm istatistikleri" onPress={() => {
+      {leg.matchKey && match.data ? <Action icon="chevron-right" title="Maçın tüm istatistikleri" onPress={() => {
         if (leg.matchKey) router.push({ pathname: "/match/[key]", params: { key: leg.matchKey, from: "/super" } });
-      }} /> : null}
+      }} /> : leg.matchKey && classifyUiError(match.error) === "NOT_FOUND" ? (
+        <Text style={styles.footnote} testID="coupon-match-record-closed">Maç kaydı gün sonunda kapandı; seçim ve sonuç bu sayfada.</Text>
+      ) : null}
     </View>
   );
 

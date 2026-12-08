@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSingleFlight } from "@/src/api/single-flight";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { mobileApi } from "@/src/api";
 import { pickJinxNote, type JinxNotes } from "@/src/api/jinx-notes-schema";
@@ -19,6 +20,7 @@ export function JinxNote({ matchKey, decisionId }: { matchKey: string; decisionI
   const client = useQueryClient();
   const config = jinxNotesQuery(matchKey);
   const query = useQuery(config);
+  const once = useSingleFlight();
   const write = useMutation({
     mutationFn: () => mobileApi.getJinxNotes(matchKey, undefined, true),
     onSuccess: async (notes) => {
@@ -36,7 +38,7 @@ export function JinxNote({ matchKey, decisionId }: { matchKey: string; decisionI
         {message ? <Text accessibilityLiveRegion="polite" style={styles.muted}>{message}</Text> : null}
         {query.isLoading ? null : (
           <Pressable accessibilityRole="button" accessibilityState={{ busy: write.isPending }} disabled={write.isPending}
-            onPress={() => write.mutate()} style={({ hovered, pressed }) => [styles.action, (hovered || pressed || write.isPending) && styles.pressed]}>
+            onPress={() => once(() => write.mutateAsync())} style={({ hovered, pressed }) => [styles.action, (hovered || pressed || write.isPending) && styles.pressed]}>
             <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="creation-outline" size={iconSizes.inline} />
             <Text style={styles.actionText}>{write.isPending ? "Yazılıyor…" : "Jinx notu yazsın"}</Text>
           </Pressable>

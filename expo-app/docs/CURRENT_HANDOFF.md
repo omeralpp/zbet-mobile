@@ -7,7 +7,22 @@ Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Jury polish batch (2026-12-08, local, uncommitted)
+## Functional review of the jury polish (2026-12-08, local, uncommitted)
+
+- Report, per-screen release decision, blockers and the phone test list:
+  [FUNCTIONAL_REVIEW_2026-12-08.md](FUNCTIONAL_REVIEW_2026-12-08.md).
+- Six confirmed bugs fixed in the working tree on top of `24749e5` (F1–F6: two
+  dead match links after the day closes, double-tap duplicate requests,
+  retries on 404/401/403, Özet coupons lost on one failed refresh, compact
+  list taller than normal). Android and web both.
+- Tests 991/991, tsc, eslint, Android bundle and verified web export clean.
+  Test APK `functional-test2-x86_64` on the emulator only.
+- Blockers: B1 Android recovery after network loss (seen on the emulator,
+  phone check first), B2 BFF `feb1bc1` restart for budget data, B3
+  coordinated release. Commit/push, BFF restart, signed APK distribution and
+  web publication each await separate approval.
+
+## Jury polish batch (2026-12-08, pushed 24749e5, APK delivered, not installed)
 
 - Screen review, fixes, scores, demo flow and open items:
   [JURY_POLISH_REVIEW_2026-12-08.md](JURY_POLISH_REVIEW_2026-12-08.md).

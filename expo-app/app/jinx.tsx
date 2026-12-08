@@ -16,6 +16,7 @@ import { JinxAvatar } from "@/src/mascot/JinxAvatar";
 import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } from "@/src/theme/theme";
 import { intentTarget } from "@/src/utils/search-intent";
 import { factHref, matchQuestions, previousTurn } from "@/src/utils/jinx-ask";
+import { useSingleFlight } from "@/src/api/single-flight";
 
 /**
  * Jinx'e sor (NXT-OBS-268 a, d). One question goes two ways at once: the BFF
@@ -52,6 +53,7 @@ export default function JinxAskScreen() {
   const [previous, setPrevious] = useState<JinxAskPrevious | null>(null);
   const ask = useMutation({ mutationFn: ({ question, previous: turn }: { question: string; previous: JinxAskPrevious | null }) => mobileApi.askJinx(question, turn) });
   const search = useQuery(jinxSearchQuery(asked, true));
+  const once = useSingleFlight();
   const target = asked && !search.isError ? intentTarget(search.data?.intent) : null;
 
   const submit = (text = draft) => {
@@ -59,10 +61,10 @@ export default function JinxAskScreen() {
     if (question.length < 3 || ask.isPending) return;
     // The answered turn on screen becomes the follow-up's context.
     const turn = previousTurn(asked, ask.data) ?? null;
+    if (!once(() => ask.mutateAsync({ question, previous: turn }))) return;
     setPrevious(turn);
     setDraft(question);
     setAsked(question);
-    ask.mutate({ question, previous: turn });
   };
   const newTopic = () => {
     setPrevious(null);

@@ -37,7 +37,9 @@ export function DailyCouponsOverview({ active, now }: { active: boolean; now: nu
   const wide = Platform.OS === "web" && contentWidth >= 660;
   const today = istanbulDay(now);
   const query = useQuery({ ...dailyCouponsQuery(today, true), refetchInterval: active ? 30_000 : false });
-  const day = query.isError ? undefined : query.data;
+  // A failed background refresh keeps the day's last verified list: the 11.00
+  // bulletin does not change, and the next refresh retries on its own.
+  const day = query.data;
   const tiers = day?.status === "AVAILABLE" ? sortedTiers(day) : [];
   const entries = tiers.flatMap((tier) => tier.status === "AVAILABLE" ? [{ day: today, tier }] : []);
   const matchQuery = useQuery(dailyCouponMatchStatesQuery(currentCouponMatchKeys(entries, today), active));
@@ -64,7 +66,7 @@ export function DailyCouponsOverview({ active, now }: { active: boolean; now: nu
         title="Günlük kuponlar"
       />
       {query.isPending ? <Notice icon="progress-clock" message="Bugünün kupon yayını kontrol ediliyor." title="Kuponlar yükleniyor" /> : null}
-      {query.isError || day?.status === "UNAVAILABLE" ? (
+      {(query.isError && !query.data) || day?.status === "UNAVAILABLE" ? (
         <Notice icon="cloud-alert-outline" message="Bugünün kupon yayını doğrulanamadı. Geçmiş sonuçlar Karar günlüğünde." onRetry={() => { void query.refetch(); }} title="Kuponlar şu an alınamadı" />
       ) : null}
       {day?.status === "AWAITING_PUBLICATION" ? (

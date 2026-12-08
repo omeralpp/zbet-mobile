@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSingleFlight } from "@/src/api/single-flight";
 import { useRouter } from "expo-router";
 import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { Action } from "./RebuildEvidencePanel";
@@ -40,6 +41,7 @@ const toneIcons = {
 export function BetslipFillPanel({ target, style }: { target: BetslipFillTarget; style?: StyleProp<ViewStyle> }) {
   const router = useRouter();
   const [requestId, setRequestId] = useState<string | null>(null);
+  const once = useSingleFlight();
   const create = useMutation({
     mutationFn: () => mobileApi.createBetslipFill(target),
     onSuccess: (fill) => setRequestId(fill.id)
@@ -59,7 +61,7 @@ export function BetslipFillPanel({ target, style }: { target: BetslipFillTarget;
   const total = fill ? observedTotalOdds(fill) : null;
   const createError = create.error instanceof MobileApiError || create.error instanceof Error ? create.error.message : null;
 
-  const fillOnComputer = () => { if (!active) create.mutate(); };
+  const fillOnComputer = () => { if (!active) once(() => create.mutateAsync()); };
   return (
     <View style={[styles.panel, style]}>
       <Text style={styles.message}>{betslipReplaceNotice}</Text>

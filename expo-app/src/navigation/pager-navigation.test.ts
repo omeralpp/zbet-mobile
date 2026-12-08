@@ -105,10 +105,27 @@ test("Super outcome band owns current-match navigation without a second button",
     /<Pressable\s+accessibilityHint="Bu karşılaşmanın güncel maç detayını açar"/
   );
   assert.equal(detail.match(/onPress=\{openMatch\}/g)?.length, 1);
-  assert.match(detail, /matchKey \? \(/);
+  // The link shows only while the match record exists; a cleared record says so instead.
+  assert.match(detail, /matchOpenable \? \(/);
+  assert.match(detail, /matchGone \? \(/);
   assert.match(detail, /name="chevron-right"/);
   assert.doesNotMatch(
     detail,
     /<Text[^>]*>\s*Güncel maç görünümünü aç\s*<\/Text>/s
   );
+});
+
+test("past coupon legs link to match statistics only while the match record exists", () => {
+  const detail = source("src/screens/CouponMatchDetailView.tsx");
+
+  assert.match(detail, /leg\.matchKey && match\.data \? <Action icon="chevron-right" title="Maçın tüm istatistikleri"/);
+  assert.match(detail, /classifyUiError\(match\.error\) === "NOT_FOUND"/);
+  assert.match(detail, /testID="coupon-match-record-closed"/);
+});
+
+test("the phone compact list skips the empty pre-match decision line like the full card", () => {
+  const card = source("src/components/MatchCard.tsx");
+
+  assert.match(card, /\) : compact && \(dense \|\| !quietPreMatch\) \? \(/);
+  assert.match(card, /\) : quietPreMatch \? null : \(/);
 });

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey, type UseQueryOptions } from "@tanstack/react-query";
+import { useSingleFlight } from "@/src/api/single-flight";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -66,6 +67,7 @@ function JinxReport({ period }: { period: "daily" | "weekly" }) {
   const client = useQueryClient();
   const config = daily ? jinxDailyBriefQuery : jinxWeeklyMemoQuery;
   const query = useQuery(config);
+  const once = useSingleFlight();
   const generate = useMutation({
     mutationFn: () => daily ? mobileApi.getJinxDailyBrief(undefined, true) : mobileApi.getJinxWeeklyMemo(undefined, true),
     onSuccess: async (insight) => {
@@ -90,7 +92,7 @@ function JinxReport({ period }: { period: "daily" | "weekly" }) {
         </View>
         {ready ? null : (
           <Pressable accessibilityRole="button" accessibilityState={{ busy: generate.isPending }}
-            disabled={generate.isPending || noFacts} onPress={() => generate.mutate()}
+            disabled={generate.isPending || noFacts} onPress={() => once(() => generate.mutateAsync())}
             style={({ hovered, pressed }) => [styles.ask, (hovered || pressed || generate.isPending || noFacts) && styles.pressed]}>
             <Text style={styles.askText}>{generate.isPending ? "Hazırlanıyor…" : "Jinx yorumlasın"}</Text>
           </Pressable>
@@ -131,6 +133,7 @@ function OnDemandReading<TKey extends QueryKey>({ action, title, config, generat
 }) {
   const client = useQueryClient();
   const query = useQuery({ ...config, refetchOnWindowFocus: false, refetchOnReconnect: false });
+  const once = useSingleFlight();
   const write = useMutation({
     mutationFn: generate,
     onSuccess: async (insight) => {
@@ -154,7 +157,7 @@ function OnDemandReading<TKey extends QueryKey>({ action, title, config, generat
     <View style={styles.analysis}>
       {written ? null : (
         <Pressable accessibilityRole="button" accessibilityState={{ busy }} disabled={busy}
-          onPress={() => write.mutate()}
+          onPress={() => once(() => write.mutateAsync())}
           style={({ hovered, pressed }) => [styles.ask, (hovered || pressed || busy) && styles.pressed]}>
           <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="creation-outline" size={iconSizes.inline} />
           <Text style={styles.askText}>{busy ? "Hazırlanıyor…" : action}</Text>

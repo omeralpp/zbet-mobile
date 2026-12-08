@@ -39,6 +39,7 @@ import { formatDecimal, formatQuote, formatScore, formatSupport, formatUnits, re
 import { publishedParts } from "@/src/utils/rebuild-log";
 import { matchDecisionStatus, verifiedDecisionScore } from "@/src/utils/match-decision-status";
 import { JinxDecisionReview } from "@/src/components/JinxInsights";
+import { classifyUiError } from "@/src/components/ui-error";
 
 const capLabel: Record<string, string> = { sample: "Havuz", direction: "Yön", timing: "Ölçüm zamanı", xg: "xG kapsamı", time_goals: "Dakika / gereken gol" };
 const sectionTitles: Record<SuperDetailModuleId, string> = {
@@ -147,6 +148,10 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
     try { await Promise.all([report.refetch(), ...(matchKey ? [rebuild.refetch(), ...(record ? [pending ? context.refetch() : match.refetch()] : [])] : [])]); }
     finally { setRefreshing(false); }
   };
+  // Match rows are cleared after the day closes; the link appears only while the match record exists.
+  const matchRead = pending ? context : match;
+  const matchGone = classifyUiError(matchRead.error) === "NOT_FOUND";
+  const matchOpenable = Boolean(matchKey && matchRead.data);
   const openMatch = () => {
     if (matchKey) router.push({ pathname: "/match/[key]", params: { key: matchKey, decision: decisionId, from: "/super" } } as never);
   };
@@ -472,7 +477,7 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
                 <Text style={[styles.outcomeTitle, scoreStatus.tone === "warning" && styles.conditionWarning]}>{scoreStatus.label}</Text>
                 <Text style={styles.contextNote}>{scoreStatus.text}</Text>
               </View> : null}
-              {matchKey ? (
+              {matchOpenable ? (
                 <Pressable
                   accessibilityHint="Bu karşılaşmanın güncel maç detayını açar"
                   accessibilityLabel="Maç detayını aç"
@@ -482,6 +487,8 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
                   <Text style={styles.disclosureText}>Maç detayını aç</Text>
                   <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="chevron-right" size={iconSizes.control} />
                 </Pressable>
+              ) : matchGone ? (
+                <Text style={styles.contextNote} testID="super-decision-match-closed">Maç kaydı gün sonunda kapandı; karar ve sonuç bu sayfada.</Text>
               ) : null}
             </View>
           </TutorialTarget>

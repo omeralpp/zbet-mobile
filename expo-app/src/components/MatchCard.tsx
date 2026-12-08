@@ -175,8 +175,10 @@ export function MatchCard({
   // A match that has not kicked off has no score yet; 0–0 would read as one.
   const scoreless = match.status === "NOT_STARTED" || match.status === "NOT_PLAYED";
   // An unstarted fixture without a selection has nothing to decide yet; its
-  // kickoff chip already says when. The full card skips the empty decision
-  // box, so a 48-match fixture list is not 48 copies of "Şu anda seçim yok".
+  // kickoff chip already says when. The full and the phone compact card skip the
+  // empty decision box, so a 48-match fixture list is not 48 copies of "Şu anda
+  // seçim yok" and the compact setting really fits more cards. Desktop dense
+  // rows keep it for an even row height.
   const quietPreMatch = match.status === "NOT_STARTED" && !match.selectedOdd && !hero && !publications.pending && !publications.unavailable;
   // Spelled in capitals here rather than left to `textTransform`, which follows
   // the device locale on Android and would print a dotless I in SEÇİMİ. The
@@ -303,7 +305,7 @@ export function MatchCard({
             ) : null}
           </View>
         </View>
-      ) : compact ? (
+      ) : compact && (dense || !quietPreMatch) ? (
         <View style={styles.compactDecision}>
           {hero ? <Text numberOfLines={2} style={styles.decisionEyebrow}>{eyebrow}</Text> : null}
           {/* Özet (compact, not the desktop list row): market and prices share
