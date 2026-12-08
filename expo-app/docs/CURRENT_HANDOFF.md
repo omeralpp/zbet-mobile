@@ -7,10 +7,10 @@ Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Toto coupon budget batch (2026-12-08, local, uncommitted)
+## Toto coupon budget batch (2026-12-08, pushed d43cd2d + BFF feb1bc1, not released)
 
 - Owner request: "Kupon bütçesi" on the Toto program detail, Android and web.
-  Status: implemented and checked locally. No commit, push, BFF restart,
+  Status: committed and pushed (owner approval). No BFF restart,
   APK build or web publication yet; each needs its own approval.
 - BFF (`zbet-cap`): opt-in `X-BTB-Toto-Budget: btb-toto-budget.v1` on version
   detail (Vary, no-store, 400 `TOTO_BUDGET_UNSUPPORTED`). Adds read-only
