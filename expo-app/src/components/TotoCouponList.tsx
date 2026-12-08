@@ -41,6 +41,9 @@ export function TotoCouponList({ predictions, presentResult, pickHref }: {
           const score = prediction.homeScore !== null && prediction.awayScore !== null ? `${prediction.homeScore}-${prediction.awayScore}` : null;
           const when = formatFixtureDateTime(prediction.matchDate, prediction.matchTime);
           const live = totoLiveLabel(prediction);
+          // A match that has not started has nothing to report yet: fifteen
+          // identical "BEKLİYOR" badges only hid the rows that did change.
+          const label = prediction.result === "OPEN" && !live?.inPlay ? null : presentation.label;
           return (
             <Link key={prediction.matchNo} href={pickHref(prediction.matchNo)} push asChild>
               <Pressable
@@ -56,11 +59,11 @@ export function TotoCouponList({ predictions, presentResult, pickHref }: {
                     <View style={styles.match}>
                       <Text style={styles.matchName}>{prediction.matchName}</Text>
                       <Text style={[styles.meta, live?.inPlay && styles.liveText]}>{live ? live.text : score ? `Skor ${score}` : when}</Text>
-                      {!stacked ? <Text style={[styles.outcomeLabel, { color: presentation.color }]}>{presentation.label}</Text> : null}
+                      {!stacked && label ? <Text style={[styles.outcomeLabel, { color: presentation.color }]}>{label}</Text> : null}
                     </View>
                   </View>
                   <View style={[styles.outcome, stacked && styles.outcomeStacked]}>
-                    {stacked ? <Text style={[styles.outcomeLabel, { color: presentation.color }]}>{presentation.label}</Text> : null}
+                    {stacked && label ? <Text style={[styles.outcomeLabel, { color: presentation.color }]}>{label}</Text> : null}
                     <View style={styles.cells}>
                       {couponCells(prediction).map(cell => (
                         <View key={cell.outcome} style={[styles.ring, cell.actual && styles.ringActual, cell.provisional && styles.ringProvisional]}>

@@ -174,6 +174,10 @@ export function MatchCard({
     match.homeScore === match.awayScore ? null : match.homeScore > match.awayScore ? "HOME" : "AWAY";
   // A match that has not kicked off has no score yet; 0–0 would read as one.
   const scoreless = match.status === "NOT_STARTED" || match.status === "NOT_PLAYED";
+  // An unstarted fixture without a selection has nothing to decide yet; its
+  // kickoff chip already says when. The full card skips the empty decision
+  // box, so a 48-match fixture list is not 48 copies of "Şu anda seçim yok".
+  const quietPreMatch = match.status === "NOT_STARTED" && !match.selectedOdd && !hero && !publications.pending && !publications.unavailable;
   // Spelled in capitals here rather than left to `textTransform`, which follows
   // the device locale on Android and would print a dotless I in SEÇİMİ. The
   // v40 board names the current selection plainly; an RB1 match without one
@@ -325,7 +329,7 @@ export function MatchCard({
             ) : null}
           </View>
         </View>
-      ) : (
+      ) : quietPreMatch ? null : (
         <View style={styles.decisionPanel}>
           <View style={styles.decisionHeader}>
             <Text numberOfLines={2} style={styles.decisionEyebrow}>{eyebrow}</Text>

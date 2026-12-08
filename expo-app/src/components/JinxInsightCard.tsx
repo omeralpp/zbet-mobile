@@ -14,7 +14,7 @@ import { SurfaceMaterial } from "./SurfaceMaterial";
  * Owner 2026-12-04: a `pending` reading says Jinx is still writing (the query
  * asks again), and an opened model reading can be flagged as wrong.
  */
-export function JinxInsightCard({ insight, title, standalone = true, style, footer, lineLimit }: {
+export function JinxInsightCard({ insight, title, standalone = true, style, footer, lineLimit, headless = false }: {
   insight: JinxInsight | undefined;
   title: string;
   standalone?: boolean;
@@ -22,6 +22,8 @@ export function JinxInsightCard({ insight, title, standalone = true, style, foot
   footer?: ReactNode | undefined;
   /** A teaser shows its first lines only; the footer leads to the rest. */
   lineLimit?: number | undefined;
+  /** Inside a section that already shows Jinx and the title: keep only the source line. */
+  headless?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   if (!insight || insight.status !== "AVAILABLE" || !insight.lines.length) return null;
@@ -32,14 +34,15 @@ export function JinxInsightCard({ insight, title, standalone = true, style, foot
   return (
     <View style={[styles.card, standalone && styles.standalone, style]}>
       {standalone ? <SurfaceMaterial accent={semantic.intelligence} radius={radii.lg} /> : null}
-      <View style={styles.head}>
-        <JinxAvatar size={36} />
-        <View style={styles.headCopy}>
-          <Text accessibilityRole="header" aria-level={3} style={styles.title}>{title}</Text>
-          <Text style={styles.source}>{insight.source === "MODEL" ? `Yapay zekâ · ${insight.model ?? "model"}`
-            : insight.pending ? "Olgular · Jinx yorumunu yazıyor…" : "Olgu modu · model kullanılmadı"}</Text>
+      {headless ? <Text style={styles.source}>{sourceLine(insight)}</Text> : (
+        <View style={styles.head}>
+          <JinxAvatar size={36} />
+          <View style={styles.headCopy}>
+            <Text accessibilityRole="header" aria-level={3} style={styles.title}>{title}</Text>
+            <Text style={styles.source}>{sourceLine(insight)}</Text>
+          </View>
         </View>
-      </View>
+      )}
       <View style={styles.lines}>
         {lines.map((line) => (
           <View key={line.text} style={styles.line}>
@@ -65,6 +68,11 @@ export function JinxInsightCard({ insight, title, standalone = true, style, foot
       {footer}
     </View>
   );
+}
+
+function sourceLine(insight: JinxInsight): string {
+  return insight.source === "MODEL" ? `Yapay zekâ · ${insight.model ?? "model"}`
+    : insight.pending ? "Olgular · Jinx yorumunu yazıyor…" : "Olgu modu · model kullanılmadı";
 }
 
 // The toggle stays a compact text link; its slop reaches the app's 44 pt touch target.

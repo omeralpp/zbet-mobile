@@ -456,6 +456,7 @@ export function MatchDetailView({
   // A settled record shows its hypothetical units where the live quote stood.
   const resolvedNet = hero && hero.record.result.state !== "PENDING" ? hero.record.result.net : null;
   const narrowVerdict = (verdictWidth || width - 4 * spacing.lg) / Math.max(1, fontScale) < 300;
+  const unplayed = match.status === "NOT_STARTED" || match.status === "NOT_PLAYED";
   const pressure = matchPressureSide(match);
   const live = match.status === "LIVE" || match.status === "HALF_TIME";
   const insight = insightQuery.data;
@@ -793,7 +794,7 @@ export function MatchDetailView({
       scrollRef={scrollRef}
       fixedHeader={compactHeader ? <View style={styles.fixedHeader} testID="match-detail-pinned">
         <Text style={styles.fixedTitle} numberOfLines={2}>{match.homeTeam} – {match.awayTeam}</Text>
-        <Text style={styles.fixedValue} numberOfLines={2}>{match.homeScore}–{match.awayScore} · {formatElapsed(match.status, match.elapsed, match.clock)}{heroMarket ? ` · ${formatSelection(heroMarket)} · ${stateLabel ?? currentMarket.label}` : ""}</Text>
+        <Text style={styles.fixedValue} numberOfLines={2}>{unplayed ? "" : `${match.homeScore}–${match.awayScore} · `}{formatElapsed(match.status, match.elapsed, match.clock)}{heroMarket ? ` · ${formatSelection(heroMarket)} · ${stateLabel ?? currentMarket.label}` : ""}</Text>
         {sectionNavigation}
       </View> : null}
       scrollProps={{
@@ -857,10 +858,11 @@ export function MatchDetailView({
               kind="alert"
               token={`${match.homeScore}:${match.awayScore}`}
             >
-              <Text style={[styles.score, narrowVerdict && styles.scoreCompact]}>
-                {match.homeScore}
-                <Text style={styles.scoreSeparator}>–</Text>
-                {match.awayScore}
+              {/* Before kickoff there is no score: the card list draws a dash, so does the detail. */}
+              <Text accessibilityLabel={unplayed ? "Skor yok" : undefined} style={[styles.score, narrowVerdict && styles.scoreCompact]}>
+                {unplayed ? "–" : match.homeScore}
+                {unplayed ? null : <Text style={styles.scoreSeparator}>–</Text>}
+                {unplayed ? null : match.awayScore}
               </Text>
             </ChangeEmphasis>
             {periodScoreQuery.data?.halfTimeScore ? (

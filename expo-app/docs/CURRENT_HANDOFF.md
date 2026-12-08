@@ -7,6 +7,16 @@ Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
+## Jury polish batch (2026-12-08, local, uncommitted)
+
+- Screen review, fixes, scores, demo flow and open items:
+  [JURY_POLISH_REVIEW_2026-12-08.md](JURY_POLISH_REVIEW_2026-12-08.md).
+- Seven client files changed (Toto card/list/grid, MatchCard, match detail,
+  Jinx weekly header, coupon match detail actions). Android and web both.
+- Tests 984/984, tsc and eslint clean, web exports clean, local x86_64 test
+  APK (`-v2`) on the emulator only. Commit/push, BFF restart (budget data), signed
+  APK distribution and web publication each await separate approval.
+
 ## Toto coupon budget batch (2026-12-08, pushed d43cd2d + BFF feb1bc1, not released)
 
 - Owner request: "Kupon bütçesi" on the Toto program detail, Android and web.

@@ -175,8 +175,10 @@ export function CouponMatchDetailView({ fixture, day, tier: tierId, origin }: { 
         </View>
       </View>
 
+      {/* One primary action: filling the coupon leads; opening the match page follows. */}
       <View style={[styles.actions, wide && styles.actionsWide]}>
-        {Number.isSafeInteger(eventId) && eventId > 0 ? <BilyonerButton hint="Maçın Bilyoner sayfasını açar" onPress={() => { void openBilyoner(); }} style={wide ? styles.actionWide : undefined} /> : null}
+        {Number.isSafeInteger(eventId) && eventId > 0 ? <BilyonerButton hint="Maçın Bilyoner sayfasını açar" onPress={() => { void openBilyoner(); }} style={wide ? styles.actionWide : undefined}
+          variant={fillable ? "secondary" : "primary"} /> : null}
         {fillable ? <BetslipFillPanel style={wide ? styles.actionWide : undefined} target={{ tier: coupon.tier }} /> : null}
       </View>
     </View>

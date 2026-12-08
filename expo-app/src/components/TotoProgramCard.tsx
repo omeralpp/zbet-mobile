@@ -282,7 +282,7 @@ export function TotoProgramCard({ program, showContextNote = true, archiveRow = 
               <View style={styles.metrics}>
                 <Metric label="kolon" value={number.format(program.columns)} />
                 <Metric label="maliyet" value={cost} />
-                <View style={styles.metric}>
+                <View style={styles.structureMetric}>
                   <Text style={styles.structure}>{progress.structure ?? "—"}</Text>
                   <Text style={styles.metricLabel}>kupon yapısı</Text>
                 </View>
@@ -413,9 +413,13 @@ const styles = StyleSheet.create({
   status: {
     ...typeScale.eyebrow
   },
+  // Values never break inside a number: on a narrow phone a metric that no
+  // longer fits moves to the next line whole (₺17.280 used to split in two).
   metrics: {
     flexDirection: "row",
-    gap: spacing.sm,
+    flexWrap: "wrap",
+    columnGap: spacing.md,
+    rowGap: spacing.sm,
     paddingVertical: spacing.md,
     borderTopWidth: 1,
     borderBottomWidth: 1,
@@ -424,9 +428,10 @@ const styles = StyleSheet.create({
   cardContent: { gap: spacing.md },
   trackingMetrics: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   metric: {
-    flex: 1,
-    minWidth: 0
+    flexGrow: 1,
+    flexShrink: 0
   },
+  structureMetric: { flexGrow: 1, flexShrink: 1, flexBasis: 112, minWidth: 0 },
   metricValue: {
     color: colors.text,
     ...typeScale.metric,

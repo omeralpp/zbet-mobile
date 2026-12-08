@@ -97,7 +97,7 @@ function JinxReport({ period }: { period: "daily" | "weekly" }) {
         )}
       </View>
       {message ? <Text accessibilityLiveRegion="polite" style={styles.reportDetail}>{message}</Text> : null}
-      {ready || (!daily && insight?.source === "FACTS") ? <JinxInsightCard insight={insight} standalone={false} title={title} /> : null}
+      {ready || (!daily && insight?.source === "FACTS") ? <JinxInsightCard headless insight={insight} standalone={false} title={title} /> : null}
       {daily ? <View style={styles.reportActions}><JinxAskLink /><KarneLink label="Haftanın analizi" /></View> : null}
     </View>
   );

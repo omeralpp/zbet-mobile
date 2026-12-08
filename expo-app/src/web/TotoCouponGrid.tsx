@@ -51,6 +51,7 @@ export function TotoCouponGrid({
         const presentation = presentResult(prediction.result, prediction);
         const width = couponWidth(prediction);
         const live = totoLiveLabel(prediction);
+        const pending = prediction.result === "OPEN" && !live?.inPlay;
         return (
           <View
             key={prediction.matchNo}
@@ -94,7 +95,7 @@ export function TotoCouponGrid({
               </View>
             ))}
             <Text role="cell" style={[styles.meta, styles.confidence]}>{prediction.evidence?.draw ? "—" : modelPoints.format(prediction.confidence * 100)}</Text>
-            <Text role="cell" style={[styles.statusText, styles.status, { color: presentation.color }]}>{presentation.label}</Text>
+            <Text role="cell" aria-label={presentation.label} style={[styles.statusText, styles.status, { color: pending ? colors.textSubtle : presentation.color }]}>{pending ? "—" : presentation.label}</Text>
           </View>
         );
       })}
