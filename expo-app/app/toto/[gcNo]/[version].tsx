@@ -22,6 +22,7 @@ import { FilterChip } from "@/src/components/FilterChip";
 import { Action } from "@/src/components/RebuildEvidencePanel";
 import { TotoProgressBar, totoStatusColor, useMinuteNow } from "@/src/components/TotoProgramCard";
 import { TotoCouponList } from "@/src/components/TotoCouponList";
+import { TotoCouponBudget } from "@/src/components/TotoCouponBudget";
 import { JinxTotoReading } from "@/src/components/JinxInsights";
 import { Screen } from "@/src/components/Screen";
 import { SurfaceMaterial } from "@/src/components/SurfaceMaterial";
@@ -303,6 +304,7 @@ export default function TotoProgramDetailScreen() {
       </View>
 
       <View style={desktop ? styles.couponColumn : undefined}>
+      {program.predictions.length ? <TotoCouponBudget key={`budget:${program.key}`} program={program} /> : null}
       <ModuleHeading
         eyebrow=""
         title={program.predictions.length ? program.status === "RESULTED" ? "Maç sonuçları" : "Tahminler" : "Fikstür"}

@@ -382,7 +382,8 @@ export function createHttpMobileApi(baseUrl: string): MobileApi {
       request(
         `/v1/toto/programs/${gcNo}/${version}`,
         totoProgramSchema,
-        { headers: { ...totoDisplayHeaders, "X-BTB-Toto-Live": "btb-toto-live.v1", "X-BTB-Toto-Evidence": "btb-toto-evidence.v1" } },
+        { headers: { ...totoDisplayHeaders, "X-BTB-Toto-Live": "btb-toto-live.v1", "X-BTB-Toto-Evidence": "btb-toto-evidence.v1",
+          "X-BTB-Toto-Budget": "btb-toto-budget.v1" } },
         signal
       ).then(settleTotoFromLive),
     registerDevice: async (token, platform, installationId, signal) => {

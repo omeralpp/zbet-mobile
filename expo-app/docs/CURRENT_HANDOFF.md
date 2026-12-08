@@ -1,11 +1,42 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-12-07
+Son güncelleme: 2026-12-08
 Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / e594777` (BFF `71b00a8`). Batch NXT-OBS-276/279/288 delivered, see below.
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
+
+## Toto coupon budget batch (2026-12-08, local, uncommitted)
+
+- Owner request: "Kupon bütçesi" on the Toto program detail, Android and web.
+  Status: implemented and checked locally. No commit, push, BFF restart,
+  APK build or web publication yet; each needs its own approval.
+- BFF (`zbet-cap`): opt-in `X-BTB-Toto-Budget: btb-toto-budget.v1` on version
+  detail (Vary, no-store, 400 `TOTO_BUDGET_UNSUPPORTED`). Adds read-only
+  `couponBudget` bound to `final_run_id`: run row (`PredictionRuns`, newly
+  allowlisted in `odata.js`), column limit, unit price, currency, published
+  picks, raw-trace extras with their recorded pick scores, `payoutVerified`
+  and the recorded `theo_prize`/`theo_net`. UNAVAILABLE reasons:
+  RUN_MISSING, TRACE_INCOMPLETE, PRICE_MISSING, PUBLISHED_MISMATCH,
+  TRACE_ROWS_MISSING, TRACE_MISMATCH, SCORE_MISSING. No request without the header.
+- Client: `src/utils/toto-budget.ts` (pure DP over distinct column counts,
+  KURA fixed at 1/X/2, model step = published coupon, tie rules, theoretical
+  payout by hit distribution × official per-column prize),
+  `StepSlider` (touch claims only a horizontal drag, so vertical scroll stays
+  the page's; mouse press jumps; arrows/Page/Home/End; adjustable a11y),
+  `TotoCouponBudget` panel at the top of the coupon column. `Screen`'s
+  sideways-swipe claim skips a touch marked by `innerGesture`.
+  Model coupon stays the only coupon in Karne/history/learning.
+- Sample note: the owner's 373/3 run with 1,296 model columns was replaced
+  by run D6805831 (1,728) before this batch; the structure (50 steps,
+  min 1, max 2,304) is unchanged and is what the fixture tests.
+- Checks: client 984/984, tsc, lint, verified web export (edge, clean),
+  Android JS export (mock profile); BFF 1,226/1,226; live provider read of
+  373/3 and 371/2 READY (371/2 model step 3,735.16 TL). Web smoke (mocks):
+  keyboard, mouse click/drag, synthetic touch (vertical drag ignored,
+  horizontal drag and tap move). Android device touch smoke still open:
+  needs an approved APK build.
 
 ## Consistency and AI-budget batch (2026-12-07, NXT-OBS-276/279/288)
 

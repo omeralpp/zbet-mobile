@@ -1,0 +1,826 @@
+{
+ "373_3": {
+  "gcNo": 373,
+  "version": 3,
+  "status": "ACTIVE",
+  "columns": 1728,
+  "cost": 17280,
+  "costCurrency": "TRY",
+  "theoreticalPrize": null,
+  "payouts": [],
+  "fixtures": [
+   {
+    "matchNo": 1,
+    "matchName": "AEK Athens - Galatasaray A.Ş.",
+    "actualResult": null
+   },
+   {
+    "matchNo": 2,
+    "matchName": "AS Roma - Sporting Lizbon",
+    "actualResult": null
+   },
+   {
+    "matchNo": 3,
+    "matchName": "Aston Villa - Paris Saint Germain",
+    "actualResult": null
+   },
+   {
+    "matchNo": 4,
+    "matchName": "Barcelona - Manchester City",
+    "actualResult": null
+   },
+   {
+    "matchNo": 5,
+    "matchName": "Manchester United - Leipzig",
+    "actualResult": null
+   },
+   {
+    "matchNo": 6,
+    "matchName": "Napoli - Club Brugge",
+    "actualResult": null
+   },
+   {
+    "matchNo": 7,
+    "matchName": "Real Betis - Como 1907",
+    "actualResult": null
+   },
+   {
+    "matchNo": 8,
+    "matchName": "Arsenal - Real Madrid",
+    "actualResult": null
+   },
+   {
+    "matchNo": 9,
+    "matchName": "B. Dortmund - Inter",
+    "actualResult": null
+   },
+   {
+    "matchNo": 10,
+    "matchName": "LASK - Fenerbahçe A.Ş.",
+    "actualResult": null
+   },
+   {
+    "matchNo": 11,
+    "matchName": "PSV - Atletico Madrid",
+    "actualResult": null
+   },
+   {
+    "matchNo": 12,
+    "matchName": "RC Lens - Bodo Glimt",
+    "actualResult": null
+   },
+   {
+    "matchNo": 13,
+    "matchName": "Stuttgart - Lille",
+    "actualResult": null
+   },
+   {
+    "matchNo": 14,
+    "matchName": "B. Leverkusen - Beşiktaş A.Ş.",
+    "actualResult": null
+   },
+   {
+    "matchNo": 15,
+    "matchName": "Trabzonspor A.Ş. - Jablonec",
+    "actualResult": null
+   }
+  ],
+  "couponBudget": {
+   "runId": "D680583118E14C43AB0712344023359A",
+   "columnLimit": 2500,
+   "unitPrice": 10,
+   "currency": "TRY",
+   "modelColumns": 1728,
+   "payoutVerified": false,
+   "recordedResult": null,
+   "status": "READY",
+   "reason": null,
+   "matches": [
+    {
+     "matchNo": 1,
+     "mainPick": "2",
+     "picks": [
+      "2",
+      "1",
+      "X"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "1",
+       "score": 21.08,
+       "published": true
+      },
+      {
+       "pick": "X",
+       "score": 16.77,
+       "published": true
+      }
+     ]
+    },
+    {
+     "matchNo": 2,
+     "mainPick": "1",
+     "picks": [
+      "1"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "X",
+       "score": 13.55,
+       "published": false
+      },
+      {
+       "pick": "2",
+       "score": 3.83,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 3,
+     "mainPick": "2",
+     "picks": [
+      "2",
+      "1"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "1",
+       "score": 22.46,
+       "published": true
+      },
+      {
+       "pick": "X",
+       "score": 12.67,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 4,
+     "mainPick": "1",
+     "picks": [
+      "1"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "X",
+       "score": 13.93,
+       "published": false
+      },
+      {
+       "pick": "2",
+       "score": 2.9,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 5,
+     "mainPick": "X",
+     "picks": [
+      "X",
+      "1"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "1",
+       "score": 18.65,
+       "published": true
+      },
+      {
+       "pick": "2",
+       "score": 4.99,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 6,
+     "mainPick": "1",
+     "picks": [
+      "1"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "2",
+       "score": 11.75,
+       "published": false
+      },
+      {
+       "pick": "X",
+       "score": 2.91,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 7,
+     "mainPick": "2",
+     "picks": [
+      "2",
+      "1",
+      "X"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "1",
+       "score": 26.56,
+       "published": true
+      },
+      {
+       "pick": "X",
+       "score": 16.03,
+       "published": true
+      }
+     ]
+    },
+    {
+     "matchNo": 8,
+     "mainPick": "1",
+     "picks": [
+      "1",
+      "2",
+      "X"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "2",
+       "score": 25.36,
+       "published": true
+      },
+      {
+       "pick": "X",
+       "score": 15.15,
+       "published": true
+      }
+     ]
+    },
+    {
+     "matchNo": 9,
+     "mainPick": "2",
+     "picks": [
+      "2",
+      "1"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "1",
+       "score": 16.68,
+       "published": true
+      },
+      {
+       "pick": "X",
+       "score": 7.8,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 10,
+     "mainPick": "2",
+     "picks": [
+      "2",
+      "1"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "1",
+       "score": 15.8,
+       "published": true
+      },
+      {
+       "pick": "X",
+       "score": 11.6,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 11,
+     "mainPick": "2",
+     "picks": [
+      "2"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "1",
+       "score": 6.05,
+       "published": false
+      },
+      {
+       "pick": "X",
+       "score": 4.36,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 12,
+     "mainPick": "2",
+     "picks": [
+      "2"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "X",
+       "score": 12.16,
+       "published": false
+      },
+      {
+       "pick": "1",
+       "score": 10.86,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 13,
+     "mainPick": "1",
+     "picks": [
+      "1",
+      "X"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "X",
+       "score": 15.02,
+       "published": true
+      },
+      {
+       "pick": "2",
+       "score": 9.89,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 14,
+     "mainPick": "1",
+     "picks": [
+      "1",
+      "X"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "X",
+       "score": 16.39,
+       "published": true
+      },
+      {
+       "pick": "2",
+       "score": 4.98,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 15,
+     "mainPick": "1",
+     "picks": [
+      "1"
+     ],
+     "kura": false,
+     "options": []
+    }
+   ]
+  }
+ },
+ "371_2": {
+  "gcNo": 371,
+  "version": 2,
+  "status": "RESULTED",
+  "columns": 1728,
+  "cost": 17280,
+  "costCurrency": "TRY",
+  "theoreticalPrize": 3735.16,
+  "payouts": [
+   {
+    "correct": 15,
+    "winners": 10,
+    "amountPerColumn": 7764770.35,
+    "couponWinningColumns": 0,
+    "theoreticalTotal": 0
+   },
+   {
+    "correct": 14,
+    "winners": 1308,
+    "amountPerColumn": 12236.57,
+    "couponWinningColumns": 0,
+    "theoreticalTotal": 0
+   },
+   {
+    "correct": 13,
+    "winners": 22254,
+    "amountPerColumn": 679.25,
+    "couponWinningColumns": 2,
+    "theoreticalTotal": 1358.5
+   },
+   {
+    "correct": 12,
+    "winners": 164609,
+    "amountPerColumn": 108.03,
+    "couponWinningColumns": 22,
+    "theoreticalTotal": 2376.66
+   }
+  ],
+  "fixtures": [
+   {
+    "matchNo": 1,
+    "matchName": "Bayern Münih - Hertha Berlin",
+    "actualResult": "1"
+   },
+   {
+    "matchNo": 2,
+    "matchName": "B. Leverkusen - Leipzig",
+    "actualResult": "X"
+   },
+   {
+    "matchNo": 3,
+    "matchName": "Eintracht Frankfurt - B. Dortmund",
+    "actualResult": "1"
+   },
+   {
+    "matchNo": 4,
+    "matchName": "Chelsea - Crystal Palace",
+    "actualResult": "1"
+   },
+   {
+    "matchNo": 5,
+    "matchName": "Hull City - Nottingham Forest",
+    "actualResult": "X"
+   },
+   {
+    "matchNo": 6,
+    "matchName": "Liverpool - Sunderland",
+    "actualResult": "1"
+   },
+   {
+    "matchNo": 7,
+    "matchName": "Manchester City - Leeds United",
+    "actualResult": "1"
+   },
+   {
+    "matchNo": 8,
+    "matchName": "Aston Villa - Everton",
+    "actualResult": "1"
+   },
+   {
+    "matchNo": 9,
+    "matchName": "Bournemouth - Brighton",
+    "actualResult": "X"
+   },
+   {
+    "matchNo": 10,
+    "matchName": "Brentford - Arsenal",
+    "actualResult": "X"
+   },
+   {
+    "matchNo": 11,
+    "matchName": "Newcastle United - Manchester United",
+    "actualResult": "1"
+   },
+   {
+    "matchNo": 12,
+    "matchName": "Real Sociedad - Real Madrid",
+    "actualResult": "2"
+   },
+   {
+    "matchNo": 13,
+    "matchName": "Barcelona - Atletico Madrid",
+    "actualResult": "1"
+   },
+   {
+    "matchNo": 14,
+    "matchName": "Inter - Genoa",
+    "actualResult": "1"
+   },
+   {
+    "matchNo": 15,
+    "matchName": "Como 1907 - Cremonese",
+    "actualResult": "2"
+   }
+  ],
+  "couponBudget": {
+   "runId": "7D73B35A189D4F28B953D6F5DC4AF48F",
+   "columnLimit": 2500,
+   "unitPrice": 10,
+   "currency": "TRY",
+   "modelColumns": 1728,
+   "payoutVerified": true,
+   "recordedResult": {
+    "prize": 3735.16,
+    "net": -13544.84
+   },
+   "status": "READY",
+   "reason": null,
+   "matches": [
+    {
+     "matchNo": 1,
+     "mainPick": "1",
+     "picks": [
+      "1"
+     ],
+     "kura": false,
+     "options": []
+    },
+    {
+     "matchNo": 2,
+     "mainPick": "1",
+     "picks": [
+      "1",
+      "2"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "2",
+       "score": 16.95,
+       "published": true
+      },
+      {
+       "pick": "X",
+       "score": 13.67,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 3,
+     "mainPick": "2",
+     "picks": [
+      "2",
+      "1"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "1",
+       "score": 23.64,
+       "published": true
+      },
+      {
+       "pick": "X",
+       "score": 11.36,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 4,
+     "mainPick": "1",
+     "picks": [
+      "1"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "2",
+       "score": 8.46,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 5,
+     "mainPick": "2",
+     "picks": [
+      "2",
+      "X"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "X",
+       "score": 18.92,
+       "published": true
+      },
+      {
+       "pick": "1",
+       "score": 14.88,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 6,
+     "mainPick": "1",
+     "picks": [
+      "1"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "2",
+       "score": 6.21,
+       "published": false
+      },
+      {
+       "pick": "X",
+       "score": 1.11,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 7,
+     "mainPick": "1",
+     "picks": [
+      "1",
+      "X"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "X",
+       "score": 17.54,
+       "published": true
+      }
+     ]
+    },
+    {
+     "matchNo": 8,
+     "mainPick": "1",
+     "picks": [
+      "1",
+      "X",
+      "2"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "X",
+       "score": 16.87,
+       "published": true
+      },
+      {
+       "pick": "2",
+       "score": 16.48,
+       "published": true
+      }
+     ]
+    },
+    {
+     "matchNo": 9,
+     "mainPick": "1",
+     "picks": [
+      "1",
+      "X"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "X",
+       "score": 20.04,
+       "published": true
+      },
+      {
+       "pick": "2",
+       "score": 14.94,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 10,
+     "mainPick": "2",
+     "picks": [
+      "2",
+      "1",
+      "X"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "1",
+       "score": 17.83,
+       "published": true
+      },
+      {
+       "pick": "X",
+       "score": 15.86,
+       "published": true
+      }
+     ]
+    },
+    {
+     "matchNo": 11,
+     "mainPick": "1",
+     "picks": [
+      "1",
+      "2",
+      "X"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "2",
+       "score": 19.16,
+       "published": true
+      },
+      {
+       "pick": "X",
+       "score": 18.27,
+       "published": true
+      }
+     ]
+    },
+    {
+     "matchNo": 12,
+     "mainPick": "2",
+     "picks": [
+      "2"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "1",
+       "score": 7.96,
+       "published": false
+      },
+      {
+       "pick": "X",
+       "score": 5.98,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 13,
+     "mainPick": "1",
+     "picks": [
+      "1"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "2",
+       "score": 6.27,
+       "published": false
+      },
+      {
+       "pick": "X",
+       "score": 5.81,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 14,
+     "mainPick": "1",
+     "picks": [
+      "1",
+      "2"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "2",
+       "score": 17.71,
+       "published": true
+      },
+      {
+       "pick": "X",
+       "score": 7.18,
+       "published": false
+      }
+     ]
+    },
+    {
+     "matchNo": 15,
+     "mainPick": "1",
+     "picks": [
+      "1"
+     ],
+     "kura": false,
+     "options": [
+      {
+       "pick": "X",
+       "score": 15.61,
+       "published": false
+      },
+      {
+       "pick": "2",
+       "score": 3.74,
+       "published": false
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

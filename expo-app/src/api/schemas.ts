@@ -409,6 +409,38 @@ export const totoPayoutSchema = z.strictObject({
   theoreticalTotal: finiteNumber.nonnegative()
 });
 
+/**
+ * btb-toto-budget.v1 (version detail only): inputs of the coupon budget
+ * scenarios, bound to the run that published the coupon. `options` are a
+ * match's extra picks beside the main pick, from the published coupon and the
+ * same run's verified raw trace, each with its recorded pick score (0-100, not
+ * a probability). UNAVAILABLE describes only the published coupon; `reason`
+ * says why the scenarios cannot be built.
+ */
+const totoBudgetOptionSchema = z.strictObject({
+  pick: totoPickSchema,
+  score: finiteNumber.min(0).max(100).nullable(),
+  published: z.boolean()
+});
+export const totoCouponBudgetSchema = z.strictObject({
+  runId: z.string().min(1).nullable(),
+  status: z.enum(["READY", "UNAVAILABLE"]),
+  reason: z.string().min(1).nullable(),
+  columnLimit: z.number().int().positive().nullable(),
+  unitPrice: finiteNumber.positive().nullable(),
+  currency: z.string().regex(/^[A-Z]{3}$/).nullable(),
+  modelColumns: z.number().int().nonnegative(),
+  payoutVerified: z.boolean(),
+  recordedResult: z.strictObject({ prize: finiteNumber.nonnegative(), net: finiteNumber }).nullable(),
+  matches: z.array(z.strictObject({
+    matchNo: z.number().int().positive(),
+    mainPick: totoPickSchema,
+    picks: z.array(totoPickSchema).min(1),
+    kura: z.boolean(),
+    options: z.array(totoBudgetOptionSchema)
+  }))
+});
+
 export const totoProgramSchema = z.strictObject({
   key: z.string().min(1),
   gcNo: z.number().int().positive(),
@@ -442,6 +474,8 @@ export const totoProgramSchema = z.strictObject({
   unitPrice: finiteNumber.positive().nullable().default(null),
   bestColumnHits: z.number().int().min(0).max(15).nullable().default(null),
   payouts: z.array(totoPayoutSchema).nullable().default(null),
+  /** Absent from list responses and from a BFF without btb-toto-budget.v1. */
+  couponBudget: totoCouponBudgetSchema.optional(),
   fixtures: z.array(totoFixtureSchema),
   predictions: z.array(totoPredictionSchema),
   updatedAt: isoDateTime
@@ -500,6 +534,7 @@ export type TotoFixture = z.infer<typeof totoFixtureSchema>;
 export type TotoLive = z.infer<typeof totoLiveSchema>;
 export type TotoPrediction = z.infer<typeof totoPredictionSchema>;
 export type TotoPayout = z.infer<typeof totoPayoutSchema>;
+export type TotoCouponBudget = z.infer<typeof totoCouponBudgetSchema>;
 export type Dashboard = z.infer<typeof dashboardSchema>;
 
 /* ------------------------------------------------------------------ *

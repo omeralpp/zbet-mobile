@@ -6,9 +6,11 @@ import {
   type MatchInsight,
   type SuperLog,
   type SuperKpis,
+  type TotoPrediction,
   type TotoProgram
 } from "./schemas";
 import journeyFixture from "./fixtures/match-journey-v3.json";
+import budgetFixture from "./fixtures/btb-toto-budget-v1.json";
 
 export function mockRetainedJourney(key: string) {
   return matchJourneySchema.parse({ ...journeyFixture, matchKey: key, origin: "SYNTHETIC" });
@@ -494,9 +496,86 @@ export const mockTotoPrograms: TotoProgram[] = [
         riskScore: 0.66,
         result: "COVERED"
       }
-    ]
-  }
+    ],
+    // The missing-trace state: the published coupon stays, with the reason.
+    couponBudget: {
+      runId: "MOCK-350-1",
+      status: "UNAVAILABLE",
+      reason: "TRACE_ROWS_MISSING",
+      columnLimit: null,
+      unitPrice: null,
+      currency: null,
+      modelColumns: 384,
+      payoutVerified: false,
+      recordedResult: null,
+      matches: []
+    }
+  },
+  budgetMockProgram(budgetFixture["373_3"]),
+  budgetMockProgram(budgetFixture["371_2"])
 ];
+
+/**
+ * A full program around a recorded btb-toto-budget.v1 sample (8 Dec 373/3
+ * pre-close and resulted 371/2), so the preview shows the budget slider on
+ * real steps. Kickoffs are synthetic.
+ */
+function budgetMockProgram(sample: (typeof budgetFixture)["373_3"] | (typeof budgetFixture)["371_2"]): TotoProgram {
+  const budget = sample.couponBudget as NonNullable<TotoProgram["couponBudget"]>;
+  const resulted = sample.status === "RESULTED";
+  const fixtures = sample.fixtures.map((fixture, index) => ({
+    matchNo: fixture.matchNo,
+    matchName: fixture.matchName,
+    matchDate: resulted ? "2026-11-29" : "2026-12-10",
+    matchTime: `${String(15 + (index % 6)).padStart(2, "0")}:00`,
+    eventId: null,
+    actualResult: (fixture.actualResult ?? null) as "1" | "X" | "2" | null,
+    homeScore: null,
+    awayScore: null
+  }));
+  const predictions = budget.matches.map((match) => {
+    const fixture = fixtures.find((row) => row.matchNo === match.matchNo)!;
+    const coverage = ["1", "X", "2"].filter((pick) => match.picks.includes(pick as "1")).join("");
+    const actual = fixture.actualResult;
+    return {
+      ...fixture,
+      mainPick: match.mainPick,
+      coverage,
+      confidence: 0.5,
+      riskScore: 0.5,
+      result: (!actual ? "OPEN" : actual === match.mainPick ? "MAIN_HIT" : match.picks.includes(actual) ? "COVERED" : "MISS") as TotoPrediction["result"]
+    };
+  });
+  const counts = budget.matches.map((match) => match.picks.length);
+  return {
+    key: `${sample.gcNo}:${sample.version}`,
+    gcNo: sample.gcNo,
+    version: sample.version,
+    weekText: resulted ? "2026 / 48. Hafta" : "2026 / 50. Hafta",
+    status: sample.status as TotoProgram["status"],
+    modelVersion: "TOTO_V3",
+    columns: sample.columns,
+    cost: sample.cost,
+    maxColumns: budget.columnLimit ?? 2500,
+    singleCount: counts.filter((width) => width === 1).length,
+    doubleCount: counts.filter((width) => width === 2).length,
+    tripleCount: counts.filter((width) => width === 3).length,
+    mainHits: resulted ? predictions.filter((row) => row.result === "MAIN_HIT").length : null,
+    coverageHits: resulted ? predictions.filter((row) => row.result !== "MISS").length : null,
+    theoreticalPrize: sample.theoreticalPrize,
+    theoreticalPrizeCurrency: sample.costCurrency,
+    payoutDescription: null,
+    payinEndsAt: null,
+    costCurrency: sample.costCurrency,
+    unitPrice: budget.unitPrice,
+    bestColumnHits: null,
+    payouts: sample.payouts,
+    updatedAt: now,
+    fixtures,
+    predictions,
+    couponBudget: budget
+  } as TotoProgram;
+}
 
 const mockSelectedLiveMatches = mockMatches.filter(
   (match) =>

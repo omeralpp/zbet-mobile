@@ -49,6 +49,7 @@ import {
 } from "@/src/theme/theme";
 import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 import { runtimeConfig } from "@/src/config/runtime";
+import { innerGesture } from "@/src/navigation/inner-gesture";
 
 type ScreenProps = PropsWithChildren<{
   title?: string;
@@ -268,9 +269,11 @@ export function Screen({
   const touchStart = useRef({ x: 0, y: 0 });
   const recordTouchStart = useCallback((event: GestureResponderEvent) => {
     touchStart.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY };
+    innerGesture.reset();
     return false;
   }, []);
-  const claimSideSwipe = useCallback((event: GestureResponderEvent) => shouldClaimSideSwipe(
+  // A control that owns horizontal drags (the Toto budget slider) keeps them.
+  const claimSideSwipe = useCallback((event: GestureResponderEvent) => !innerGesture.isClaimed() && shouldClaimSideSwipe(
     event.nativeEvent.pageX - touchStart.current.x,
     event.nativeEvent.pageY - touchStart.current.y
   ), []);
