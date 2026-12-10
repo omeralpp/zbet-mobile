@@ -35,6 +35,39 @@ export interface PathMoment {
   record: RebuildRecommendation | null;
   /** Extra lines for the selected-moment panel. */
   lines: string[];
+  /** Stoppage minutes from the provider label ("90+5" → 5), when it gives them. */
+  added?: number | null;
+  /** Position in the provider timeline, the tie-break when minutes match. */
+  sequence?: number | null;
+}
+
+const kindOrder: Record<PathMomentKind, number> = { POOL: 0, GOAL: 1, RED_CARD: 2, BTB: 3, LATEST: 4, ACTIVITY: 5 };
+
+/**
+ * The timeline's one chronology, shared by the rail, Önceki/Sonraki an and
+ * Jinx's stamp. Minute first. Within a minute the accepted kind order holds
+ * (pool, events, BTB, latest), and goals and red cards inside that block
+ * follow the provider: stoppage time (a red card at 90+3 before a goal at
+ * 90+5, both minute 90), then timeline order when both carry one.
+ */
+export function compareMoments(
+  a: Pick<PathMoment, "minute" | "kind" | "added" | "sequence">,
+  b: Pick<PathMoment, "minute" | "kind" | "added" | "sequence">
+): number {
+  if (a.minute !== b.minute) return a.minute - b.minute;
+  const event = (kind: PathMomentKind) => kind === "GOAL" || kind === "RED_CARD";
+  if (event(a.kind) && event(b.kind)) {
+    const added = (a.added ?? 0) - (b.added ?? 0);
+    if (added) return added;
+    if (a.sequence != null && b.sequence != null && a.sequence !== b.sequence) return a.sequence - b.sequence;
+  }
+  return kindOrder[a.kind] - kindOrder[b.kind];
+}
+
+/** "90+5'" → 5; null when the label carries no added time. */
+export function addedMinutes(label: string | null | undefined): number | null {
+  const match = label ? /(\d+)\s*\+\s*(\d+)/.exec(label) : null;
+  return match ? Number(match[2]) : null;
 }
 
 export interface ScoreChip { key: string; minute: number; label: string; current: boolean }
@@ -126,8 +159,9 @@ export function buildMatchPath(input: PathInput): PathModel {
     input.isRebuild && score ? goalPoolEffect(poolPoints, score, minute) ?? unmeasured : unmeasured;
   const otherEffect = input.isRebuild && poolPoints.length ? cardEffect : unmeasured;
 
-  for (const event of input.events) {
+  for (const [sequence, event] of input.events.entries()) {
     if (event.minute == null || event.minute < 0 || !event.side) continue;
+    const added = addedMinutes(event.minuteLabel);
     const side = event.side;
     if (event.kind === "GOAL") {
       const score = event.scoreAfter ? `${event.scoreAfter.home}–${event.scoreAfter.away}` : null;
@@ -140,7 +174,8 @@ export function buildMatchPath(input: PathInput): PathModel {
         railTitle: `${event.minuteLabel || `${event.minute}′`} · ${kind}`,
         railSub: [team(input, side), score].filter(Boolean).join(" · "),
         label: `${event.minute}. dakika ${kind.toLocaleLowerCase("tr-TR")}, ${team(input, side)}${score ? `, skor ${score}` : ""}`,
-        score, record: null, lines: [...(player ? [`${player} · ${team(input, side)}`] : []), goalEffect(event.scoreAfter, event.minute)]
+        score, record: null, lines: [...(player ? [`${player} · ${team(input, side)}`] : []), goalEffect(event.scoreAfter, event.minute)],
+        added, sequence
       });
     } else {
       eventReds[side] += 1;
@@ -150,7 +185,8 @@ export function buildMatchPath(input: PathInput): PathModel {
         key: `event:${event.eventKey}`, minute: event.minute, kind: "RED_CARD", side,
         railTitle: `${event.minuteLabel || `${event.minute}′`} · ${title}`, railSub: team(input, side),
         label: `${event.minute}. dakika ${title.toLocaleLowerCase("tr-TR")}, ${team(input, side)}`,
-        score: null, record: null, lines: [...(player ? [`${player} · ${team(input, side)}`] : []), otherEffect]
+        score: null, record: null, lines: [...(player ? [`${player} · ${team(input, side)}`] : []), otherEffect],
+        added, sequence
       });
     }
   }
@@ -234,8 +270,7 @@ export function buildMatchPath(input: PathInput): PathModel {
     });
   }
 
-  const order: Record<PathMomentKind, number> = { POOL: 0, GOAL: 1, RED_CARD: 2, BTB: 3, LATEST: 4, ACTIVITY: 5 };
-  moments.sort((a, b) => a.minute - b.minute || order[a.kind] - order[b.kind]);
+  moments.sort(compareMoments);
 
   const finalScore = `${input.match.homeScore}–${input.match.awayScore}`;
   const chips: ScoreChip[] = [{ key: "start", minute: 0, label: "0–0", current: false }];

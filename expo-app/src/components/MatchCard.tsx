@@ -10,6 +10,7 @@ import {
   semantic,
   shadows,
   spacing,
+  themeMode,
   typeScale
 } from "@/src/theme/theme";
 import {
@@ -34,6 +35,9 @@ import { useRebuildClock } from "./RebuildEvidencePanel";
 import { rebuildPresentation } from "@/src/utils/rebuild-presentation";
 import { currentRebuild } from "@/src/utils/rebuild-current";
 import { activeMatch, rebuildCardHero } from "@/src/utils/rebuild-cards";
+import { JinxAvatar } from "@/src/mascot/JinxAvatar";
+import { experiencePalettes } from "@/src/theme/experience-palette";
+import { lastEventMoment } from "./gotham-opening";
 
 /**
  * Home pressure is drawn in intelligence blue and away pressure in orange, the
@@ -112,7 +116,8 @@ export function MatchCard({
   onTogglePinned,
   pinned = false,
   onSelect,
-  selected = false
+  selected = false,
+  caseClosed = false
 }: {
   compact?: boolean;
   /** Desktop Canlı list row (v40 W-Canlı): kickoff beside the league, stars beside the market. */
@@ -130,6 +135,8 @@ export function MatchCard({
   /** Desktop split view: select the match into the side pane instead of navigating. */
   onSelect?: (() => void) | undefined;
   selected?: boolean;
+  /** Gotham Easter egg: a pinned match with a final result carries Jinx's "Tamamlandı" stamp. */
+  caseClosed?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -374,9 +381,23 @@ export function MatchCard({
       <MaterialCommunityIcons color={pinned ? colors.white : semantic.intelligence}
         name={pinned ? "pin" : "pin-outline"} size={19} />
     </Pressable> : null}
+    {/* Its own row under the card body, so it never covers a score or the pin. */}
+    {caseClosed ? <View style={styles.stampRow}><Pressable
+      accessibilityHint="Maçın yolunu son olaydan açar"
+      accessibilityLabel="Dosya tamamlandı"
+      accessibilityRole="button"
+      hitSlop={8}
+      onPress={() => router.push({ pathname: "/match/[key]", params: { key: match.key, from: pathname, moment: lastEventMoment } } as never)}
+      style={({ pressed }) => [styles.stamp, pressed && styles.pinButtonPressed]}
+      testID="case-closed-stamp">
+      <JinxAvatar size={18} />
+      <Text style={styles.stampLabel}>TAMAMLANDI</Text>
+    </Pressable></View> : null}
     </View>
   );
 }
+
+const stampInk = experiencePalettes[themeMode].warning;
 
 const styles = StyleSheet.create({
   card: {
@@ -473,6 +494,31 @@ const styles = StyleSheet.create({
     height: 44,
     justifyContent: "center",
     width: 44
+  },
+  // Jinx's rubber stamp, slightly askew like an ink stamp.
+  stampRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginTop: -spacing.xs,
+    paddingRight: spacing.md,
+    paddingBottom: 14
+  },
+  stamp: {
+    minHeight: 32,
+    paddingHorizontal: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderWidth: 2,
+    borderRadius: 6,
+    borderColor: stampInk,
+    transform: [{ rotate: "-6deg" }]
+  },
+  stampLabel: {
+    color: stampInk,
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 1.2
   },
   pinButtonActive: {
     backgroundColor: semantic.intelligence,

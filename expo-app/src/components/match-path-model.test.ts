@@ -7,6 +7,8 @@ import { rebuildMatchSchema, type RebuildRecommendation } from "@/src/api/rebuil
 import type { MatchJourneyPoint } from "@/src/api/schemas";
 import type { VisibleEvent } from "./live-context-view";
 import { buildMatchPath, type PathInput } from "./match-path-model";
+import { lastEventKey } from "./gotham-opening";
+import { journeyNavigation } from "./match-path-navigation";
 
 const observations = rebuildPressureHistorySchema.parse(history).observations;
 const template = rebuildMatchSchema.parse(decision).history[0]!;
@@ -135,4 +137,34 @@ test("same-pool points that do not connect become a dashed bridge, a new pool do
     { minute: 23, home: 0, away: 0, remaining: 441, connects: true }, { minute: 48, home: 1, away: 1, remaining: 43, baseline: "B", phase: "2H", connects: false }]);
   const path = buildMatchPath(input({ poolPath, observations: [] }));
   assert.deepEqual(path.line.map(point => point.bridge), [false, true, false, false]);
+});
+
+test("stoppage-time events keep their real order for the case-closed stamp", () => {
+  // Codex regression (checkpoint B review): a red card at 90+3 and a goal at
+  // 90+5 both carry the numeric minute 90.
+  const red = { eventKey: "red-903", kind: "RED_CARD", minute: 90, minuteLabel: "90+3'", side: "HOME",
+    redCardType: "DIRECT_RED", player: { rawName: "Oyuncu" } } as VisibleEvent;
+  const goal = { eventKey: "goal-905", kind: "GOAL", minute: 90, minuteLabel: "90+5'", side: "AWAY",
+    scoreAfter: { home: 2, away: 2 }, scorer: { rawName: "Oyuncu" } } as VisibleEvent;
+  for (const events of [[red, goal], [goal, red]]) {
+    const path = buildMatchPath(input({ observations: [], events }));
+    const byKey = new Map(path.moments.map((moment) => [moment.key, moment]));
+    assert.equal(byKey.get("event:red-903")?.added, 3);
+    assert.equal(byKey.get("event:goal-905")?.added, 5);
+    assert.equal(lastEventKey(path.moments), "event:goal-905");
+    // The rail and Önceki/Sonraki an follow the same chronology as the stamp:
+    // the 90+3 red card comes before the 90+5 goal, so from the stamp's goal
+    // "Sonraki an" never steps back to the red card.
+    const keys = path.moments.map((moment) => moment.key);
+    assert.ok(keys.indexOf("event:red-903") < keys.indexOf("event:goal-905"), keys.join(" "));
+    const atGoal = journeyNavigation(path.moments, "event:goal-905", 90);
+    assert.equal(atGoal.previous?.key, "event:red-903");
+    assert.notEqual(atGoal.next?.key, "event:red-903");
+    const atRed = journeyNavigation(path.moments, "event:red-903", 90);
+    assert.equal(atRed.next?.key, "event:goal-905");
+  }
+  // No goal or red card: the stamp leaves the timeline on its normal default.
+  const quiet = buildMatchPath(input({ observations: [], events: [] }));
+  assert.equal(lastEventKey(quiet.moments), null);
+  assert.equal(quiet.defaultKey, `btb:${record.decisionId}`);
 });

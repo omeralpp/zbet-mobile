@@ -58,6 +58,7 @@ import {
 import { useDiscovery } from "@/src/mascot/DiscoveryProvider";
 import { useTutorial } from "@/src/tutorial/TutorialProvider";
 import { TutorialTarget } from "@/src/tutorial/TutorialTarget";
+import { GothamOpeningReplay } from "@/src/components/GothamOpeningReplay";
 import {
   getWidgetStatus,
   seedWidgetPreview
@@ -282,6 +283,7 @@ export default function MoreScreen() {
   const columns = isWeb && isAtLeast(breakpoint, "wide");
   const [updatingWidgets, setUpdatingWidgets] = useState(false);
   const [themeChanging, setThemeChanging] = useState(false);
+  const [replayOpen, setReplayOpen] = useState(false);
   const [notificationMinimumOpen, setNotificationMinimumOpen] = useState(false);
   const [notificationMinimum, setNotificationMinimumState] =
     useState<SuperNotificationMinimum>(1);
@@ -411,6 +413,14 @@ export default function MoreScreen() {
           <SettingsSection title="Görünüm">
             <ThemeSwitchRow changing={themeChanging} onChange={changeTheme} />
             <StyleSwitchRow changing={themeChanging} onChange={changeStyle} />
+            {gotham ? (
+              <SettingsRow
+                detail="Yaklaşık üç saniye, sessiz. Jinx gecenin dosyasını açar."
+                icon="play-circle-outline"
+                onPress={() => setReplayOpen(true)}
+                title="Gotham açılışını izle"
+              />
+            ) : null}
             <SwitchRow
               detail="Canlı ve Super’in dar ekran listelerinde daha fazla kart gösterir."
               icon="view-agenda-outline"
@@ -676,6 +686,7 @@ export default function MoreScreen() {
           ) : null}
         </View>
       </View>
+      <GothamOpeningReplay onClose={() => setReplayOpen(false)} visible={replayOpen} />
     </Screen>
   );
 }

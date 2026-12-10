@@ -253,12 +253,15 @@ export function MatchDetailView({
   matchKey,
   origin = "",
   decisionId = null,
+  focusMoment = null,
   embedded = false,
   expanded = false
 }: {
   matchKey: string;
   origin?: string;
   decisionId?: string | null;
+  /** "last-event": open Maçın yolu at the last goal or red card (Jinx's stamp). */
+  focusMoment?: "last-event" | null;
   embedded?: boolean;
   expanded?: boolean;
 }) {
@@ -285,6 +288,7 @@ export function MatchDetailView({
   const heroHeight = useRef(0);
   const [reordering, setReordering] = useState(false);
   const scrollRef = useRef<ScrollView | null>(null);
+  const focusJumped = useRef(false);
   const scrollOffset = useRef(0);
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -984,12 +988,19 @@ export function MatchDetailView({
       <DataQualityNotice compact issues={dataIssues} style={styles.dataQuality} />
 
       <View collapsable={false} tabIndex={Platform.OS === "web" ? -1 : undefined}
+        onLayout={() => {
+          // Jinx's stamp: bring Maçın yolu under the header once, when it first lays out.
+          if (!focusMoment || focusJumped.current) return;
+          focusJumped.current = true;
+          jumpToModule("matchPath");
+        }}
         ref={(node) => { moduleRefs.current.set("matchPath", node); }}>
         <MatchPathCard
           {...pathActivity}
           analysisText={analysisText}
           collapsed={collapsed.includes("matchPath")}
           footer={pathFooter}
+          focusLastEvent={focusMoment === "last-event"}
           initialDecisionId={decisionId}
           key={`${key}:${decisionId ?? ""}`}
           match={match}

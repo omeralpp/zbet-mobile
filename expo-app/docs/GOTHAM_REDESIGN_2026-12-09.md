@@ -51,13 +51,17 @@ Variants drawn (C chosen; A yellow rim + blue line, B yellow rim + turquoise
 line):
 `.codex-artifacts/gotham-20261209/brand/recolor.png`.
 
-**Jinx mask (owner, 2026-12-10):** in the Gotham style Jinx wears a night-blue
-vigilante mask whose wings rise to the brow (option 2 of two drawn; option 1
-was a plain eye mask). It sits under the eyes with eye openings, so every
-blink frame stays readable; the classic Jinx has no mask. No bat ears, no
-emblem: the mask is BTB's own. The logo gets no mask (owner kept the logo).
-The switch copy names no third-party character ("Gece şehri"). Sheet:
-`.codex-artifacts/gotham-20261209/jinx/mask.png`.
+**Jinx cowl (owner, 2026-12-10, owner-only pilot, Gotham only):** the earlier
+vigilante eye mask is replaced by a full night-blue Batman cowl
+(`cowlPath`). It covers the top and sides of the head, the brow and the
+bridge of the nose, and rises to two tall pointed ears with an angular brow,
+so the silhouette reads at 24 px. Jinx's own eyes, blink frames, smirk and
+lower face show through. The ear cups are smaller and lower so the cowl's
+sides stay clear. The antenna light moves onto the right ear, and the cowl
+carries BTB's rising line, not a bat emblem. The classic Jinx is unchanged
+and the logo gets no cowl. The switch copy still names no third-party
+character ("Gece şehri"). Sheet, every frame at 24/32/48 px in both prints:
+`.codex-artifacts/gotham-20261209/jinx/cowl.png`.
 
 ## Design language
 
@@ -102,7 +106,7 @@ blue 8.0, warning 5.94.
 | Özet lead | `MetricCard.tsx` (`lead`), `TodayResultCard.tsx`, `app/(tabs)/index.tsx` | Today's Super result is the single large figure; other tiles below |
 | Launch status bar | `app/_layout.tsx` | Status-bar icons follow the selected print (dark icons on the day paper; were white, 1.2:1) |
 | Icon family | `src/components/BtbIcon.tsx`, `src/navigation/TabGlyph.tsx`, `BottomTabBar.tsx`, `DesktopSidebar.tsx` | Özet (shield), Canlı (score line + pulse), Raporlar (layered file), Toto (punched 1/X/2 ticket), Daha Fazla, Maçın yolu (marked time axis), Karar kanıtı (file + lens), Jinx; selected = filled body + solid signature part + turquoise slit over the tab |
-| Jinx | `src/mascot/JinxAvatar.tsx` (dispatcher + Gotham), `JinxAvatarClassic.tsx`, `JinxAnimator.tsx` | Same face, lids, smirk and blink frames; steel shell, bone rim, Art Deco facets, forehead tactic arrow, one turquoise antenna light, night-blue vigilante mask with brow wings. Automatic Super news and on-demand analysis rules unchanged |
+| Jinx | `src/mascot/JinxAvatar.tsx` (dispatcher + Gotham), `JinxAvatarClassic.tsx`, `JinxAnimator.tsx` | Same face, lids, smirk and blink frames; steel shell, bone rim, Art Deco facets, one turquoise antenna light on the right ear, full night-blue cowl with pointed ears, angular brow and nose bridge, BTB rising line on the cowl. Automatic Super news and on-demand analysis rules unchanged |
 | City + header | `src/components/CitySkyline.tsx` (new), `Screen.tsx`, `app/(tabs)/index.tsx` | Özet cover; file rule under every header |
 | Launch | `AppLaunchScreen.tsx` (dispatcher + Gotham scene), `AppLaunchScreenClassic.tsx`, `launch-policy.ts`, `public/index.html`, `public/theme-ground.js` (new) | Gotham: a signal-yellow searchlight finds the shield's ball, a horizon leaves the shield at the ball's height, the city rises, Özet opens on the same city. Classic: the accepted ball landing, unchanged. Web ground follows the saved theme and style before the bundle loads (CSP-safe same-origin script) |
 | Match detail | `src/screens/MatchDetailView.tsx`, `src/components/MatchPathCard.tsx` | Ink scoreboard plate with bone digits and the turquoise slit between scores (both prints); team names span their column (fixes an Android clip, "AL Faisaly" → "AL"); Maçın yolu selection marks in turquoise |
@@ -185,6 +189,73 @@ muted 7.07, blue 8.0, warning 5.94; on-accent on turquoise 8.88. The dark card
 gradient keeps at least the flat surface's separation from the page (surface
 test).
 
+## Case-file opening, quote card and Jinx's stamp (2026-12-10)
+
+Owner direction: "Jinx is opening the night's match file."
+
+- **Daily launch** (`AppLaunchScreen`, Gotham only): the shield now sits in a
+  folder tabbed GECE DOSYASI. At night a searchlight rises from the skyline,
+  crosses it and lands on the football (`beamGeometry`, `SearchBeam`); on the
+  paper print a desk lamp above the right edge swings onto the same dossier.
+  The beam rides the existing `sweep`/`sweepOpacity` values, so the accepted
+  launch window (800 ms intro, 500 ms reduced-motion hold, 900 ms brand cap,
+  readiness-bound completion) is unchanged. Reduced motion shows the static
+  composition without the beam. The horizon and skyline hand-off into Özet
+  stay as accepted. The cowled Jinx sits at the file's corner and arrives
+  with the wordmark (static under reduced motion). Classic launch is
+  untouched.
+- **Replay** ("Gotham açılışını izle", Daha Fazla → Görünüm, Gotham only):
+  `GothamOpeningReplay`, a full-screen modal of about 3 s
+  (`gothamReplayTimeline`). Order: the file comes out of the dark, Jinx
+  arrives and lifts the cover, the light crosses the skyline and finds the
+  ball, the ball answers, the horizon leaves for the city, and Jinx reads one
+  quote. Silent. Closed by "Kapat", the system back or Escape; on the web,
+  Escape works from the first frame, not only after the fade-in. Under reduced
+  motion it shows the finished composition at once. It waits for the
+  motion preference before playing: an unknown preference would have
+  settled the scene before the first frame. Layout (`replayLayout`): a short
+  landscape window places the artwork left and the quote right; a short
+  portrait window scales the artwork down. The quote panel is bounded and
+  scrolls with larger text, and Kapat stays above it. Checked in Chromium at
+  680 × 320, 844 × 390, 130 % zoom and a 300 × 138 stress case.
+- **Quote bank** (`gothamQuotes`): original English, shown as-is in every app
+  language (`lang="en"`), introduced by Jinx ("Jinx dosyadan okuyor") and
+  credited to Batman with the work, episode and year. The replay never
+  repeats the quote it just showed while another exists (`pickGothamQuote`).
+  Only lines that an official DC page prints verbatim and ties to a named
+  work enter the bank. Both entries are **EXACT**:
+  - "I am vengeance. I am the night. I am BATMAN!": Batman: The Animated
+    Series, "Nothing to Fear" (1992).
+    [DC press release, DC Publicity, 2022-12-12](https://www.dc.com/blog/2022/12/12/dc-shop-releases-exclusive-batman-the-animated-series-30th-anniversary-merchandise-and-apparel).
+    It replaces the PARTIAL record from the Conroy tribute, which cut the
+    line at "I am...".
+  - "Criminals are a superstitious cowardly lot…": Detective Comics #33
+    (1939), Batman's origin, spoken by Bruce Wayne.
+    [DC editorial, 2023-09-15](https://www.dc.com/blog/2023/09/15/lighting-up-the-night-twelve-moments-that-defined-batman).
+    The sentence continues in the comic, so the card ends with an ellipsis.
+
+  With two lines the replay always avoids an immediate repeat (in-memory, per
+  app run). Selection stays local.
+  The automatic Super news and the on-demand Jinx paths are unchanged, and
+  the quote is never generated.
+- **Easter egg**: a pinned match whose status is FINISHED carries Jinx's
+  "TAMAMLANDI" stamp on its Canlı card, in its own row under the card body
+  (`showsCaseClosedStamp`). The stamp opens `/match/<key>?moment=last-event`.
+  The detail screen scrolls to Maçın yolu once, and the timeline starts on the
+  last goal or red card (`lastEventKey`), or on its usual default when there
+  is none. "Last" follows the real chronology: the minute first, then the
+  provider's stoppage time from the minute label (a red card at 90+3 and a
+  goal at 90+5 both carry minute 90, so the goal wins), then the provider's
+  timeline order. The rail and Önceki/Sonraki an use the same order
+  (`compareMoments`), so from the stamp's goal the next moment never steps
+  back to the earlier red card. Finished matches are listed under Tümü with "Tahminsizler dahil",
+  so the stamp appears there.
+- **Licensing**: the quotes, the Batman name and the recognisable cowl
+  silhouette are DC property. They are fine only in the owner-only pilot with
+  Gotham enabled, and need a licensing decision before any public release.
+  The shield, skyline and Jinx himself are original BTB art, and there is no
+  bat emblem.
+
 ## Platform exceptions
 
 - Style switch, build-time assets: the launcher/adaptive icon, the Android
@@ -262,3 +333,9 @@ the widget cannot show one (platform exception above).
   emulator, covered by layout tests only.
 - Status-bar notification icon on a real FCM notification.
 - Night blue, signal yellow and the recoloured shield in bright daylight.
+- Case-file opening on the phone: the beam frames and the cowled Jinx in the
+  800 ms window on a cold start, the static reduced-motion composition, the
+  replay's back gesture, landscape and Android font scale, and TalkBack
+  reading of the quote card and the stamp.
+- The cowled Jinx on the device: the corner mascot and its scenes, the blink
+  frames at real density, and the light and dark prints.

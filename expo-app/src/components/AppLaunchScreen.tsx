@@ -16,6 +16,9 @@ import { useReducedMotionPreference } from "@/src/theme/use-reduced-motion";
 import { spacing, textFont, themeMode } from "@/src/theme/theme";
 import { CitySkyline, skylineTones } from "./CitySkyline";
 import { AppLaunchScreenClassic } from "./AppLaunchScreenClassic";
+import { CaseFolder, SearchBeam, beamFrame, caseFolderTabHeight } from "./GothamCaseFileArt";
+import { beamGeometry } from "./gotham-opening";
+import { JinxAvatar } from "@/src/mascot/JinxAvatar";
 import { gotham } from "@/src/theme/theme-style";
 import {
   createLaunchCompletion,
@@ -40,13 +43,16 @@ type AppLaunchScreenProps = {
 };
 
 /**
- * One scene from the system splash to Özet (Gotham, 2026-12-09).
+ * One scene from the system splash to Özet (Gotham, 2026-12-09): Jinx opens
+ * the night's match file (case-file opening, 2026-12-10).
  *
  * The accepted shield, in the Gotham colours, appears where the system splash
- * left it. A signal light then finds the ball, a horizon leaves the shield at
- * the ball's height and crosses the screen, and the night city rises under
- * it. The hand-off fades into Özet, whose cover carries the same city, so the
- * atmosphere completes there instead of being shown twice.
+ * left it, and its file comes up behind it. At night a searchlight rises from
+ * the skyline, crosses it and finds the ball; on paper a desk lamp swings onto
+ * the same dossier. A horizon then leaves the shield at the ball's height and
+ * the city rises under it. The hand-off fades into Özet, whose cover carries
+ * the same city. Timing is the accepted brand window (launch-policy); the full
+ * three-second scene with Jinx is the optional replay (GothamOpeningReplay).
  */
 const brand = experiencePalettes[themeMode];
 const ground = brand.background;
@@ -60,6 +66,11 @@ const glowSize = Math.round(ball.size * 2.4);
 // The horizon starts under the opaque shield, so it seems to leave its rim.
 const horizonY = ball.y;
 const horizonFrom = ball.x;
+// The file the shield sits in; its tab rises above the folder.
+const folderWidth = Math.round(stage * 1.36);
+const folderHeight = Math.round(stage * 1.2);
+const launchJinxSize = 48;
+const print = themeMode === "light" ? "light" : "dark";
 
 const ease = Easing.bezier(0.2, 0.7, 0.25, 1);
 
@@ -106,6 +117,8 @@ export function AppLaunchScreen(props: AppLaunchScreenProps) {
 function AppLaunchScreenGotham({ ready, exiting, onComplete, onExited, onPresented }: AppLaunchScreenProps) {
   const { height, width, fontScale } = useWindowDimensions();
   const cityHeight = Math.min(180, Math.max(96, height * 0.2));
+  // The stage is centred on the screen, so the ball's screen point follows.
+  const beam = beamGeometry({ width, height, cityHeight, ballX: width / 2 - stage / 2 + ball.x, ballY: height / 2 - stage / 2 + ball.y, print });
   const compact = height < 400 + fontScale * 60;
   const preference = useReducedMotionPreference();
   const { ready: motionKnown, reduceMotion } = preference;
@@ -314,6 +327,22 @@ function AppLaunchScreenGotham({ ready, exiting, onComplete, onExited, onPresent
       testID="launch-root"
     >
       <View onLayout={handleLayout} style={styles.container}>
+        {/* The light rises behind the skyline and turns onto the ball. */}
+        {reveal === "INTRO" ? (
+          <Animated.View
+            accessibilityElementsHidden
+            aria-hidden
+            importantForAccessibility="no-hide-descendants"
+            pointerEvents="none"
+            style={[beamFrame(beam), {
+              opacity: v.sweepOpacity,
+              transform: [{ rotate: v.sweep.interpolate({ inputRange: [0, 1], outputRange: [`${beam.fromDeg}deg`, `${beam.aimDeg}deg`] }) }]
+            }]}
+            testID="launch-beam"
+          >
+            <SearchBeam geometry={beam} id="btbLaunchBeam" print={print} />
+          </Animated.View>
+        ) : null}
         <Animated.View
           style={[
             styles.content,
@@ -321,6 +350,9 @@ function AppLaunchScreenGotham({ ready, exiting, onComplete, onExited, onPresent
           ]}
         >
           <View style={styles.logoStage}>
+            <Animated.View pointerEvents="none" style={[styles.folder, { opacity: v.pitch }]} testID="launch-file">
+              <CaseFolder height={folderHeight} print={print} width={folderWidth} />
+            </Animated.View>
             <Animated.View pointerEvents="none" style={[styles.halo, { opacity: v.halo }]}>
               <CrestHalo />
             </Animated.View>
@@ -356,6 +388,11 @@ function AppLaunchScreenGotham({ ready, exiting, onComplete, onExited, onPresent
                 <SignalGlow />
               </Animated.View>
             ) : null}
+            {/* Jinx, in the cowl, at the corner of the file he opens. He arrives
+                with the wordmark, so the launch timing is unchanged. */}
+            <Animated.View pointerEvents="none" style={[styles.launchJinx, lift(v.wordmark, 6)]} testID="launch-jinx">
+              <JinxAvatar size={launchJinxSize} />
+            </Animated.View>
           </View>
           <View style={[styles.wordmark, compact && styles.wordmarkCompact]}>
             <Animated.Text accessibilityRole="header" style={[styles.brand, lift(v.wordmark, 8)]}>BTB</Animated.Text>
@@ -415,6 +452,16 @@ const styles = StyleSheet.create({
   logoStage: {
     width: stage,
     height: stage
+  },
+  launchJinx: {
+    position: "absolute",
+    left: (stage + folderWidth) / 2 - launchJinxSize * 0.5,
+    top: stage - launchJinxSize * 0.45
+  },
+  folder: {
+    position: "absolute",
+    left: (stage - folderWidth) / 2,
+    top: (stage - folderHeight) / 2 - caseFolderTabHeight
   },
   halo: {
     position: "absolute",

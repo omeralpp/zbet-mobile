@@ -23,6 +23,7 @@ import { MatchActivityBars, MatchActivitySummary } from "./MatchActivityTrack";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 import { TeamLogo } from "./TeamLogo";
 import { gotham } from "@/src/theme/theme-style";
+import { lastEventKey } from "./gotham-opening";
 
 /**
  * Maçın yolu as its own full-width card under the Jinx card (v45 boards
@@ -170,7 +171,7 @@ function SelectedMoment({ moment, match, model, showBack, onBack, onDecisionPres
   );
 }
 
-export const MatchPathCard = memo(function MatchPathCard({ match, model, synthetic, analysisText, collapsed, onToggleCollapse, onDecisionPress, wide, footer, activity, initialDecisionId }: {
+export const MatchPathCard = memo(function MatchPathCard({ match, model, synthetic, analysisText, collapsed, onToggleCollapse, onDecisionPress, wide, footer, activity, initialDecisionId, focusLastEvent = false }: {
   match: MatchDetail;
   model: PathModel;
   /** The legacy line came from a synthetic sample (shows ÖRNEK VERİ). */
@@ -182,6 +183,8 @@ export const MatchPathCard = memo(function MatchPathCard({ match, model, synthet
   onDecisionPress: (decisionId: string) => void;
   wide: boolean;
   initialDecisionId?: string | null;
+  /** Opened from Jinx's "Tamamlandı" stamp: start on the last goal or red card. */
+  focusLastEvent?: boolean;
   footer?: ReactNode;
   activity?: { intervals: readonly PressureInterval[]; failed: boolean; loading: boolean };
 }) {
@@ -200,7 +203,9 @@ export const MatchPathCard = memo(function MatchPathCard({ match, model, synthet
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const railRef = useRef<ScrollView>(null);
   const railPositions = useRef<Record<string, number>>({});
-  const selectedKey = cursor !== null ? `activity:${cursor}` : picked && model.moments.some((moment) => moment.key === picked) ? picked : model.defaultKey;
+  // Without a last event the timeline opens on its own default, as usual.
+  const preferredKey = (focusLastEvent ? lastEventKey(model.moments) : null) ?? model.defaultKey;
+  const selectedKey = cursor !== null ? `activity:${cursor}` : picked && model.moments.some((moment) => moment.key === picked) ? picked : preferredKey;
   const selected = cursor !== null && chartActivity ? activityMoment(chartActivity.intervals, cursor, match) : model.moments.find((moment) => moment.key === selectedKey);
   const chartModel = useMemo(() => chartActivity ? { ...model, maxMinute: Math.max(model.maxMinute, ...chartActivity.intervals.map(point => point.endMinute)) } : model, [chartActivity, model]);
   const g = useMemo(() => geometry(width, wide && width >= 620, chartModel, Boolean(chartActivity)), [width, wide, chartModel, chartActivity]);

@@ -23,17 +23,24 @@ test("Görünüm offers the Gotham style as a switch on both surfaces", () => {
   assert.doesNotMatch(more, /Batman/);
 });
 
-test("Jinx wears the vigilante mask only in the Gotham style", () => {
+test("Jinx wears the full cowl only in the Gotham style", () => {
   const gothamJinx = readFileSync(new URL("../mascot/JinxAvatar.tsx", import.meta.url), "utf8");
   const classicJinx = readFileSync(new URL("../mascot/JinxAvatarClassic.tsx", import.meta.url), "utf8");
   const gothamBody = gothamJinx.slice(gothamJinx.indexOf("function JinxAvatarGotham"));
-  assert.match(gothamBody, /<Mask fill=/);
-  // The mask sits under the eyes, so every blink frame stays visible.
-  assert.ok(gothamBody.indexOf("<Mask") < gothamBody.indexOf("<Eye"));
-  assert.doesNotMatch(classicJinx, /Mask/);
-  // The forehead badge carries the Gotham shield's colours.
-  assert.match(gothamBody, /stroke=\{brand\.signal\}/);
-  assert.match(gothamBody, /fill=\{brand\.night\} stroke=\{`url\(#\$\{badge\}\)`\}/);
+  assert.match(gothamBody, /<Cowl fill=/);
+  // The cowl sits under the eyes and the mouth, so every blink frame and the smirk stay his.
+  assert.ok(gothamBody.indexOf("<Cowl") < gothamBody.indexOf("<Eye"));
+  assert.ok(gothamBody.indexOf("<Cowl") < gothamBody.indexOf("M41 68c6 3 13 2 19-2"));
+  assert.doesNotMatch(classicJinx, /Cowl|cowl/);
+  // Its outline rises to two pointed ears, covers the crown, and drops to a
+  // point over the bridge of the nose; two angular openings leave the eyes.
+  const cowl = /export const cowlPath =\s*([\s\S]*?);/.exec(gothamJinx)?.[1] ?? "";
+  assert.match(cowl, /L27\.5 \.8 /, "left ear tip at the top edge");
+  assert.match(cowl, /L72\.5 \.8 /, "right ear tip at the top edge");
+  assert.match(cowl, /62 63\.5 50 66\.5 38 63\.5/, "nose bridge point");
+  assert.equal((cowl.match(/M/g) ?? []).length, 3, "outline plus two eye openings");
+  // BTB's rising line on the cowl, no bat emblem.
+  assert.match(gothamBody + gothamJinx, /stroke=\{brand\.signal\}/);
 });
 
 test("a browser that refuses storage still loads the default print and style", () => {

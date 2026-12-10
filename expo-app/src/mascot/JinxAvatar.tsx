@@ -14,10 +14,13 @@ type JinxFrame = 0 | 1 | 2;
  * the same blink frames. Everything around it moved into the new language: a
  * steel ball with Art Deco panel facets, a bone rim like the shield's, steel
  * ear cups, and a single small turquoise light on the antenna. In Gotham he
- * wears a night-blue vigilante mask whose wings rise to the brow (owner,
- * 2026-12-10); its eye openings keep the eyes and blinks readable. The mask is
- * BTB's own: no bat ears, no emblem. The ink outline
- * keeps the silhouette on the day print; the bone rim keeps it on the night.
+ * wears a full night-blue cowl (owner, 2026-12-10, owner-only pilot): it
+ * covers the top and sides of the head, the brow and the bridge of the nose,
+ * with two pointed ears and an angular brow for the silhouette. Jinx's own
+ * eyes, smirk and blink frames show through angular eye openings; the lower
+ * face stays his. The antenna moves onto the right ear and the cowl carries
+ * BTB's rising line, not a bat emblem. The ink outline keeps the silhouette on
+ * the day print; the bone edge keeps it on the night.
  */
 const ink = "#0A0F1A";
 const iris = "#8EA8DE";
@@ -42,25 +45,46 @@ function Eye({ frame }: { frame: JinxFrame }) {
 
 function EarCup() {
   return <>
-    <Rect x={6.5} y={39} width={17} height={29} fill={brand.steel} stroke={ink} strokeWidth={2} />
-    <Path d="M6.5 39h17v29h-17z" fill="none" stroke={brand.bone} strokeWidth={1} strokeOpacity={0.55} />
-    <Path d="M11 44h8v19h-8z" fill={brand.charcoal} stroke={brand.steelLight} strokeWidth={1.2} />
-    <Path d="M15 48v11" stroke={brand.bone} strokeWidth={1.5} />
+    {/* Smaller and lower than before the cowl, so the cowl's sides and the
+        eye openings stay clear (2026-12-10). */}
+    <Rect x={4.5} y={48} width={13} height={22} fill={brand.steel} stroke={ink} strokeWidth={2} />
+    <Path d="M4.5 48h13v22h-13z" fill="none" stroke={brand.bone} strokeWidth={1} strokeOpacity={0.55} />
+    <Path d="M8 52h6v14h-6z" fill={brand.charcoal} stroke={brand.steelLight} strokeWidth={1.2} />
+    <Path d="M11 55v8" stroke={brand.bone} strokeWidth={1.5} />
   </>;
 }
 
-/** The vigilante mask: brow wings, a bridge over the nose, two eye openings. */
-function Mask({ fill }: { fill: string }) {
+/**
+ * The cowl, as one even-odd shape: the outline follows the head (r 39.5) up
+ * to two pointed ears, drops to a point over the bridge of the nose, and two
+ * angular openings leave the eyes on the face plate. Mirrored about x = 50.
+ */
+export const cowlPath =
+  "M14.4 67A39.5 39.5 0 0 1 26 18.6L27.5 .8 35 13.5A39.5 39.5 0 0 1 65 13.5L72.5 .8 74 18.6A39.5 39.5 0 0 1 85.6 67" +
+  "L76 65.5 62 63.5 50 66.5 38 63.5 24 65.5Z" +
+  "M21 50 27 43 46 51 46.5 57 41 63 27 63 21 57Z" +
+  "M79 50 73 43 54 51 53.5 57 59 63 73 63 79 57Z";
+
+function Cowl({ fill }: { fill: string }) {
   return <>
-    <Path
-      d="M24 33c3 4 6.5 6.5 11 7.5 7 1 11 4.5 15 4.5s8-3.5 15-4.5c4.5-1 8-3.5 11-7.5 2 5 6 9 10 18 1.5 9-5 16-15 16.5-9 .5-14-4-21-4s-12 4.5-21 4c-10-.5-16.5-7.5-15-16.5 4-9 8-13 10-18ZM21.5 54.5a12.5 10.5 0 1 0 25 0a12.5 10.5 0 1 0-25 0ZM53.5 54.5a12.5 10.5 0 1 0 25 0a12.5 10.5 0 1 0-25 0Z"
-      fill={fill}
-      fillRule="evenodd"
-      stroke={ink}
-      strokeLinejoin="round"
-      strokeWidth={1.6}
-    />
-    <Path d="M26.5 37c3 2.5 6 3.8 9.5 4.5M73.5 37c-3 2.5-6 3.8-9.5 4.5" fill="none" stroke={brand.steelLight} strokeOpacity={0.8} strokeWidth={1} />
+    {/* Ink outside, bone inside: the ears read on paper and at night. */}
+    <Path d={cowlPath} fill={fill} fillRule="evenodd" stroke={ink} strokeLinejoin="miter" strokeWidth={3.6} />
+    <Path d={cowlPath} fill="none" stroke={brand.bone} strokeLinejoin="miter" strokeOpacity={0.7} strokeWidth={1.2} />
+    {/* Inner ears, the angular brow ridge and the seam down the nose. */}
+    <Path d="M28.5 16.5 28.3 6 33.2 14M71.5 16.5 71.7 6 66.8 14" fill="none" stroke={brand.steelLight} strokeOpacity={0.75} strokeWidth={1.2} />
+    <Path d="M23.5 45.5 28.5 39.8 45.5 47.5M76.5 45.5 71.5 39.8 54.5 47.5" fill="none" stroke={brand.steelLight} strokeOpacity={0.85} strokeWidth={1.3} />
+    <Path d="M50 38v22" stroke={brand.night} strokeOpacity={0.6} strokeWidth={1.2} />
+    {/* BTB's rising line on the cowl, in signal yellow. */}
+    <Path d="M42.5 32l4.5-4.5 4 2 5.5-5.5m-3.5 0h3.5v3.5" fill="none" stroke={brand.signal} strokeLinejoin="miter" strokeWidth={2.2} />
+  </>;
+}
+
+function Antenna() {
+  return <>
+    <Path d="M74.2 12 85 6.5" stroke={ink} strokeWidth={3.6} />
+    <Path d="M74.2 12 85 6.5" stroke={brand.steelLight} strokeWidth={1.6} />
+    <Circle cx={88.2} cy={5} r={5.5} fill={brand.turquoise} opacity={0.22} />
+    <Path d="M88.2 1.2 92 5 88.2 8.8 84.4 5Z" fill={brand.turquoise} stroke={ink} strokeWidth={1.2} />
   </>;
 }
 
@@ -76,8 +100,7 @@ function JinxAvatarGotham({ size, frame = 0, style }: JinxAvatarProps) {
   const id = `jinx${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const shell = `${id}-shell`;
   const face = `${id}-face`;
-  const mask = `${id}-mask`;
-  const badge = `${id}-badge`;
+  const cowl = `${id}-cowl`;
   return (
     <Svg aria-hidden width={size} height={size} viewBox="0 0 100 100" style={style}>
       <Defs>
@@ -90,30 +113,17 @@ function JinxAvatarGotham({ size, frame = 0, style }: JinxAvatarProps) {
           <Stop offset="0" stopColor="#F6F1E7" />
           <Stop offset="1" stopColor="#D9D1C2" />
         </LinearGradient>
-        <LinearGradient id={badge} x1="0%" y1="0%" x2="100%" y2="100%">
-          <Stop offset="0" stopColor={brand.capeLight} />
-          <Stop offset="1" stopColor={brand.cape} />
-        </LinearGradient>
-        <LinearGradient id={mask} x1="0%" y1="0%" x2="0%" y2="100%">
+        <LinearGradient id={cowl} x1="0%" y1="0%" x2="0%" y2="100%">
           <Stop offset="0" stopColor="#2A3A63" />
           <Stop offset="1" stopColor="#121A2E" />
         </LinearGradient>
       </Defs>
-      {/* Antenna and its light: the one turquoise in the character. */}
-      <Path d="M64 20 72 9.5" stroke={ink} strokeWidth={3.6} />
-      <Path d="M64 20 72 9.5" stroke={brand.steelLight} strokeWidth={1.6} />
-      <Circle cx={74.5} cy={6.5} r={5.5} fill={brand.turquoise} opacity={0.22} />
-      <Path d="M74.5 2.6 78.4 6.5 74.5 10.4 70.6 6.5Z" fill={brand.turquoise} stroke={ink} strokeWidth={1.2} />
       <Circle cx={50} cy={50} r={39.5} fill={ink} />
       <Circle cx={50} cy={50} r={37.4} fill={`url(#${shell})`} stroke={brand.bone} strokeWidth={2.4} />
       {/* Art Deco panel facets in place of the stitched ball. */}
       <Path d="M20 35l10-12 11 2m39 10L70 23l-11 2M22 72l9-5m47 5-9-5" fill="none" stroke={brand.steelLight} strokeOpacity={0.6} strokeWidth={1.6} />
       <Path d="M18 47c1-8 7-13 14-12 8 0 12 7 18 11 6-4 10-11 18-11 7-1 13 4 14 12 2 15-7 31-21 35a43 43 0 0 1-22 0c-14-4-23-20-21-35Z" fill={`url(#${face})`} stroke={ink} strokeWidth={1.8} />
-      {/* The forehead badge in the shield's Gotham colours: cape-blue rim,
-          night field, emblem-yellow rising line. */}
-      <Path d="M38 24q12-5 24 0l6 9-11 13H43L32 33Z" fill={brand.night} stroke={`url(#${badge})`} strokeWidth={1.8} strokeLinejoin="miter" />
-      <Path d="M44 35l4-4 4 2 5-5m-3 0h3v3" fill="none" stroke={brand.signal} strokeWidth={1.8} strokeLinejoin="miter" />
-      <Mask fill={`url(#${mask})`} />
+      <Cowl fill={`url(#${cowl})`} />
       <Eye frame={frame} />
       <G transform="translate(100 0) scale(-1 1)"><Eye frame={frame} /></G>
       <Path d="M41 68c6 3 13 2 19-2-3 5-7 8-12 7-3 0-5-2-7-5Z" fill={ink} />
@@ -121,6 +131,8 @@ function JinxAvatarGotham({ size, frame = 0, style }: JinxAvatarProps) {
       <Path d="M39 82l4-5h14l4 5a30 30 0 0 1-22 0Z" fill={brand.charcoal} stroke={brand.steelLight} strokeWidth={1.25} />
       <EarCup />
       <G transform="translate(100 0) scale(-1 1)"><EarCup /></G>
+      {/* Antenna and its light, the one turquoise in the character, on the right ear. */}
+      <Antenna />
     </Svg>
   );
 }

@@ -32,6 +32,8 @@ import { useListDensity } from "@/src/preferences/ListDensityProvider";
 import { defaultLiveStarFilter, useLiveStarFilter } from "@/src/preferences/LiveStarFilterProvider";
 import { usePinnedMatches } from "@/src/preferences/use-pinned-matches";
 import { splitPinnedMatches } from "@/src/preferences/pinned-matches";
+import { showsCaseClosedStamp } from "@/src/components/gotham-opening";
+import { gotham } from "@/src/theme/theme-style";
 import {
   ErrorState,
   LoadingState
@@ -558,6 +560,7 @@ export default function LiveScreen() {
                               : undefined
                           }
                           pinned={pinnedKeys.has(match.key)}
+                          caseClosed={showsCaseClosedStamp({ gothamStyle: gotham, pinned: pinnedKeys.has(match.key), status: match.status })}
                           selected={splitLayout && match.key === paneKey}
                         />
                       </TutorialTarget>
@@ -576,6 +579,7 @@ export default function LiveScreen() {
                             : undefined
                         }
                         pinned={pinnedKeys.has(match.key)}
+                        caseClosed={showsCaseClosedStamp({ gothamStyle: gotham, pinned: pinnedKeys.has(match.key), status: match.status })}
                         selected={splitLayout && match.key === paneKey}
                       />
                     )
