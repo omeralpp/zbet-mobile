@@ -1,51 +1,42 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-12-09
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 895323d` (BFF `feb1bc1`). Functional review batch delivered, see below.
+Son güncelleme: 2026-12-10
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / a97b99b` (BFF `feb1bc1`).
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Gotham redesign candidate (2026-12-09, LOCAL, uncommitted)
+## Accepted Gotham pair a97b99b (2026-12-10, COMPLETE)
 
-- **Style switch (owner, 2026-12-10):** Gotham is an opt-in alternative, not a
-  replacement. Daha Fazla → Görünüm → "Gotham teması" (Android and web); the
-  accepted `895323d` look is the default and is restored wherever Gotham had
-  replaced it. Stored like the print (`btb-mobile-next-style-v1`), the app
-  reloads into it, widgets follow at once (`BtbWidgetModule.setStyle`).
-  Platform exception: launcher icon, system splash, notification icon and
-  favicon are build-time and stay classic in both styles.
-- **Logo (owner, 2026-12-10):** the accepted shield is kept; Gotham only
-  recolours it (choice C: animated-series cape-blue rim, night field,
-  emblem-yellow rising line, bone ball; Jinx's forehead badge matches). The Gotham launch
-  lights the ball and draws its horizon from it.
-- **Jinx mask (owner, 2026-12-10):** Gotham-only night-blue vigilante mask
-  with brow wings; no bat ears or emblem; logo unmasked; switch copy says
-  "Gece şehri".
-- Calm cinematic "Gotham" language on both surfaces. Night print in the
-  animated-series Gotham blues (ground `#0A0F1A`, cape blue `#3A4F82`), 1989 emblem yellow `#F2C230` as the signal colour (city windows,
-  searchlights, stars, waiting/review), turquoise for action/selection, brass
-  for model references; day print in navy ink on paper. Shield icon family,
-  launcher icon, city launch scene into Özet, Jinx as a field analyst, Super
-  dosyası, ink scoreboard plate, Toto prize distinction, widget "match file".
-- Codex review fixes (2026-12-09): day launch status icons now dark on paper;
-  widget has FULL/COMPACT/SLIM tiers so it fits the declared 40 dp
-  (size-mapped `RemoteViews` on Android 12+); Toto model marker has a halo
-  over the fill; settled Super verdict is solid (dashed = Toto theory only);
-  Özet leads with one large figure; Raporlar, Karne and Kuponlar scored
-  separately on real data.
-- Uncommitted working tree on `main` at `92bac22` (app code = accepted
-  `895323d`). Design record, Codex point-by-point table, checks, scores, jury
-  demo and remaining phone checks:
-  [GOTHAM_REDESIGN_2026-12-09.md](GOTHAM_REDESIGN_2026-12-09.md); captures and
-  deliverables in `.codex-artifacts/gotham-20261209/` (`deliver/01..09`).
-- Local x86_64 emulator APK only (`btb-mobile-next-gotham-test-x86_64.apk`,
-  SHA-256 prefix `d147e7b20bc09165`, with the style switch, not for distribution). No commit/push, no
-  arm64 build, no APK delivery, no web publication: each needs its own
-  approval, and the release stays one coordinated Android + web batch.
+- Client source `a97b99b99a9255630ca07a23273499b265c0271f` on the pushed
+  `claude/gotham-cowl` branch matches reviewed B3 tree `844d0c25`. Batch
+  `client-a97b99b99a9255630ca07a23273499b265c0271f-F10B3A1F033F-6E5A1D4254C1`.
+- Signed ARM64 APK `btb-mobile-next-a97b99b-gotham-arm64.apk`, SHA-256
+  `F10B3A1F033F4C3A05CD7463881827F7B6259AF00022F2B9E0537BF192C50202`.
+  Private Drive readback matched. The owner installed the exact APK and
+  reported all five phone check groups passed. See the acceptance receipt
+  for the exercised flows and the granularity of the report.
+- `app.surklase.com` serves `20261210T123732Z-a97b99b`, paired web tree
+  SHA-256 `6E5A1D4254C1147C4CB4AFF1284B6866D32EEC48161AD84316A8E6BF9618B064`.
+  All 81 expected assets matched on readback and Access returned 302.
+  Signed-in desktop smoke passed for Özet, Canlı and Maçın yolu, both
+  Raporlar tabs, Toto Program 373 and both Gotham replay palettes.
+- Gotham is opt-in on both clients under Daha Fazla → Görünüm. Classic is
+  the default. The Gotham cowl and English Batman quotes are scoped to the
+  owner-only pilot. Android's two widgets follow the style, with size tiers
+  for their launcher layouts. Launcher icon, system splash, notification
+  icon and favicon use the Classic assets. See the [design record](GOTHAM_REDESIGN_2026-12-09.md)
+  and `.codex-artifacts/gotham-20261209/CHECKPOINT_B3_GOTHAM_REREVIEW_2026-12-10.md`.
+- Mobile BFF `feb1bc1` serves on `127.0.0.1:4004` from
+  `C:/dev/btb-runtime/releases/mobile-functional-895323d-cap-feb1bc1`.
+  Previous accepted pair `895323d` has its private Drive delivery evidence
+  and web release `20261208T121051Z-895323d`.
+- The exact-pair verifier returned `COMPLETE`. Durable receipts are in
+  `btb-codex/docs/evidence/gotham-a97b99b-*.json`, including owner acceptance,
+  signed-in web smoke and completion.
 
-## Accepted pair 895323d (2026-12-08, COMPLETE)
+## Previous accepted pair 895323d (2026-12-08, COMPLETE)
 
 - Carries the Toto coupon budget (d43cd2d), the jury polish (24749e5) and the
   functional review fixes F1–F6 (895323d), with BFF `feb1bc1`.
@@ -57,8 +48,7 @@ and the dated release reports/receipts.
   assets verified, Access 302), owner web smoke passed. Status COMPLETE.
 - BFF runs from `C:/dev/btb-runtime/releases/mobile-functional-895323d-cap-feb1bc1`;
   the BFF task is registered there. Previous pair: `e594777` + BFF `71b00a8`.
-- Receipts: `btb-codex/docs/evidence/mobile-functional-895323d-*.json`. Local
-  APKs: only the 895323d one remains.
+- Receipts: `btb-codex/docs/evidence/mobile-functional-895323d-*.json`.
 
 ## Functional review of the jury polish (2026-12-08, released in 895323d)
 
@@ -1909,8 +1899,8 @@ retrospective release credit. Their reports and receipts are preserved.
 
 ## Repo durumu
 
-Updated 2026-11-30 after paired acceptance. The release sections above
-own the pair details.
+The current client and BFF checkpoint is in "Accepted Gotham pair a97b99b"
+above. The table below records the 2026-11-30 repository inventory.
 
 | Repository | Branch and head | Meaning |
 | --- | --- | --- |
@@ -1937,13 +1927,10 @@ complete live-feed availability or universal defect absence.
 
 ## Final yerel pilot APK
 
-The accepted APK and its hashes are in "Current state" at the top
-(`6e30ff0`, `B2EC7F6C6CD7…01A83`). Under the 2026-10-29 rule (`AGENTS.md`) it is
-the only permanent local APK. An unfinished candidate APK may sit beside it
-until its pair is accepted. Removed APKs keep their receipts and Drive copies.
-
-This delivery used the Google Drive connector and the owner-only `BTB APK`
-folder. The signature, ABI, permission, file size and SHA-256 were verified.
+The accepted `a97b99b` APK and its SHA-256 are recorded in the current pair
+above. The `LOCAL-APK-RETENTION` receipt records removal of the superseded
+`895323d` local APK. Its private Drive delivery and previous web release
+remain available for recovery.
 
 The APK history before `a848861` is in the dated pair sections above and in
 [the historical handoff](HANDOFF_HISTORY_THROUGH_2026-10-29.md).
@@ -1978,15 +1965,8 @@ Probability work TASK-0150/0153/0190 remains retired without success credit.
 
 ## Exact next steps
 
-- Next `btb next cutover start`: freeze NXT-OBS-264 and the OBSERVED rows above
-  into one batch.
-- Client error reporting (both branches `claude/client-error-telemetry`)
-  ships with that batch or its own pair. It needs a merge (reconcile
-  `app/_layout.tsx` with any launch-screen change), a BFF restart and a
-  coordinated Android and web release, each under its own approval. After the
-  release, `/health` `clientErrors` shows the counts.
-- After any RB1 seal, check BFF `/health` `rb1Producer`. The watchdog alerts
-  hourly while it reads `BFF_RB1_PRODUCER_MISMATCH`.
+- The Gotham pair is closed. Route any new Mobile work through
+  `mobile status` and the current observation register.
 - Future releases still require one clean pushed source, a verified pair,
   private APK installation before the matching web publication, both owner
   smokes and the durable receipt set, under explicit release approval.
