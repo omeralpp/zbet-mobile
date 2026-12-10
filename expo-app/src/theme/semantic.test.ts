@@ -26,7 +26,8 @@ const palette: SemanticPalette = {
   goldSoft: "#golds",
   red: "#red",
   redSoft: "#reds",
-  teal: "#teal",
+  // Both shipped palettes light live with the action turquoise (Gotham 2026-12-09).
+  teal: "#action",
   tealSoft: "#teals",
   violet: "#violet",
   orange: "#orange"

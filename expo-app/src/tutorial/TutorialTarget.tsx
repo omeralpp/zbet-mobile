@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { colors, radii } from "@/src/theme/theme";
 import { useTutorial } from "./TutorialProvider";
+import { gotham } from "@/src/theme/theme-style";
 
 type TutorialTargetProps = PropsWithChildren<{
   id: string;
@@ -86,9 +87,9 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    borderColor: colors.green,
+    borderColor: gotham ? colors.actionFill : colors.green,
     borderWidth: 2,
-    backgroundColor: `${colors.green}0A`,
+    backgroundColor: `${gotham ? colors.actionFill : colors.green}0A`,
     zIndex: 20,
     elevation: 20
   }

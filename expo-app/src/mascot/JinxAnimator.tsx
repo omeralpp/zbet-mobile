@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AppState, Animated, Easing, Image, Platform, StyleSheet, View } from "react-native";
-import { btbBrandColors } from "@/src/theme/brand";
+import { btbBrandColors, gothamBrandColors } from "@/src/theme/brand";
 import { experiencePalettes } from "@/src/theme/experience-palette";
 import { textFont } from "@/src/theme/typography";
 import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 import { resolveJinxRendererMotion, sceneCopy, type JinxCandidate, type JinxMotionMode, type JinxMotionState } from "./jinx-motion";
 import { JinxAvatar } from "./JinxAvatar";
+import { gotham } from "@/src/theme/theme-style";
 
 const foxFrames = [require("../../assets/mascot/candidates/jinx-b-open.png"), require("../../assets/mascot/candidates/jinx-b-half.png"), require("../../assets/mascot/candidates/jinx-b-closed.png")] as const;
 const driver = Platform.OS !== "web";
@@ -172,9 +173,9 @@ export function JinxAnimator({ candidate, state, mode, size = 160, dark = true, 
       <MaterialCommunityIcons name="soccer" size={size * .22} color={palette.text} />
     </Animated.View> : null}
     {boardVisible ? <Animated.View style={[styles.board, { backgroundColor: palette.accentSoft, borderColor: palette.border, right: size * .04, bottom: size * .27, transform: [{ translateY: moving ? curve([8, 0, -3, 0, -2, 8]) : 0 }] }]}>
-      <MaterialCommunityIcons name={scene === "guide" ? "arrow-left" : "soccer-field"} size={size * .27} color={dark ? btbBrandColors.mintLight : palette.accent} />
+      <MaterialCommunityIcons name={scene === "guide" ? "arrow-left" : "soccer-field"} size={size * .27} color={dark ? gotham ? gothamBrandColors.turquoiseLight : btbBrandColors.mintLight : palette.accent} />
     </Animated.View> : null}
-    {scene === "cheer" ? <View style={[styles.badge, { right: size * .02, top: size * .02 }]}><MaterialCommunityIcons name="star-four-points" size={size * .22} color={dark ? btbBrandColors.mint : palette.accent} /></View> : null}
+    {scene === "cheer" ? <View style={[styles.badge, { right: size * .02, top: size * .02 }]}><MaterialCommunityIcons name="star-four-points" size={size * .22} color={dark ? gotham ? gothamBrandColors.turquoise : btbBrandColors.mint : palette.accent} /></View> : null}
     {scene === "doubt" ? <View style={[styles.badge, { right: size * .02, top: size * .04 }]}><MaterialCommunityIcons name="help-circle-outline" size={size * .22} color={palette.warning} /></View> : null}
     {scene === "waiting" ? <View style={[styles.waiting, { backgroundColor: palette.warningSoft, right: size * .12, top: size * .16 }]}><MaterialCommunityIcons name="timer-sand" size={size * .18} color={palette.warning} /></View> : null}
     {scene === "answer" ? <View style={[styles.waiting, accentTile, { right: size * .08, top: size * .13 }]}><MaterialCommunityIcons name="text-box-outline" size={size * .2} color={palette.blue} /></View> : null}

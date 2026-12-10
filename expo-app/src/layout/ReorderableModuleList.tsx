@@ -32,6 +32,7 @@ import {
   moduleReorderActivationSlop,
   resolveDropIndex
 } from "./module-layout";
+import { gotham } from "@/src/theme/theme-style";
 
 export type ReorderableModuleItem = {
   id: string;
@@ -682,7 +683,7 @@ const styles = StyleSheet.create({
     zIndex: 14
   },
   liftOutline: {
-    borderColor: colors.green,
+    borderColor: gotham ? colors.actionFill : colors.green,
     borderRadius: radii.lg,
     borderWidth: 1.5,
     bottom: 2,

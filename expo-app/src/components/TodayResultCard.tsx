@@ -6,7 +6,7 @@ import { publishedParts, verifiedReportPeriod } from "@/src/utils/rebuild-log";
 import { toneColor } from "./DecisionTicket";
 import { MetricTile } from "./MetricCard";
 
-export function TodayResultCard({ now }: { now: number }) {
+export function TodayResultCard({ now, lead = false }: { now: number; lead?: boolean }) {
   const { query, report, stale, today } = useRecentRebuildReport(now);
   const router = useRouter();
   const period = verifiedReportPeriod(report, { days: 1, through: today });
@@ -25,6 +25,7 @@ export function TodayResultCard({ now }: { now: number }) {
     detail={detail}
     icon="chart-timeline-variant"
     label="Bugünkü Super sonuçları"
+    lead={lead}
     onPress={() => router.push("/super" as never)}
     value={value}
     valueCaption={caption}

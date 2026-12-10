@@ -9,12 +9,14 @@ import {
   useWindowDimensions
 } from "react-native";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
-import { btbBrandColors, btbLaunchMarkSize } from "@/src/theme/brand";
+import { btbLaunchMarkSize } from "@/src/theme/brand";
 import { btbCompactMark } from "@/src/theme/brand-mark";
 import { experiencePalettes } from "@/src/theme/experience-palette";
 import { useReducedMotionPreference } from "@/src/theme/use-reduced-motion";
-import { spacing, textFont } from "@/src/theme/theme";
-import { LaunchBall } from "./LaunchBall";
+import { spacing, textFont, themeMode } from "@/src/theme/theme";
+import { CitySkyline, skylineTones } from "./CitySkyline";
+import { AppLaunchScreenClassic } from "./AppLaunchScreenClassic";
+import { gotham } from "@/src/theme/theme-style";
 import {
   createLaunchCompletion,
   crestBall,
@@ -37,21 +39,48 @@ type AppLaunchScreenProps = {
   onPresented(): void;
 };
 
-const brand = experiencePalettes.dark;
+/**
+ * One scene from the system splash to Özet (Gotham, 2026-12-09).
+ *
+ * The accepted shield, in the Gotham colours, appears where the system splash
+ * left it. A signal light then finds the ball, a horizon leaves the shield at
+ * the ball's height and crosses the screen, and the night city rises under
+ * it. The hand-off fades into Özet, whose cover carries the same city, so the
+ * atmosphere completes there instead of being shown twice.
+ */
+const brand = experiencePalettes[themeMode];
+const ground = brand.background;
 const stage = btbLaunchMarkSize;
+const haloSize = 296;
 const ringSize = 216;
 const compactRingSize = 168;
-const ballSize = stage * crestBall.diameter;
-const rippleSize = 146;
-const haloSize = 296;
-const ballCenter = { x: stage * crestBall.centerX, y: stage * crestBall.centerY };
-const ballStart = -(ballCenter.y + 190);
+// The signal light is centred on the shield's own ball.
+const ball = { x: stage * crestBall.centerX, y: stage * crestBall.centerY, size: stage * crestBall.diameter };
+const glowSize = Math.round(ball.size * 2.4);
+// The horizon starts under the opaque shield, so it seems to leave its rim.
+const horizonY = ball.y;
+const horizonFrom = ball.x;
 
 const ease = Easing.bezier(0.2, 0.7, 0.25, 1);
-const gravity = Easing.in(Easing.quad);
 
 function timing(value: Animated.Value, toValue: number, duration: number, easing = ease) {
   return Animated.timing(value, { toValue, duration: Math.max(0, duration), easing, useNativeDriver: true });
+}
+
+/** A searchlight disc of the emblem yellow, brightest on the ball. */
+function SignalGlow() {
+  return (
+    <Svg height={glowSize} width={glowSize}>
+      <Defs>
+        <RadialGradient cx="50%" cy="50%" id="btbLaunchSignal" r="50%">
+          <Stop offset="0" stopColor={brand.warning} stopOpacity={0.5} />
+          <Stop offset="0.45" stopColor={brand.warning} stopOpacity={0.18} />
+          <Stop offset="1" stopColor={brand.warning} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Circle cx={glowSize / 2} cy={glowSize / 2} fill="url(#btbLaunchSignal)" r={glowSize / 2} />
+    </Svg>
+  );
 }
 
 function CrestHalo() {
@@ -59,9 +88,9 @@ function CrestHalo() {
     <Svg height={haloSize} width={haloSize}>
       <Defs>
         <RadialGradient cx="50%" cy="50%" id="btbLaunchHalo" r="50%">
-          <Stop offset="0" stopColor={brand.accent} stopOpacity={0.3} />
-          <Stop offset="0.45" stopColor={brand.blue} stopOpacity={0.12} />
-          <Stop offset="1" stopColor={brand.blue} stopOpacity={0} />
+          <Stop offset="0" stopColor={brand.accent} stopOpacity={themeMode === "light" ? 0.16 : 0.24} />
+          <Stop offset="0.5" stopColor={brand.accent} stopOpacity={0.06} />
+          <Stop offset="1" stopColor={brand.accent} stopOpacity={0} />
         </RadialGradient>
       </Defs>
       <Circle cx={haloSize / 2} cy={haloSize / 2} fill="url(#btbLaunchHalo)" r={haloSize / 2} />
@@ -69,8 +98,14 @@ function CrestHalo() {
   );
 }
 
-export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onPresented }: AppLaunchScreenProps) {
-  const { height, fontScale } = useWindowDimensions();
+/** The launch of the active style: the accepted ball landing, or the Gotham city. */
+export function AppLaunchScreen(props: AppLaunchScreenProps) {
+  return gotham ? <AppLaunchScreenGotham {...props} /> : <AppLaunchScreenClassic {...props} />;
+}
+
+function AppLaunchScreenGotham({ ready, exiting, onComplete, onExited, onPresented }: AppLaunchScreenProps) {
+  const { height, width, fontScale } = useWindowDimensions();
+  const cityHeight = Math.min(180, Math.max(96, height * 0.2));
   const compact = height < 400 + fontScale * 60;
   const preference = useReducedMotionPreference();
   const { ready: motionKnown, reduceMotion } = preference;
@@ -105,12 +140,10 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onPresen
     wordmark: new Animated.Value(0),
     tagline: new Animated.Value(0),
     halo: new Animated.Value(0),
-    ballY: new Animated.Value(ballStart),
-    ballTurn: new Animated.Value(0),
-    ballSquashX: new Animated.Value(1),
-    ballSquashY: new Animated.Value(1),
-    ballOpacity: new Animated.Value(0),
-    ripple: new Animated.Value(0),
+    sweep: new Animated.Value(0),
+    sweepOpacity: new Animated.Value(0),
+    horizon: new Animated.Value(0),
+    city: new Animated.Value(0),
     exit: new Animated.Value(1),
     dots: new Animated.Value(0)
   }));
@@ -140,8 +173,9 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onPresen
       v.wordmark.setValue(1);
       v.tagline.setValue(1);
       v.halo.setValue(0.6);
-      v.ballOpacity.setValue(0);
-      v.ripple.setValue(0);
+      v.sweepOpacity.setValue(0);
+      v.horizon.setValue(1);
+      v.city.setValue(1);
     };
     const plan = reveal === "INTRO"
       ? launchChoreography(launchIntroDuration({ layoutReady: true, preference: { ready: true, reduceMotion: false }, alreadyStarted: false, elapsedMs: Date.now() - introStart }))
@@ -150,47 +184,35 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onPresen
       settle();
       return;
     }
-    v.ballY.setValue(ballStart);
-    v.ballTurn.setValue(0);
-    v.ballOpacity.setValue(0);
-    const ballFadeInMs = Math.round(plan.dropMs / 4);
+    v.sweep.setValue(0);
+    v.sweepOpacity.setValue(0);
+    v.horizon.setValue(0);
+    v.city.setValue(0);
+    const sweepFadeMs = Math.round(plan.dropMs / 4);
     const landing = Animated.parallel([
       timing(v.pitch, 1, plan.entrance),
       Animated.sequence([Animated.delay(plan.wordmarkAt), timing(v.wordmark, 1, plan.wordmarkMs)]),
       Animated.sequence([Animated.delay(plan.taglineAt), timing(v.tagline, 1, plan.wordmarkMs)]),
-      // The fall: accelerating, one and a half turns, ending upright so the
-      // panels line up with the ball in the crest.
+      // A signal light finds the ball once, opening like a searchlight.
+      Animated.sequence([Animated.delay(plan.dropAt), timing(v.sweep, 1, plan.dropMs + plan.squashMs, Easing.inOut(Easing.quad))]),
       Animated.sequence([
         Animated.delay(plan.dropAt),
-        Animated.parallel([
-          timing(v.ballY, 0, plan.dropMs, gravity),
-          timing(v.ballTurn, 1, plan.dropMs, Easing.out(Easing.quad))
-        ]),
-        // Impact: a short squash that springs back while the ball stays seated.
-        Animated.parallel([
-          timing(v.ballSquashX, 1.14, plan.squashMs, Easing.out(Easing.quad)),
-          timing(v.ballSquashY, 0.84, plan.squashMs, Easing.out(Easing.quad))
-        ]),
-        Animated.parallel([
-          timing(v.ballSquashX, 1, plan.settleMs, Easing.out(Easing.back(2))),
-          timing(v.ballSquashY, 1, plan.settleMs, Easing.out(Easing.back(2)))
-        ])
+        timing(v.sweepOpacity, 1, sweepFadeMs),
+        Animated.delay(Math.max(0, plan.dropMs + plan.squashMs - 2 * sweepFadeMs)),
+        timing(v.sweepOpacity, 0, sweepFadeMs)
       ]),
+      // When the light settles, a horizon leaves the shield at the ball's
+      // height and the city rises beneath it; the halo answers once.
       Animated.sequence([
         Animated.delay(plan.impactAt),
         Animated.parallel([
-          timing(v.ripple, 1, plan.rippleMs, Easing.out(Easing.cubic)),
+          timing(v.horizon, 1, plan.rippleMs, Easing.out(Easing.cubic)),
+          timing(v.city, 1, plan.rippleMs + plan.settleMs, Easing.out(Easing.cubic)),
           Animated.sequence([
             timing(v.halo, 1, plan.haloRiseMs, Easing.out(Easing.quad)),
             timing(v.halo, 0.6, plan.haloSettleMs)
           ])
         ])
-      ]),
-      Animated.sequence([
-        Animated.delay(plan.dropAt),
-        timing(v.ballOpacity, 1, ballFadeInMs),
-        Animated.delay(plan.mergeAt - plan.dropAt - ballFadeInMs),
-        timing(v.ballOpacity, 0, plan.mergeMs)
       ])
     ]);
     landing.start();
@@ -299,19 +321,15 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onPresen
           ]}
         >
           <View style={styles.logoStage}>
-            {/* The pitch the product reads: halfway line and centre circle,
-                centred on the crest, kept clear of the wordmark. */}
-            <Animated.View pointerEvents="none" style={[styles.halfway, { opacity: v.pitch, transform: [{ scaleX: v.pitch }] }]} />
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.ring, compact && styles.ringCompact, {
-                opacity: v.pitch,
-                transform: [{ scale: v.pitch.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }]
-              }]}
-            />
             <Animated.View pointerEvents="none" style={[styles.halo, { opacity: v.halo }]}>
               <CrestHalo />
             </Animated.View>
+            {/* A horizon leaves the shield at the ball's height and runs to the screen edge. */}
+            <View pointerEvents="none" style={styles.horizonClip}>
+              <Animated.View
+                style={[styles.horizon, { opacity: v.horizon, transform: [{ translateX: v.horizon.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }) }] }]}
+              />
+            </View>
             <Image
               accessible={false}
               aria-hidden
@@ -323,31 +341,19 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onPresen
               style={styles.logo}
               testID="launch-shield"
             />
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.ripple, {
-                opacity: v.ripple.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.9, 0] }),
-                transform: [{ scale: v.ripple.interpolate({ inputRange: [0, 1], outputRange: [ballSize / rippleSize, 1] }) }]
-              }]}
-            />
             {reveal === "INTRO" ? (
               <Animated.View
                 accessibilityElementsHidden
                 aria-hidden
                 importantForAccessibility="no-hide-descendants"
                 pointerEvents="none"
-                style={[styles.ball, {
-                  opacity: v.ballOpacity,
-                  transform: [
-                    { translateY: v.ballY },
-                    { rotate: v.ballTurn.interpolate({ inputRange: [0, 1], outputRange: ["-180deg", "360deg"] }) },
-                    { scaleX: v.ballSquashX },
-                    { scaleY: v.ballSquashY }
-                  ]
+                style={[styles.signal, {
+                  opacity: v.sweepOpacity,
+                  transform: [{ scale: v.sweep.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1.1] }) }]
                 }]}
-                testID="launch-ball"
+                testID="launch-light"
               >
-                <LaunchBall size={ballSize} />
+                <SignalGlow />
               </Animated.View>
             ) : null}
           </View>
@@ -374,6 +380,15 @@ export function AppLaunchScreen({ ready, exiting, onComplete, onExited, onPresen
             ) : null}
           </View>
         </Animated.View>
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.city, {
+            opacity: Animated.multiply(v.city, contentFade),
+            transform: [{ translateY: v.city.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }]
+          }]}
+        >
+          <CitySkyline height={cityHeight} tone={skylineTones[themeMode]} width={width} />
+        </Animated.View>
       </View>
     </Animated.View>
   );
@@ -388,7 +403,7 @@ const styles = StyleSheet.create({
     left: 0,
     zIndex: 2000,
     elevation: 40,
-    backgroundColor: btbBrandColors.night,
+    backgroundColor: ground,
     overflow: "hidden"
   },
   container: { flex: 1 },
@@ -401,32 +416,6 @@ const styles = StyleSheet.create({
     width: stage,
     height: stage
   },
-  // The line runs past both screen edges, through the crest's centre.
-  halfway: {
-    position: "absolute",
-    left: -2000,
-    right: -2000,
-    top: stage / 2,
-    height: 1,
-    backgroundColor: brand.blueSoft
-  },
-  ring: {
-    position: "absolute",
-    left: (stage - ringSize) / 2,
-    top: (stage - ringSize) / 2,
-    width: ringSize,
-    height: ringSize,
-    borderRadius: ringSize / 2,
-    borderWidth: 1,
-    borderColor: brand.blueSoft
-  },
-  ringCompact: {
-    left: (stage - compactRingSize) / 2,
-    top: (stage - compactRingSize) / 2,
-    width: compactRingSize,
-    height: compactRingSize,
-    borderRadius: compactRingSize / 2
-  },
   halo: {
     position: "absolute",
     left: (stage - haloSize) / 2,
@@ -434,26 +423,40 @@ const styles = StyleSheet.create({
     width: haloSize,
     height: haloSize
   },
+  // From the ball's centre (under the shield) to past the screen edge; the
+  // line slides out of this clip, so it only ever grows away from the shield.
+  horizonClip: {
+    position: "absolute",
+    left: horizonFrom,
+    right: -2000,
+    top: horizonY - 0.5,
+    height: 1,
+    overflow: "hidden"
+  },
+  horizon: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 0,
+    height: 1,
+    backgroundColor: brand.border
+  },
   logo: {
     width: stage,
     height: stage
   },
-  ripple: {
+  signal: {
     position: "absolute",
-    left: ballCenter.x - rippleSize / 2,
-    top: ballCenter.y - rippleSize / 2,
-    width: rippleSize,
-    height: rippleSize,
-    borderRadius: rippleSize / 2,
-    borderWidth: 1.5,
-    borderColor: brand.accent
+    left: ball.x - glowSize / 2,
+    top: ball.y - glowSize / 2,
+    width: glowSize,
+    height: glowSize
   },
-  ball: {
+  city: {
     position: "absolute",
-    left: ballCenter.x - ballSize / 2,
-    top: ballCenter.y - ballSize / 2,
-    width: ballSize,
-    height: ballSize
+    left: 0,
+    right: 0,
+    bottom: 0
   },
   wordmark: {
     position: "absolute",

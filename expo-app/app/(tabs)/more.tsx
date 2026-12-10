@@ -44,7 +44,9 @@ import {
 } from "@/src/notifications/super-notification-preference";
 import {
   applyThemeMode,
+  applyThemeStyle,
   colors,
+  gotham,
   iconSizes,
   interaction,
   radii,
@@ -202,6 +204,26 @@ function ThemeSwitchRow({
   );
 }
 
+/**
+ * The Gotham redesign is an alternative style, off by default (owner,
+ * 2026-12-10): the accepted look stays the app's own until it is chosen.
+ */
+function StyleSwitchRow({
+  changing,
+  onChange
+}: {
+  changing: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const detail = isWeb
+    ? "Gece şehri: gece mavisi, sinyal sarısı. Sayfa yeniden yüklenir."
+    : "Gece şehri: gece mavisi, sinyal sarısı. Uygulama ve widget’lar birlikte değişir.";
+  return (
+    <SwitchRow detail={detail} disabled={changing} icon="bat"
+      onChange={onChange} title="Gotham teması" value={gotham} />
+  );
+}
+
 function registrationStageDetail(stage: RegistrationStage): string {
   switch (stage) {
     case "channels":
@@ -278,6 +300,18 @@ export default function MoreScreen() {
   const changeTheme = (dark: boolean) => {
     setThemeChanging(true);
     applyThemeMode(dark ? "dark" : "light")
+      .catch((error: unknown) => {
+        Alert.alert(
+          "Tema değiştirilemedi",
+          error instanceof Error ? error.message : "Bilinmeyen hata."
+        );
+        setThemeChanging(false);
+      });
+  };
+
+  const changeStyle = (on: boolean) => {
+    setThemeChanging(true);
+    applyThemeStyle(on ? "gotham" : "classic")
       .catch((error: unknown) => {
         Alert.alert(
           "Tema değiştirilemedi",
@@ -376,6 +410,7 @@ export default function MoreScreen() {
         <View style={styles.settingsColumn}>
           <SettingsSection title="Görünüm">
             <ThemeSwitchRow changing={themeChanging} onChange={changeTheme} />
+            <StyleSwitchRow changing={themeChanging} onChange={changeStyle} />
             <SwitchRow
               detail="Canlı ve Super’in dar ekran listelerinde daha fazla kart gösterir."
               icon="view-agenda-outline"

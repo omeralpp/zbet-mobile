@@ -42,6 +42,14 @@ test("no screen hands a swipe to the main tabs; nested report pages change by th
   assert.match(reports, /<LocalTabPager\s+activeKey=\{current\}\s+onSelect=\{setView\}/);
   // A pager inside a pager would fight over the same gesture.
   assert.match(decisionLog, /swipeEnabled=\{false\}/);
+  // A non-swipeable nested pager is a plain stack, never a native pager: the
+  // native nested pager hands the parent an instant animated page change, so
+  // that one Raporlar swipe outran the finger.
+  const localPager = readFileSync(new URL("../components/LocalTabPager.tsx", import.meta.url), "utf8");
+  const branchStart = localPager.indexOf("if (!swipeEnabled)");
+  const staticBranch = branchStart < 0 ? "" : localPager.slice(branchStart, localPager.indexOf("<PagerView", branchStart));
+  assert.ok(staticBranch.length > 0, "static branch precedes the native pager");
+  assert.doesNotMatch(staticBranch, /PagerView/);
   assert.match(webTabs, /swipeEnabled: false/);
 });
 

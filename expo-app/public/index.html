@@ -8,8 +8,12 @@
       html, body, #root { height: 100%; }
       /* Match the launch background while the app bundle loads. */
       body { margin: 0; overflow: hidden; background: #04101e; color: #edf7ff; }
+      /* Gotham style: its own night ground, and the day paper in the day print. */
+      html.btb-gotham body { background: #0a0f1a; color: #ede7db; }
+      html.btb-gotham.btb-day body { background: #efeae0; color: #121a2b; }
       #root { display: flex; flex: 1; }
     </style>
+    <script src="/theme-ground.js"></script>
   </head>
   <body>
     <noscript>BTB’yi açmak için JavaScript’i etkinleştirin.</noscript>

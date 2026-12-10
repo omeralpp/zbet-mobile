@@ -253,6 +253,7 @@ public class BtbPerformanceWidgetProvider extends AppWidgetProvider {
         views.setTextColor(R.id.btb_kpi_super_label, palette.muted);
         views.setTextColor(R.id.btb_kpi_super_detail, palette.muted);
         views.setInt(R.id.btb_kpi_divider, "setBackgroundColor", palette.track);
+        views.setImageViewResource(R.id.btb_kpi_app_icon, palette.shieldDrawable);
 
         views.setOnClickPendingIntent(
                 R.id.btb_kpi_widget_root,

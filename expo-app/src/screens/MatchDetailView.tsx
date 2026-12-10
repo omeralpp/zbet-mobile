@@ -99,7 +99,8 @@ import {
   shadows,
   spacing,
   typeScale,
-  textFont
+  textFont,
+  themeMode
 } from "@/src/theme/theme";
 import {
   formatCurrentMarketRate,
@@ -111,6 +112,7 @@ import {
 import { deriveLiveRateTrend } from "@/src/utils/live-card-indicators";
 import { matchPressureSide } from "@/src/utils/match-pressure";
 import { latestIntervalReading, observedHalfTimeScore } from "@/src/utils/rebuild-pressure";
+import { gotham } from "@/src/theme/theme-style";
 
 /**
  * Evidence shortcuts use the module order. Maçın yolu is always the first
@@ -121,7 +123,7 @@ type EvidenceShortcut = { id: SectionId; label: string; icon: BtbIconName };
 
 const evidenceChips: EvidenceShortcut[] = [
   { id: "pressure", label: "Baskı", icon: "pressure" },
-  { id: "decision", label: "Karar", icon: "star" },
+  { id: "decision", label: "Karar", icon: gotham ? "evidence" : "star" },
   { id: "teamForm", label: "Form", icon: "form" },
   { id: "odds", label: "Piyasa", icon: "trend" },
   { id: "statistics", label: "Saha", icon: "statistics" },
@@ -716,7 +718,7 @@ export function MatchDetailView({
   });
   const shortcuts: EvidenceShortcut[] = [
     { id: "matchPath", label: "Maçın yolu", icon: "timeline" }, ...visibleChips,
-    { id: "jinx", label: "Jinx", icon: "sections" }
+    { id: "jinx", label: "Jinx", icon: gotham ? "jinx" : "sections" }
   ];
   const chipContent = (chip: EvidenceShortcut) => (
     <>
@@ -859,11 +861,24 @@ export function MatchDetailView({
               token={`${match.homeScore}:${match.awayScore}`}
             >
               {/* Before kickoff there is no score: the card list draws a dash, so does the detail. */}
-              <Text accessibilityLabel={unplayed ? "Skor yok" : undefined} style={[styles.score, narrowVerdict && styles.scoreCompact]}>
-                {unplayed ? "–" : match.homeScore}
-                {unplayed ? null : <Text style={styles.scoreSeparator}>–</Text>}
-                {unplayed ? null : match.awayScore}
-              </Text>
+              {/* Gotham: the scoreboard plate, ink in both prints, bone digits,
+                  and the shield's turquoise slit between the two numbers. */}
+              {gotham ? (
+                <View accessibilityLabel={unplayed ? "Skor yok" : `Skor ${match.homeScore}–${match.awayScore}`} accessible
+                  style={[styles.scorePlate, narrowVerdict && styles.scorePlateCompact]}>
+                  {unplayed ? <Text style={[styles.score, styles.scoreUnplayed, narrowVerdict && styles.scoreCompact]}>–</Text> : <>
+                    <Text style={[styles.score, narrowVerdict && styles.scoreCompact]}>{match.homeScore}</Text>
+                    <View style={[styles.scoreSlit, narrowVerdict && styles.scoreSlitCompact]} />
+                    <Text style={[styles.score, narrowVerdict && styles.scoreCompact]}>{match.awayScore}</Text>
+                  </>}
+                </View>
+              ) : (
+                <Text accessibilityLabel={unplayed ? "Skor yok" : undefined} style={[styles.scoreClassic, narrowVerdict && styles.scoreClassicCompact]}>
+                  {unplayed ? "–" : match.homeScore}
+                  {unplayed ? null : <Text style={styles.scoreSeparator}>–</Text>}
+                  {unplayed ? null : match.awayScore}
+                </Text>
+              )}
             </ChangeEmphasis>
             {periodScoreQuery.data?.halfTimeScore ? (
               <Text style={styles.halfTimeScore}>
@@ -1125,6 +1140,9 @@ const styles = StyleSheet.create({
   teamIdentityCompact: { gap: spacing.xs },
   team: {
     ...textFont("700"),
+    // Spans its column: a shrink-to-fit name was measured on one line on
+    // Android and clipped ("AL Faisaly" showed "AL") beside the plate.
+    alignSelf: "stretch",
     color: colors.text,
     fontSize: 15,
     lineHeight: 20,
@@ -1153,13 +1171,39 @@ const styles = StyleSheet.create({
     color: colors.red,
     fontSize: 11
   },
+  scorePlate: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: themeMode === "light" ? "#121A2B" : colors.border,
+    backgroundColor: themeMode === "light" ? "#121A2B" : colors.background
+  },
+  scorePlateCompact: { marginHorizontal: spacing.xs, paddingHorizontal: spacing.sm },
   score: {
+    color: "#EDE7DB",
+    ...typeScale.display,
+    paddingHorizontal: spacing.sm,
+    textAlign: "center"
+  },
+  scoreCompact: { fontSize: 44, lineHeight: 48, paddingHorizontal: spacing.xs },
+  scoreClassic: {
     color: colors.text,
     ...typeScale.display,
     paddingHorizontal: spacing.md,
     textAlign: "center"
   },
-  scoreCompact: { fontSize: 44, lineHeight: 48, paddingHorizontal: spacing.sm },
+  scoreClassicCompact: { fontSize: 44, lineHeight: 48, paddingHorizontal: spacing.sm },
+  scoreUnplayed: { color: "#A7B1C6" },
+  scoreSlit: {
+    width: 3,
+    height: 36,
+    backgroundColor: themeMode === "light" ? "#33D1C1" : semantic.actionFill
+  },
+  scoreSlitCompact: { height: 30 },
   // The separator recedes so the two numbers read as one value rather than as
   // three glyphs of equal weight.
   scoreSeparator: {

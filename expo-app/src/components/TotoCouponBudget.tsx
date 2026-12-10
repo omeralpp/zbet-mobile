@@ -12,11 +12,14 @@ import {
   buildBudgetPlan,
   reconcileBudgetSelection,
   scenarioPayout,
+  scenarioStepOf,
   stepChanges,
   type BudgetPlan,
   type BudgetSelection,
+  type BudgetStep,
   type TotoPick
 } from "@/src/utils/toto-budget";
+import { gotham } from "@/src/theme/theme-style";
 
 type ReadyPlan = Extract<BudgetPlan, { kind: "READY" }>;
 
@@ -26,23 +29,41 @@ const money = (cents: number, currency: string) => formatCost(cents / 100, curre
 const prize = (cents: number, currency: string) => formatTotoPrize(cents / 100, currency);
 const signed = (cents: number, currency: string) => cents === 0 ? money(0, currency) : `${cents > 0 ? "+" : "−"}${money(Math.abs(cents), currency)}`;
 
+export type CouponBudgetState = {
+  plan: BudgetPlan;
+  selection: BudgetSelection;
+  /** The selected step when it is not the published model coupon. */
+  scenario: BudgetStep | null;
+  select: (index: number) => void;
+};
+
+/**
+ * The slider's state, held by the program screen so its hit and coverage
+ * chart follows the selected scenario. The plan is rebuilt only when the BFF
+ * sends a different budget object; another program starts on its model coupon.
+ */
+export function useCouponBudget(programKey: string | null, budget: TotoProgram["couponBudget"]): CouponBudgetState {
+  const plan = useMemo(() => buildBudgetPlan(budget), [budget]);
+  const [stored, setStored] = useState<{ key: string | null; selection: BudgetSelection } | null>(null);
+  const selection = reconcileBudgetSelection(stored?.key === programKey ? stored.selection : null, plan);
+  if (!stored || stored.key !== programKey || stored.selection.runId !== selection.runId) setStored({ key: programKey, selection });
+  const select = useCallback((index: number) => {
+    if (plan.kind === "READY") setStored({ key: programKey, selection: { runId: plan.runId, index, updated: false } });
+  }, [plan, programKey]);
+  return { plan, selection, scenario: scenarioStepOf(plan, selection), select };
+}
+
 /**
  * Kupon bütçesi: what the same run's picks would cost and pay at every column
  * count the program allows. Read-only: the published model coupon stays the
  * only coupon in Karne, model history and learning. The steps are built once
  * per run from the DTO, so sliding makes no request.
  */
-export function TotoCouponBudget({ program }: { program: TotoProgram }) {
+export function TotoCouponBudget({ program, state }: { program: TotoProgram; state: CouponBudgetState }) {
+  const { plan, selection, select } = state;
   const budget = program.couponBudget;
-  // The plan is rebuilt only when the BFF sends a different budget object.
-  const plan = useMemo(() => buildBudgetPlan(budget), [budget]);
-  const [stored, setStored] = useState<BudgetSelection | null>(null);
-  const selection = reconcileBudgetSelection(stored, plan);
-  if (!stored || stored.runId !== selection.runId) setStored(selection);
-
   if (plan.kind !== "READY") return <BudgetUnavailable plan={plan} program={program} />;
-  return <BudgetReady plan={plan} program={program} selection={selection}
-    onSelect={(index) => setStored({ runId: plan.runId, index, updated: false })}
+  return <BudgetReady plan={plan} program={program} selection={selection} onSelect={select}
     payoutVerified={budget?.payoutVerified ?? false} recorded={budget?.recordedResult ?? null} />;
 }
 
@@ -180,7 +201,10 @@ function BudgetReady({ plan, program, selection, onSelect, payoutVerified, recor
       {scenario ? (
         <View style={styles.section}>
           <View style={styles.prizeColumns}>
-            <View style={styles.prizeColumn}>
+            {/* Brass solid edge: the published model coupon of record.
+                Turquoise dashed edge: the scenario the slider selected,
+                theoretical by construction. Text says the same. */}
+            <View style={[styles.prizeColumn, gotham && styles.prizeModel]}>
               <Text style={styles.prizeEyebrow}>Model kuponu · Kayıtlı</Text>
               {recorded && payoutVerified ? <>
                 <Text style={styles.prizeValue}>{formatTotoPrize(recorded.prize, plan.currency)}</Text>
@@ -188,8 +212,8 @@ function BudgetReady({ plan, program, selection, onSelect, payoutVerified, recor
                 <Text style={[styles.prizeNet, recorded.net < 0 ? styles.removed : styles.added]}>Net {formatTotoPrize(recorded.net, plan.currency)}</Text>
               </> : <Text style={styles.prizeWaiting}>Resmî ikramiye bekleniyor</Text>}
             </View>
-            <View style={styles.prizeColumn}>
-              <Text style={styles.prizeEyebrow}>Seçili senaryo · Teorik</Text>
+            <View style={[styles.prizeColumn, gotham && styles.prizeScenario]}>
+              <Text style={[styles.prizeEyebrow, gotham && styles.scenarioEyebrow]}>Seçili senaryo · Teorik</Text>
               {scenario.kind === "READY" ? <>
                 <Text style={styles.prizeValue}>{prize(scenario.prizeCents, plan.currency)}</Text>
                 <Text style={styles.prizeLabel}>teorik ikramiye</Text>
@@ -250,7 +274,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: colors.borderSoft },
   readoutItem: { flexBasis: "28%", flexGrow: 1, minWidth: 0 },
   readoutValue: { color: colors.text, ...typeScale.metric },
-  modelValue: { color: colors.gold },
+  modelValue: { color: gotham ? colors.bronze : colors.gold },
   readoutLabel: { color: colors.textSubtle, ...typeScale.label, marginTop: spacing.xs },
   sliderSlot: { marginTop: spacing.md },
   stepRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xs },
@@ -277,7 +301,10 @@ const styles = StyleSheet.create({
   toggleLabel: { flexShrink: 1, ...typeScale.bodyCompact, fontWeight: "700", color: semantic.intelligence },
   prizeColumns: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   prizeColumn: { flexBasis: "45%", flexGrow: 1, minWidth: 0, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surfaceStrong },
+  prizeModel: { borderLeftWidth: 3, borderLeftColor: colors.bronze, borderTopLeftRadius: 2, borderBottomLeftRadius: 2 },
+  prizeScenario: { borderWidth: 1.5, borderStyle: "dashed", borderColor: semantic.actionFill, backgroundColor: colors.tealSoft },
   prizeEyebrow: { color: colors.bronze, ...typeScale.eyebrow },
+  scenarioEyebrow: { color: colors.text },
   prizeValue: { ...numericFont("800"), color: colors.text, fontSize: 17, marginTop: spacing.sm },
   prizeLabel: { color: colors.textSubtle, ...typeScale.label },
   prizeNet: { ...numericFont("700"), fontSize: 13, marginTop: spacing.xs },

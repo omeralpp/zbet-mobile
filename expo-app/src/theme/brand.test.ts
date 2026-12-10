@@ -10,7 +10,10 @@ import {
   btbBrandColors,
   btbBrandMarkPath,
   btbCompactMarkPath,
-  btbNotificationIconResource
+  btbNotificationIconResource,
+  gothamBrandColors,
+  gothamCompactMarkPath,
+  gothamCompactSvgPath
 } from "./brand";
 
 const environmentNames = [
@@ -52,6 +55,19 @@ test("the palette anchors are present in the compact shield artwork", () => {
   const shield = readFileSync(projectPath("./assets/brand/btb-compact.svg"), "utf8");
   const { ink, sky, mint, mintLight, ice } = btbBrandColors;
   for (const color of [ink, sky, mint, mintLight, ice]) assert.ok(shield.includes(color), color);
+});
+
+test("the Gotham shield is the accepted shield in the Gotham colours", () => {
+  // Owner, 2026-12-10: the logo itself stays; only its colours follow Gotham
+  // and the bat emblem. Every shape of the accepted shield is kept verbatim.
+  const shield = readFileSync(projectPath(gothamCompactSvgPath), "utf8");
+  const accepted = readFileSync(projectPath("./assets/brand/btb-compact.svg"), "utf8");
+  const shapes = (svg: string) => [...svg.matchAll(/\s(?:d|cx|cy|r)="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(shapes(shield), shapes(accepted));
+  const { night, bone, cape, capeLight, signal } = gothamBrandColors;
+  for (const color of [night, bone, cape, capeLight, signal]) assert.ok(shield.includes(color), color);
+  for (const color of Object.values(btbBrandColors)) assert.ok(!shield.includes(color), color);
+  assert.ok(existsSync(projectPath(gothamCompactMarkPath)), gothamCompactMarkPath);
 });
 
 test("the app icon and favicon use the compact mark and Android has its padded foreground", () => {

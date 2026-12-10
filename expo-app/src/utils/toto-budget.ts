@@ -1,4 +1,4 @@
-import type { TotoCouponBudget, TotoFixture, TotoPayout } from "@/src/api/schemas";
+import type { TotoCouponBudget, TotoFixture, TotoPayout, TotoPrediction } from "@/src/api/schemas";
 
 /**
  * Coupon budget scenarios for one Toto program run (btb-toto-budget.v1).
@@ -212,6 +212,37 @@ export function reconcileBudgetSelection(previous: BudgetSelection | null, plan:
   if (!previous || previous.runId === null) return { runId: plan.runId, index: plan.modelIndex, updated: false };
   if (previous.runId !== plan.runId) return { runId: plan.runId, index: plan.modelIndex, updated: true };
   return { ...previous, index: Math.min(Math.max(previous.index, 0), plan.steps.length - 1) };
+}
+
+/** The slider's step when it differs from the published model coupon; null on the model coupon or without a plan. */
+export function scenarioStepOf(plan: BudgetPlan, selection: BudgetSelection): BudgetStep | null {
+  if (plan.kind !== "READY") return null;
+  const step = plan.steps[Math.min(Math.max(selection.index, 0), plan.steps.length - 1)];
+  return step && !step.isModel ? step : null;
+}
+
+/**
+ * The program's settled results read against a scenario's picks, for the hit
+ * and coverage chart. The main pick never changes across steps, so a main hit
+ * stays one; only a match whose picks differ from the published coupon is
+ * reclassified as other coverage or a miss. Open rows and unchanged matches
+ * keep the recorded result. Display only: Karne and learning count the
+ * published coupon.
+ */
+export function scenarioPredictions<T extends Pick<TotoPrediction, "matchNo" | "mainPick" | "actualResult" | "result">>(
+  plan: Extract<BudgetPlan, { kind: "READY" }>,
+  step: BudgetStep,
+  predictions: readonly T[]
+): T[] {
+  const picksOf = new Map(plan.matches.map((match, index) => [match.matchNo, { published: match.published, after: step.selection[index] ?? match.published }]));
+  return predictions.map((prediction) => {
+    const picks = picksOf.get(prediction.matchNo);
+    if (!picks || prediction.result === "OPEN" || !prediction.actualResult) return prediction;
+    const same = picks.after.length === picks.published.length && picks.after.every((pick) => picks.published.includes(pick));
+    if (same) return prediction;
+    const result = prediction.actualResult === prediction.mainPick ? "MAIN_HIT" : picks.after.includes(prediction.actualResult) ? "COVERED" : "MISS";
+    return result === prediction.result ? prediction : { ...prediction, result };
+  });
 }
 
 export type PayoutTier = { correct: number; columns: number; amountCents: number; totalCents: number };

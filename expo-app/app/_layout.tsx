@@ -19,7 +19,7 @@ import { HeaderBackFallback } from "@/src/navigation/HeaderBackFallback";
 import { AppProviders } from "@/src/providers/AppProviders";
 import { useBrandFonts } from "@/src/theme/fonts";
 import { applySystemTheme } from "@/src/theme/system-theme";
-import { colors, themeMode } from "@/src/theme/theme";
+import { colors, gotham, themeMode } from "@/src/theme/theme";
 import { useReducedMotion } from "@/src/theme/use-reduced-motion";
 import { TutorialProvider } from "@/src/tutorial/TutorialProvider";
 import { AppShell } from "@/src/web/AppShell";
@@ -92,8 +92,12 @@ function RootNavigator() {
       ready={auth.status !== "loading" && fontsReady}
     />
   ) : null;
-  // The launch is the brand's night pitch in both themes.
-  const statusBarStyle = launchShown || themeMode !== "light" ? "light" : "dark";
+  // Classic: the launch is the brand's night pitch in both themes. Gotham: the
+  // launch scene follows the selected print, so the status bar does too (white
+  // icons on the day paper read 1.2:1).
+  const statusBarStyle = gotham
+    ? themeMode === "light" ? "dark" : "light"
+    : launchShown || themeMode !== "light" ? "light" : "dark";
 
   let app: ReactNode = null;
   if (launchComplete && skippedLaunch && (auth.status === "loading" || !fontsReady)) {

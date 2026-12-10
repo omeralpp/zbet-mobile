@@ -17,6 +17,7 @@ import {
   typeScale
 } from "@/src/theme/theme";
 import { activeDestination, desktopDestinations } from "./desktop-nav";
+import { gotham } from "@/src/theme/theme-style";
 
 type DesktopSidebarProps = {
   expanded: boolean;
@@ -107,7 +108,7 @@ export function DesktopSidebar({ expanded, onOpenPalette, onOpenHelp, onToggleEx
       <View style={styles.items}>
         {desktopDestinations.map((destination) => {
           const selected = active === destination.route;
-          const color = selected ? semantic.positive : colors.textMuted;
+          const color = selected ? gotham ? semantic.actionFill : semantic.positive : colors.textMuted;
           const focused = focusedRoute === destination.route;
           const hovered = hoveredRoute === destination.route;
           const label = destination.route === "live" && liveCount
@@ -303,7 +304,7 @@ const styles = StyleSheet.create({
   },
   brandTagline: {
     ...typeScale.micro,
-    color: semantic.positive,
+    color: gotham ? semantic.actionFill : semantic.positive,
     letterSpacing: 1.6
   },
   search: {
@@ -354,7 +355,7 @@ const styles = StyleSheet.create({
   },
   itemFocused: { outlineColor: semantic.intelligence, outlineStyle: "solid", outlineWidth: 2, outlineOffset: -2 },
   itemSelected: {
-    backgroundColor: colors.greenSoft
+    backgroundColor: gotham ? colors.tealSoft : colors.greenSoft
   },
   hover: {
     backgroundColor: colors.borderSoft

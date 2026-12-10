@@ -11,6 +11,7 @@ import {
 import { innerGesture } from "@/src/navigation/inner-gesture";
 import { colors, interaction, radii, semantic } from "@/src/theme/theme";
 import { isHorizontalDrag, sliderFraction, sliderIndexAt, sliderKeyIndex } from "@/src/utils/step-slider";
+import { gotham } from "@/src/theme/theme-style";
 
 const THUMB = 24;
 const web = Platform.OS === "web";
@@ -174,8 +175,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceStrong,
     overflow: "hidden"
   },
-  fill: { height: "100%", backgroundColor: semantic.intelligence },
-  mark: {
+  fill: { height: "100%", backgroundColor: gotham ? semantic.actionFill : semantic.intelligence },
+  // The model reference: a brass rule inside a page-coloured halo, so it
+  // stays visible where it crosses the turquoise fill (brass on turquoise
+  // alone reads 1.1-1.2:1). The marginLeft keeps the brass core on the step.
+  mark: gotham ? {
+    position: "absolute",
+    top: interaction.preferredTouchTarget / 2 - 13,
+    width: 6,
+    height: 26,
+    marginLeft: -2,
+    borderRadius: 3,
+    borderWidth: 2,
+    borderColor: colors.background,
+    backgroundColor: colors.bronze
+  } : {
     position: "absolute",
     top: interaction.preferredTouchTarget / 2 - 11,
     width: 2,
@@ -191,7 +205,7 @@ const styles = StyleSheet.create({
     borderRadius: THUMB / 2,
     backgroundColor: colors.backgroundElevated,
     borderWidth: 3,
-    borderColor: semantic.intelligence
+    borderColor: gotham ? semantic.actionFill : semantic.intelligence
   },
   thumbActive: { transform: [{ scale: 1.15 }] }
 });

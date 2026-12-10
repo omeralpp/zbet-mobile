@@ -30,7 +30,13 @@ import {
 import { sessionFromTokenResponse } from "./token-manager-core";
 import { revokeCurrentSession } from "./token-manager";
 
-WebBrowser.maybeCompleteAuthSession();
+// On web this reads localStorage; a browser that refuses storage
+// (SecurityError) has no pending sign-in to complete, and must still render.
+try {
+  WebBrowser.maybeCompleteAuthSession();
+} catch {
+  // Storage blocked: nothing to complete.
+}
 
 type AuthStatus =
   | "loading"

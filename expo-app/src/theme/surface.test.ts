@@ -6,6 +6,8 @@ import {
   relativeLuminance,
   keepsEnergyScarce,
   pageBackgrounds,
+  pageBackgroundsFor,
+  surfaceGradientsFor,
   resolveEdgeTrace,
   resolveSurfaceGradient,
   traceOpacity,
@@ -117,4 +119,13 @@ test("scarcity holds only while most surfaces stay calm", () => {
   assert.equal(keepsEnergyScarce(4, 8), true);
   assert.equal(keepsEnergyScarce(5, 8), false, "if most cards glow, none does");
   assert.equal(keepsEnergyScarce(0, 0), true);
+});
+
+test("both shipped styles keep every card edge readable in both prints", () => {
+  for (const style of ["classic", "gotham"] as const) {
+    const gradients = surfaceGradientsFor(style);
+    const pages = pageBackgroundsFor(style);
+    assert.ok(keepsCardEdgeReadable(gradients.dark, pages.dark, flatSurfaceSeparation.dark), `${style} dark`);
+    assert.ok(keepsCardEdgeReadable(gradients.light, pages.light, flatSurfaceSeparation.light), `${style} light`);
+  }
 });

@@ -46,6 +46,29 @@ export function LocalTabPager<T extends string>({
     }
   }, [activeIndex, animateSelection, reduceMotion]);
 
+  // A pager nobody can swipe must not sit in a parent pager's touch path.
+  // react-native-pager-view 9 turns a drag on a non-scrollable nested pager
+  // into an immediate animated page change of the parent, so the parent jumped
+  // ahead of the finger (Raporlar: Karar günlüğü → Günlük kuponlar was faster
+  // than every other swipe). Its pages stay mounted in a plain stack instead;
+  // the chips switch them, as before, without animation.
+  if (!swipeEnabled) {
+    return (
+      <View style={styles.pager}>
+        {tabs.map((key, index) => (
+          <View
+            accessibilityElementsHidden={index !== activeIndex}
+            importantForAccessibility={index === activeIndex ? "auto" : "no-hide-descendants"}
+            key={key}
+            style={[styles.page, index !== activeIndex && styles.hidden]}
+          >
+            {renderPage(key)}
+          </View>
+        ))}
+      </View>
+    );
+  }
+
   return (
     <PagerView
       initialPage={activeIndex}
@@ -88,5 +111,8 @@ const styles = StyleSheet.create({
   },
   page: {
     flex: 1
+  },
+  hidden: {
+    display: "none"
   }
 });

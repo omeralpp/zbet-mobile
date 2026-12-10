@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <!-- Dark defaults; providers apply the active theme. -->
+  <!-- Dark defaults; providers apply the active style and theme. -->
   <color name="btb_widget_text">#FFEDF7FF</color>
   <color name="btb_widget_muted">#FFB4CADA</color>
   <color name="btb_widget_subtle">#FFB4CADA</color>
   <color name="btb_widget_blue">#FF62B8FF</color>
   <color name="btb_widget_green">#FF4ADE80</color>
   <color name="btb_widget_gold">#FFFFC845</color>
+  <!-- Gotham style (2026-12-09) night defaults for its own layout. -->
+  <color name="btb_widget_gotham_text">#FFEDE7DB</color>
+  <color name="btb_widget_gotham_muted">#FFA7B1C6</color>
+  <color name="btb_widget_gotham_subtle">#FFA7B1C6</color>
+  <color name="btb_widget_gotham_gold">#FFF2C230</color>
+  <color name="btb_widget_gotham_on_accent">#FF05211E</color>
 
   <string name="btb_widget_name">BTB Bildirimleri</string>
   <string name="btb_widget_description">Son BTB, Super veya Toto bildirimini ana ekranda gösterir.</string>
@@ -17,6 +23,10 @@
   <string name="btb_widget_toto">Toto</string>
   <string name="btb_widget_ready">Hazır</string>
   <string name="btb_widget_updated">Güncellendi %1$s</string>
+  <string name="btb_widget_file_match">MAÇ DOSYASI</string>
+  <string name="btb_widget_file_super">SUPER DOSYASI</string>
+  <string name="btb_widget_file_toto">TOTO DOSYASI</string>
+  <string name="btb_widget_file_home">BTB DOSYASI</string>
 
   <string name="btb_kpi_widget_name">BTB Performans</string>
   <string name="btb_kpi_widget_description">Toto kapsamını ve BTB bugünün sonucunu gösterir.</string>

@@ -19,6 +19,7 @@ import { useJinxDailyQuip } from "./use-jinx-daily-quip";
 import { fitsJinxGreeting, jinxGreeting } from "./jinx-greeting";
 import { JinxAnimator } from "./JinxAnimator";
 import { useReducedMotionPreference } from "@/src/theme/use-reduced-motion";
+import { gotham } from "@/src/theme/theme-style";
 
 /** How long the daily-result bubble stays before Jinx tidies it away. */
 const moodBubbleMs = 7000;
@@ -845,7 +846,7 @@ const styles = StyleSheet.create({
     ...shadows.card
   },
   menuItemRight: { flexDirection: "row" },
-  menuItemCurrent: { backgroundColor: colors.greenSoft, borderColor: colors.actionFill },
+  menuItemCurrent: { backgroundColor: gotham ? colors.tealSoft : colors.greenSoft, borderColor: colors.actionFill },
   menuItemDaily: { backgroundColor: semantic.intelligenceSoft, borderColor: semantic.intelligence },
   menuItemPressed: { backgroundColor: colors.surfaceStrong },
   // One line, never squeezed by the menu's width: "Günlük yorum" wrapped to two lines.

@@ -9,14 +9,20 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.text.format.DateFormat;
+import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
 
 import org.json.JSONObject;
 
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class BtbNotificationWidgetProvider extends AppWidgetProvider {
     private static final String PREFERENCES = "btb_next_notification_widget";
@@ -28,6 +34,27 @@ public class BtbNotificationWidgetProvider extends AppWidgetProvider {
     private static final String KEY_MATCH_DATE = "match_date";
     private static final String KEY_MATCH_TIME = "match_time";
     private static final String KEY_UPDATED_AT = "updated_at";
+    /**
+     * Three sizes, each fitting its content, in both styles (2026-12-09, Codex review):
+     * FULL keeps the 48dp shortcuts from the declared minHeight (156dp), COMPACT the file tab
+     * and one match line (about 92dp), SLIM one line on a 6dp padding: the
+     * 14sp minute plate (about 25dp) or the 22dp title plus 12dp fits 40dp.
+     */
+    static final int SLIM = 0;
+    static final int COMPACT = 1;
+    static final int FULL = 2;
+    /** FULL with room for a two-line Gotham decision; the classic layout is the same as FULL. */
+    static final int FULL_TALL = 3;
+    static final float COMPACT_MIN_DP = 92f;
+    // Equal to btb_widget_info.xml minHeight: a launcher that places the
+    // widget at its declared default size shows the shortcuts.
+    static final float FULL_MIN_DP = 156f;
+    // Gotham at 156dp leaves 25dp for the decision under its title: one
+    // 13sp line (about 15dp, 20dp at 1.3x font). Two lines need about 31dp
+    // (40dp at 1.3x); from 172dp the row has 41dp.
+    static final float FULL_TALL_MIN_DP = 172f;
+    private static final Pattern MINUTE = Pattern.compile(
+            "^(\\d{1,3}(?:\\+\\d{1,2})?)['′]\\s*(?:·\\s*)?(.*)$");
 
     @Override
     public void onUpdate(
@@ -35,8 +62,55 @@ public class BtbNotificationWidgetProvider extends AppWidgetProvider {
             AppWidgetManager appWidgetManager,
             int[] appWidgetIds) {
         for (int appWidgetId : appWidgetIds) {
-            appWidgetManager.updateAppWidget(appWidgetId, createViews(context));
+            appWidgetManager.updateAppWidget(
+                    appWidgetId,
+                    createResponsiveViews(context, appWidgetManager, appWidgetId));
         }
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(
+            Context context,
+            AppWidgetManager appWidgetManager,
+            int appWidgetId,
+            Bundle newOptions) {
+        appWidgetManager.updateAppWidget(
+                appWidgetId,
+                createResponsiveViews(context, appWidgetManager, appWidgetId));
+    }
+
+    static int tierForHeight(float heightDp) {
+        if (heightDp <= 0) {
+            return FULL;
+        }
+        return heightDp >= FULL_TALL_MIN_DP ? FULL_TALL : heightDp >= FULL_MIN_DP ? FULL
+                : heightDp >= COMPACT_MIN_DP ? COMPACT : SLIM;
+    }
+
+    /**
+     * Android 12+ picks the layout for the size the host really gives, in
+     * each orientation and on any launcher. Older versions get one layout per
+     * orientation: landscape is the short MIN_HEIGHT, portrait MAX_HEIGHT.
+     */
+    private static RemoteViews createResponsiveViews(
+            Context context, AppWidgetManager manager, int appWidgetId) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Map<SizeF, RemoteViews> sizes = new HashMap<>();
+            sizes.put(new SizeF(120f, 40f), createViews(context, SLIM));
+            sizes.put(new SizeF(120f, COMPACT_MIN_DP), createViews(context, COMPACT));
+            sizes.put(new SizeF(120f, FULL_MIN_DP), createViews(context, FULL));
+            sizes.put(new SizeF(120f, FULL_TALL_MIN_DP), createViews(context, FULL_TALL));
+            return new RemoteViews(sizes);
+        }
+        Bundle options = manager.getAppWidgetOptions(appWidgetId);
+        if (options == null) {
+            return createViews(context, FULL);
+        }
+        int landscape = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+        int portrait = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        return new RemoteViews(
+                createViews(context, tierForHeight(landscape)),
+                createViews(context, tierForHeight(portrait)));
     }
 
     @Override
@@ -89,11 +163,11 @@ public class BtbNotificationWidgetProvider extends AppWidgetProvider {
         ComponentName provider =
                 new ComponentName(context, BtbNotificationWidgetProvider.class);
         for (int widgetId : manager.getAppWidgetIds(provider)) {
-            manager.updateAppWidget(widgetId, createViews(context));
+            manager.updateAppWidget(widgetId, createResponsiveViews(context, manager, widgetId));
         }
     }
 
-    private static RemoteViews createViews(Context context) {
+    private static RemoteViews createViews(Context context, int tier) {
         SharedPreferences preferences =
                 context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
         String title = preferences.getString(
@@ -109,16 +183,56 @@ public class BtbNotificationWidgetProvider extends AppWidgetProvider {
         String matchTime = preferences.getString(KEY_MATCH_TIME, "");
         long updatedAt = preferences.getLong(KEY_UPDATED_AT, 0);
 
+        BtbWidgetTheme.Palette palette = BtbWidgetTheme.resolve(context);
+        if (!palette.gotham) {
+            return createClassicViews(context, tier, palette, title, body, route, rating,
+                    matchId, matchDate, matchTime, updatedAt);
+        }
         RemoteViews views = new RemoteViews(
                 context.getPackageName(),
-                R.layout.btb_notification_widget);
-        BtbWidgetTheme.Palette palette = BtbWidgetTheme.resolve(context);
+                R.layout.btb_notification_widget_gotham);
         views.setInt(
                 R.id.btb_widget_root,
                 "setBackgroundResource",
                 palette.backgroundDrawable);
-        views.setTextViewText(R.id.btb_widget_title, title);
-        views.setTextViewText(R.id.btb_widget_body, body.replaceFirst("^✅\\s*", "✓ "));
+        String line = body.replaceFirst("^✅\\s*", "✓ ");
+        // A live notification body starts with the match minute
+        // ("67' · market · quote"); the minute moves onto the ink plate.
+        Matcher minute = MINUTE.matcher(line);
+        if (minute.matches()) {
+            views.setTextViewText(R.id.btb_widget_minute, minute.group(1) + "′");
+            views.setContentDescription(R.id.btb_widget_minute, minute.group(1) + ". dakika");
+            views.setViewVisibility(R.id.btb_widget_minute, View.VISIBLE);
+            if (!minute.group(2).isEmpty()) {
+                line = minute.group(2);
+            }
+        } else {
+            views.setViewVisibility(R.id.btb_widget_minute, View.GONE);
+        }
+        boolean slim = tier == SLIM;
+        // SLIM: one line on a reduced padding; the decision joins the title.
+        views.setTextViewText(R.id.btb_widget_title, slim ? title + " · " + line : title);
+        views.setTextViewText(R.id.btb_widget_body, line);
+        views.setViewVisibility(R.id.btb_widget_body, slim ? View.GONE : View.VISIBLE);
+        views.setInt(R.id.btb_widget_body, "setMaxLines", tier == FULL_TALL ? 2 : 1);
+        views.setViewVisibility(R.id.btb_widget_header, slim ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.btb_widget_actions, tier >= FULL ? View.VISIBLE : View.GONE);
+        if (slim) {
+            float density = context.getResources().getDisplayMetrics().density;
+            int vertical = Math.round(6 * density);
+            int horizontal = Math.round(12 * density);
+            views.setViewPadding(R.id.btb_widget_root, horizontal, vertical, horizontal, vertical);
+            views.setTextViewTextSize(
+                    R.id.btb_widget_minute, android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+            views.setViewVisibility(R.id.btb_widget_rating, View.GONE);
+        }
+        views.setTextViewText(R.id.btb_widget_file_label, context.getString(
+                isPositiveInteger(matchId) ? R.string.btb_widget_file_match
+                        : "super".equals(route) ? R.string.btb_widget_file_super
+                        : "toto".equals(route) ? R.string.btb_widget_file_toto
+                        : R.string.btb_widget_file_home));
+        views.setTextColor(R.id.btb_widget_file_label, palette.muted);
+        views.setInt(R.id.btb_widget_rule, "setBackgroundColor", palette.track);
         views.setTextViewText(R.id.btb_widget_rating, getStars(rating));
         views.setTextColor(R.id.btb_widget_title, palette.text);
         views.setTextColor(R.id.btb_widget_body, palette.text);
@@ -130,7 +244,7 @@ public class BtbNotificationWidgetProvider extends AppWidgetProvider {
                 !"super".equals(route) && !"toto".equals(route), palette);
         views.setViewVisibility(
                 R.id.btb_widget_rating,
-                rating >= 1 && rating <= 5 ? View.VISIBLE : View.GONE);
+                !slim && rating >= 1 && rating <= 5 ? View.VISIBLE : View.GONE);
         views.setTextViewText(
                 R.id.btb_widget_updated,
                 updatedAt > 0
@@ -139,7 +253,68 @@ public class BtbNotificationWidgetProvider extends AppWidgetProvider {
                                 DateFormat.getTimeFormat(context).format(
                                         new Date(updatedAt)))
                         : context.getString(R.string.btb_widget_ready));
+        bindOpenIntents(context, views, route, matchId, matchDate, matchTime);
+        return views;
+    }
 
+    /**
+     * The accepted widget (classic style), fitted to the same three heights:
+     * FULL as before, COMPACT without the shortcuts on one body line, SLIM
+     * one line "title · body" on a reduced padding.
+     */
+    private static RemoteViews createClassicViews(
+            Context context, int tier, BtbWidgetTheme.Palette palette,
+            String title, String body, String route, int rating,
+            String matchId, String matchDate, String matchTime, long updatedAt) {
+        RemoteViews views = new RemoteViews(
+                context.getPackageName(),
+                R.layout.btb_notification_widget);
+        views.setInt(
+                R.id.btb_widget_root,
+                "setBackgroundResource",
+                palette.backgroundDrawable);
+        String line = body.replaceFirst("^✅\\s*", "✓ ");
+        boolean slim = tier == SLIM;
+        views.setTextViewText(R.id.btb_widget_title, slim ? title + " · " + line : title);
+        views.setTextViewText(R.id.btb_widget_body, line);
+        views.setViewVisibility(R.id.btb_widget_body, slim ? View.GONE : View.VISIBLE);
+        views.setInt(R.id.btb_widget_body, "setMaxLines", tier >= FULL ? 2 : 1);
+        views.setViewVisibility(R.id.btb_widget_actions, tier >= FULL ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.btb_widget_icon, slim ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.btb_widget_updated, slim ? View.GONE : View.VISIBLE);
+        if (slim) {
+            float density = context.getResources().getDisplayMetrics().density;
+            int vertical = Math.round(6 * density);
+            int horizontal = Math.round(12 * density);
+            views.setViewPadding(R.id.btb_widget_root, horizontal, vertical, horizontal, vertical);
+        }
+        views.setTextViewText(R.id.btb_widget_rating, getStars(rating));
+        views.setTextColor(R.id.btb_widget_title, palette.text);
+        views.setTextColor(R.id.btb_widget_body, palette.text);
+        views.setTextColor(R.id.btb_widget_updated, palette.subtle);
+        views.setTextColor(R.id.btb_widget_rating, palette.gold);
+        styleShortcut(views, R.id.btb_widget_super, "super".equals(route), palette);
+        styleShortcut(views, R.id.btb_widget_toto, "toto".equals(route), palette);
+        styleShortcut(views, R.id.btb_widget_open,
+                !"super".equals(route) && !"toto".equals(route), palette);
+        views.setViewVisibility(
+                R.id.btb_widget_rating,
+                !slim && rating >= 1 && rating <= 5 ? View.VISIBLE : View.GONE);
+        views.setTextViewText(
+                R.id.btb_widget_updated,
+                updatedAt > 0
+                        ? context.getString(
+                                R.string.btb_widget_updated,
+                                DateFormat.getTimeFormat(context).format(
+                                        new Date(updatedAt)))
+                        : context.getString(R.string.btb_widget_ready));
+        bindOpenIntents(context, views, route, matchId, matchDate, matchTime);
+        return views;
+    }
+
+    private static void bindOpenIntents(
+            Context context, RemoteViews views, String route,
+            String matchId, String matchDate, String matchTime) {
         Uri contentUri = buildTargetUri(
                 route,
                 matchId,
@@ -159,7 +334,6 @@ public class BtbNotificationWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(
                 R.id.btb_widget_toto,
                 createOpenIntent(context, routeUri("toto"), 5103));
-        return views;
     }
 
     private static void styleShortcut(

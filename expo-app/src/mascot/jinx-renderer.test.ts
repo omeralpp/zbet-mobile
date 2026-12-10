@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
-import { btbBrandColors } from "../theme/brand";
+import { btbBrandColors, gothamBrandColors } from "../theme/brand";
 import { experiencePalettes } from "../theme/experience-palette";
 import { createJinxMotionState, jinxMotionReducer, resolveJinxRendererMotion, sceneCopy,
   type JinxMotionMode, type JinxMotionState } from "./jinx-motion";
@@ -69,7 +69,8 @@ function renderer() {
         Platform: { OS: "android" }, StyleSheet: { create: (value: unknown) => value }, Image: "Image", View: "View"
       };
       if (name === "@expo/vector-icons") return { MaterialCommunityIcons: "Icon" };
-      if (name === "@/src/theme/brand") return { btbBrandColors };
+      if (name === "@/src/theme/brand") return { btbBrandColors, gothamBrandColors };
+      if (name === "@/src/theme/theme-style") return { gotham: false };
       if (name === "@/src/theme/experience-palette") return { experiencePalettes };
       if (name === "@/src/theme/typography") return { textFont: () => ({}) };
       if (name === "@/src/theme/use-reduced-motion") return { useReducedMotion: () => reduced };

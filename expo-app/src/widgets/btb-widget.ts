@@ -15,6 +15,7 @@ type WidgetStatus = {
 type NativeBtbWidgetModule = {
   update(payload: BtbWidgetPayload): Promise<void>;
   setTheme(mode: "dark" | "light"): Promise<void>;
+  setStyle?(style: "classic" | "gotham"): Promise<void>;
   clear(): Promise<void>;
   getStatus(): Promise<WidgetStatus>;
 };
@@ -26,6 +27,17 @@ export async function syncWidgetTheme(
     return false;
   }
   await nativeWidget.setTheme(mode);
+  return true;
+}
+
+/** The widgets follow the app's style (accepted look or Gotham). */
+export async function syncWidgetStyle(
+  style: "classic" | "gotham"
+): Promise<boolean> {
+  if (!nativeWidget?.setStyle) {
+    return false;
+  }
+  await nativeWidget.setStyle(style);
   return true;
 }
 

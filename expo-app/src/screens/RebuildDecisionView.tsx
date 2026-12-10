@@ -40,6 +40,7 @@ import { publishedParts } from "@/src/utils/rebuild-log";
 import { matchDecisionStatus, verifiedDecisionScore } from "@/src/utils/match-decision-status";
 import { JinxDecisionReview } from "@/src/components/JinxInsights";
 import { classifyUiError } from "@/src/components/ui-error";
+import { gotham } from "@/src/theme/theme-style";
 
 const capLabel: Record<string, string> = { sample: "Havuz", direction: "Yön", timing: "Ölçüm zamanı", xg: "xG kapsamı", time_goals: "Dakika / gereken gol" };
 const sectionTitles: Record<SuperDetailModuleId, string> = {
@@ -428,6 +429,14 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
           <TutorialTarget id="super-summary" radius={22}>
             <View style={styles.hero} testID="super-decision-summary">
               <SurfaceMaterial radius={22} />
+              {/* The dossier tab: a decision is read as a file with three
+                  separately readable parts (moment, supports, result). */}
+              {gotham ? <View style={styles.fileTab}>
+                <View aria-hidden style={styles.fileSlit} />
+                <Text style={styles.fileTabText}>SUPER DOSYASI</Text>
+                <View aria-hidden style={styles.fileRule} />
+                <Text style={styles.fileTabMeta}>{published.day} · {published.time}</Text>
+              </View> : null}
               <View style={styles.flexRow}>
                 <Text style={styles.league}>{detail?.league ?? facts?.league ?? "Super kararı"}</Text>
                 {kickoff ? <Text style={styles.bandLabel}>{kickoff}</Text> : null}
@@ -445,6 +454,7 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
               </View>
               <View style={styles.decisionReadout}>
                 <View style={styles.marketCopy}>
+                  {gotham ? <Text style={styles.fileIndex}>01 · KARAR</Text> : null}
                   <Text accessibilityRole="header" aria-level={1} style={styles.market}>{selectionLabel}</Text>
                   <EvidenceQuality stars={record.stars} size={13} />
                 </View>
@@ -453,18 +463,36 @@ export function RebuildDecisionView({ decisionId, matchKey: matchParam, onEdgeSw
                   <Text style={styles.bandLabel}>Karar anındaki oran</Text>
                 </View>
               </View>
+              {gotham ? <Pressable
+                accessibilityHint="Karar kanıtı bölümüne gider"
+                accessibilityLabel={`Dayanaklar: tutarlılık ${formatScore(record.consistencyScore)}, havuz ${record.poolTotal > 0 ? support.counts : "yok"}, baskı teyidi ${record.votesUsed > 0 ? `${record.votesSupport}/${record.votesUsed}` : "yok"}`}
+                accessibilityRole="button"
+                onPress={() => jumpToModule("decisionSummary")}
+                style={({ hovered, pressed }) => [styles.supports, hovered && styles.hover, pressed && styles.pressed]}
+                testID="super-decision-supports">
+                <Text style={styles.fileIndex}>02 · DAYANAKLAR</Text>
+                <View style={styles.supportsRow}>
+                  <Text style={styles.supportItem}><Text style={styles.supportValue}>{formatScore(record.consistencyScore)}</Text> tutarlılık</Text>
+                  <Text style={styles.supportItem}><Text style={styles.supportValue}>{record.poolTotal > 0 ? support.counts : "—"}</Text> havuz</Text>
+                  <Text style={styles.supportItem}><Text style={styles.supportValue}>{record.votesUsed > 0 ? `${record.votesSupport}/${record.votesUsed}` : "—"}</Text> baskı teyidi</Text>
+                  <MaterialCommunityIcons aria-hidden color={semantic.intelligence} name="arrow-down" size={iconSizes.small} />
+                </View>
+              </Pressable> : null}
               <View style={styles.scoreGrid}>
                 <View style={styles.scoreCell} testID="super-decision-frozen">
+                  {gotham ? <Text style={styles.fileIndex}>03 · KARAR ANI</Text> : null}
                   <Text style={styles.outcomeTitle}>Karar anı · {record.minute}′</Text>
                   <Text style={styles.score}>{decisionScore}</Text>
                   <Text style={styles.bandLabel}>{published.day} · {published.time} · İstanbul</Text>
                 </View>
                 <View style={styles.scoreCell} testID="super-decision-current">
+                  {gotham ? <Text style={styles.fileIndex}>{final ? "04 · SONUÇ SKORU" : "04 · SON SKOR"}</Text> : null}
                   <Text accessibilityLabel={latestHeading} style={styles.outcomeTitle}>{compactScore ? final ? "Sonuç skoru" : "Son skor" : latestHeading}</Text>
                   {latestScore.score !== "—" ? <Text style={[styles.score, latestScore.live && styles.liveScore]}>{latestScore.score}</Text> : null}
                   <Text style={styles.bandLabel}>{latestScore.label}</Text>
                 </View>
-                <View style={[styles.scoreCell, compactScore && styles.compactResult]} testID="super-decision-result">
+                <View style={[styles.scoreCell, gotham && styles.resultCell, gotham && { borderLeftColor: tone === "neutral" ? colors.border : toneColor[tone] }, compactScore && styles.compactResult]} testID="super-decision-result">
+                  {gotham ? <Text style={styles.fileIndex}>05 · SONUÇ</Text> : null}
                   <Text style={styles.outcomeTitle}>Karar sonucu</Text>
                   <View style={styles.resultRow}><ResultPill state={record.result.state} /></View>
                   {record.result.net !== null ? <Text style={styles.bandLabel}>
@@ -534,6 +562,19 @@ const styles = StyleSheet.create({
   marketCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 124, minWidth: 0, gap: 4 },
   priceReadout: { alignItems: "flex-start", gap: 2 },
   scoreGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
+  fileTab: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: -spacing.xs },
+  fileSlit: { width: 3, height: 14, backgroundColor: semantic.actionFill },
+  fileTabText: { color: colors.text, ...typeScale.eyebrow, letterSpacing: 1.6 },
+  fileRule: { flex: 1, height: 1, backgroundColor: colors.border },
+  fileTabMeta: { color: colors.textMuted, ...typeScale.label, letterSpacing: 0 },
+  fileIndex: { color: colors.textMuted, ...typeScale.eyebrow, fontSize: 10, letterSpacing: 1.4 },
+  supports: { gap: 4, borderLeftWidth: 2, borderLeftColor: semantic.actionFill, paddingLeft: spacing.sm, paddingVertical: 4, minHeight: interaction.minTouchTarget, justifyContent: "center" },
+  supportsRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.md, rowGap: 2 },
+  supportItem: { color: colors.textMuted, ...typeScale.label, letterSpacing: 0 },
+  supportValue: { color: colors.text, fontWeight: "800" },
+  // Solid: a settled verdict is on record. Dashed stays reserved for a
+  // theoretical scenario (Toto), so the two never share one convention.
+  resultCell: { borderWidth: 1, borderLeftWidth: 3, borderColor: colors.border },
   scoreCell: { flexGrow: 1, flexShrink: 1, flexBasis: 75, minWidth: 0, gap: spacing.xs, padding: spacing.sm,
     borderRadius: 12, backgroundColor: colors.backgroundElevated },
   compactResult: { flexBasis: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm },

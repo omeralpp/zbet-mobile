@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   createLaunchCompletion,
@@ -119,8 +120,14 @@ test("the hand-off fades only for a known normal-motion preference", () => {
   assert.ok(launchIntroWindowMs + launchExitMs <= 1_050);
 });
 
-test("the landing target sits on the crest's own ball", () => {
+test("the classic landing target sits on the crest's own ball", () => {
   assert.ok(Math.abs(crestBall.centerY * 1024 - (544 + 809) / 2) < 1);
   assert.equal(crestBall.centerX, 0.5);
   assert.ok(Math.abs(crestBall.diameter * 1024 - (644 - 378 + 1)) < 1);
+});
+
+test("the Gotham launch light and horizon leave from the same ball", () => {
+  const scene = readFileSync(new URL("./AppLaunchScreen.tsx", import.meta.url), "utf8");
+  assert.match(scene, /crestBall\.centerY/);
+  assert.doesNotMatch(scene, /crestSlit|crestDash/);
 });

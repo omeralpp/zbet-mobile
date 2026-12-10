@@ -18,6 +18,7 @@ import { Action } from "@/src/components/RebuildEvidencePanel";
 import { TutorialTarget } from "@/src/tutorial/TutorialTarget";
 import { TotoRefreshNotice } from "@/src/components/TotoRefreshNotice";
 import { totoQueryView } from "@/src/utils/toto-query-view";
+import { gotham } from "@/src/theme/theme-style";
 
 type StatusFilter = "ALL" | TotoProgram["status"];
 type ListRow =
@@ -136,10 +137,10 @@ export default function TotoScreen() {
           }
           refreshControl={
             <RefreshControl
-              colors={[colors.green]}
+              colors={[gotham ? colors.actionFill : colors.green]}
               onRefresh={() => { void refresh(); }}
               refreshing={refreshing}
-              tintColor={colors.green}
+              tintColor={gotham ? colors.actionFill : colors.green}
             />
           }
           renderItem={({ item }) => {

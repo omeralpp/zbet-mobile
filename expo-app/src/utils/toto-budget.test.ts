@@ -7,9 +7,14 @@ import {
   budgetUnavailableText,
   reconcileBudgetSelection,
   scenarioPayout,
+  scenarioPredictions,
+  scenarioStepOf,
   stepChanges,
-  type BudgetPlan
+  type BudgetPlan,
+  type TotoPick
 } from "./toto-budget";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 // Real btb-toto-budget.v1 responses read through the PostgreSQL BFF provider on
 // 2026-12-08: 373/3 (open, run D680583…) and 371/2 (resulted, run 7D73B35…).
@@ -185,4 +190,53 @@ test("a new run of the same version moves the slider to its model coupon once", 
   const next = ready(buildBudgetPlan({ ...budgetOf(open) }));
   const moved = reconcileBudgetSelection(selection, next);
   assert.deepEqual(moved, { runId: next.runId, index: next.modelIndex, updated: true });
+});
+
+test("the hit and coverage chart reads settled results against the selected scenario", () => {
+  const plan = ready(buildBudgetPlan(budgetOf(open)));
+  const other = (picks: readonly TotoPick[]) => (["1", "X", "2"] as const).find((pick) => !picks.includes(pick)) ?? null;
+  // Every match settled on a pick the published coupon covers beyond its main
+  // pick when it has one, otherwise on its main pick; the last one is open.
+  type Row = { matchNo: number; mainPick: TotoPick; actualResult: TotoPick | null; result: "OPEN" | "MAIN_HIT" | "COVERED" | "MISS" };
+  const predictions: Row[] = plan.matches.map((match, index) => {
+    const extra = match.published.find((pick) => pick !== match.mainPick);
+    const actualResult: TotoPick | null = index === plan.matches.length - 1 ? null : extra ?? match.mainPick;
+    const result = actualResult === null ? "OPEN" : actualResult === match.mainPick ? "MAIN_HIT" : "COVERED";
+    return { matchNo: match.matchNo, mainPick: match.mainPick, actualResult, result };
+  });
+  assert.equal(scenarioStepOf(plan, { runId: plan.runId, index: plan.modelIndex, updated: false }), null, "the model coupon is no scenario");
+  const minimum = scenarioStepOf(plan, { runId: plan.runId, index: 0, updated: false })!;
+  assert.equal(minimum.columns, 1);
+  const read = scenarioPredictions(plan, minimum, predictions);
+  read.forEach((row, index) => {
+    const before = predictions[index]!;
+    if (before.result === "OPEN" || before.result === "MAIN_HIT") assert.equal(row, before, "open rows and main hits stay as recorded");
+    else assert.equal(row.result, "MISS", "one column covers only the main pick");
+  });
+  assert.ok(read.some((row) => row.result === "MISS"), "the fixture has extra coverage to lose");
+  // A pick the scenario adds turns a recorded miss into coverage.
+  const maximum = plan.steps.at(-1)!;
+  const misses: Row[] = plan.matches.map((match, index) => {
+    const added = (maximum.selection[index] ?? []).find((pick) => !match.published.includes(pick));
+    const actualResult = added ?? other(match.published);
+    return { matchNo: match.matchNo, mainPick: match.mainPick, actualResult, result: actualResult ? "MISS" as const : "OPEN" as const };
+  });
+  const widened = scenarioPredictions(plan, maximum, misses);
+  widened.forEach((row, index) => {
+    const picks = maximum.selection[index]!;
+    if (misses[index]!.result === "MISS") assert.equal(row.result, picks.includes(row.actualResult!) ? "COVERED" : "MISS");
+  });
+});
+
+test("the program screen draws its coverage chart and counts from the slider's scenario", () => {
+  const screen = readFileSync(join(process.cwd(), "app/toto/[gcNo]/[version].tsx"), "utf8");
+  assert.match(screen, /useCouponBudget\(/);
+  assert.match(screen, /<TotoCouponBudget program=\{program\} state=\{budget\} \/>/);
+  assert.equal(screen.match(/<TotoProgressBar progress=\{coverageProgress\} scopeLabel=\{scenarioScope\}/g)?.length, 2,
+    "both charts name the selected scenario, seen and spoken");
+  assert.match(screen, /Seçili senaryo · \$\{/);
+  assert.match(screen, /Filtreler ve maç satırları yayımlanan model kuponunun sonuçlarını gösterir\./);
+  assert.doesNotMatch(screen, /<TotoProgressBar progress=\{progress\}/);
+  assert.match(screen, /Toplam kapsama · senaryo/);
+  assert.match(screen, /Model kuponunda toplam kapsama/);
 });

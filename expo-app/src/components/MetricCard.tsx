@@ -38,6 +38,8 @@ type MetricTileProps = {
   onPress?: (() => void) | undefined;
   /** A breathing live dot beside the icon while the figure counts matches in play. */
   live?: boolean | undefined;
+  /** The one figure Özet leads with (Gotham, 2026-12-09): a larger figure. */
+  lead?: boolean | undefined;
 };
 
 /**
@@ -56,7 +58,8 @@ export function MetricTile({
   accessibilityLabel,
   accessibilityHint,
   onPress,
-  live = false
+  live = false,
+  lead = false
 }: MetricTileProps) {
   const { width } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
@@ -64,7 +67,7 @@ export function MetricTile({
   // A changed figure announces itself once; the first value stays still.
   const figure = (
     <ChangeEmphasis style={styles.valueRow} token={value}>
-      <Text numberOfLines={1} style={[styles.value, roomy ? styles.valueRoomy : styles.valueCompact, valueColor ? { color: valueColor } : null]}>
+      <Text numberOfLines={1} style={[styles.value, roomy ? styles.valueRoomy : styles.valueCompact, lead && (roomy ? styles.valueLeadRoomy : styles.valueLead), valueColor ? { color: valueColor } : null]}>
         {value}
       </Text>
     </ChangeEmphasis>
@@ -131,9 +134,37 @@ export function MetricTile({
   );
 }
 
-/** The tiles as one surface, divided by hairlines rather than gaps. */
-export function MetricStrip({ children, stackLast = false }: { children: ReactNode; stackLast?: boolean }) {
+/**
+ * The tiles as one surface, divided by hairlines rather than gaps. With
+ * `lead`, the first tile is the strip's single focus: on top across the full
+ * width on phones (`stackLast`), twice as wide in the desktop row.
+ */
+export function MetricStrip({ children, stackLast = false, lead = false }: { children: ReactNode; stackLast?: boolean; lead?: boolean }) {
   const tiles = Children.toArray(children).filter(isValidElement);
+  if (lead && tiles.length > 1) {
+    const [first, ...rest] = tiles;
+    const others = rest.map((tile, index) => (
+      <View key={tile.key ?? index} style={[styles.cell, (index > 0 || !stackLast) && styles.cellDivided]}>
+        {tile}
+      </View>
+    ));
+    return (
+      <View style={[styles.strip, styles.stripStacked]}>
+        <SurfaceMaterial radius={18} />
+        {stackLast ? (
+          <>
+            <View>{first}</View>
+            <View style={[styles.stripRow, styles.leadRest]}>{others}</View>
+          </>
+        ) : (
+          <View style={styles.stripRow}>
+            <View style={[styles.cell, styles.leadWide]}>{first}</View>
+            {others}
+          </View>
+        )}
+      </View>
+    );
+  }
   return (
     <View style={[styles.strip, stackLast && styles.stripStacked]}>
       <SurfaceMaterial radius={18} />
@@ -160,6 +191,8 @@ const styles = StyleSheet.create({
   stripStacked: { overflow: "hidden" },
   stripRow: { flexDirection: "row" },
   stackedCell: { borderTopWidth: 1, borderTopColor: colors.border },
+  leadRest: { borderTopWidth: 1, borderTopColor: colors.border },
+  leadWide: { flex: 2 },
   cell: {
     flex: 1,
     minWidth: 0
@@ -234,6 +267,14 @@ const styles = StyleSheet.create({
   },
   valueCompact: {
     marginTop: 0
+  },
+  valueLead: {
+    fontSize: 46,
+    lineHeight: 50
+  },
+  valueLeadRoomy: {
+    fontSize: 56,
+    lineHeight: 60
   },
   label: {
     color: colors.text,

@@ -33,6 +33,8 @@ import { isAtLeast, resolveBreakpoint, wideContentMaxWidth } from "@/src/layout/
 import { btbCompactMark } from "@/src/theme/brand-mark";
 import { useLatestCallback } from "@/src/utils/use-latest-callback";
 import { TodayButton } from "./TodayButton";
+import { CitySkyline, skylineTones } from "./CitySkyline";
+import { gotham } from "@/src/theme/theme-style";
 import { RefreshDataButton } from "@/src/web/RefreshDataButton";
 import {
   edgeSwipe,
@@ -45,6 +47,7 @@ import {
   gestureSpring,
   interaction,
   spacing,
+  themeMode,
   typeScale
 } from "@/src/theme/theme";
 import { useReducedMotion } from "@/src/theme/use-reduced-motion";
@@ -95,6 +98,11 @@ type ScreenProps = PropsWithChildren<{
    */
   desktopRefresh?: boolean;
   showPreviewNotice?: boolean;
+  /**
+   * The cover of the day's file: the night city behind the header. Özet only,
+   * where the launch scene's atmosphere completes.
+   */
+  cover?: boolean;
 }>;
 
 /**
@@ -134,8 +142,11 @@ export function Screen({
   brandMascotDock = true,
   brandRefresh = true,
   desktopRefresh = true,
-  showPreviewNotice = true
+  showPreviewNotice = true,
+  cover: coverRequested = false
 }: ScreenProps) {
+  // The city cover and the file rule belong to the Gotham style only.
+  const cover = coverRequested && gotham;
   const { width } = useWindowDimensions();
   const desktopWeb = Platform.OS === "web" && isAtLeast(resolveBreakpoint(width), "medium");
   const showsBrandBar = brand && !desktopWeb;
@@ -289,9 +300,15 @@ export function Screen({
   // One header grammar on every page: eyebrow above, then the title and the
   // page's buttons on one centred row, then the subtitle. Buttons therefore
   // line up with the title whatever context surrounds it.
+  const coverWidth = Math.min(width, widened?.maxWidth ?? width);
   const header =
     title || eyebrow || actions ? (
-      <View style={styles.headerBlock}>
+      <View style={[styles.headerBlock, cover && styles.coverBlock]}>
+        {cover ? (
+          <View aria-hidden pointerEvents="none" style={[styles.cover, { left: -(widened ? spacing.xxl : spacing.lg), right: -(widened ? spacing.xxl : spacing.lg) }]}>
+            <CitySkyline beams={Boolean(widened)} height={coverHeight} tone={skylineTones[themeMode]} width={coverWidth} />
+          </View>
+        ) : null}
         <View style={[styles.header, showsBrandBar && styles.headerUnderBrand]}>
           {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
           <View style={styles.titleRow}>
@@ -302,12 +319,22 @@ export function Screen({
           </View>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
-        {accent ? (
+        {/* Gotham: the file rule, a steel hairline with the shield's light slit
+            at its start. It lights only while the screen reports something live.
+            Classic: the accent trace alone. */}
+        {gotham ? (
+          <View style={[styles.rule, cover && styles.coverRule]}>
+            <View style={[styles.ruleSlit, { backgroundColor: accent ?? colors.textMuted }]} />
+            {accent ? (
+              <LinearGradient colors={[accent, `${accent}00`]} end={{ x: 1, y: 0 }} start={{ x: 0, y: 0 }} style={styles.trace} />
+            ) : <View style={styles.ruleLine} />}
+          </View>
+        ) : accent ? (
           <LinearGradient
             colors={[accent, `${accent}00`]}
             end={{ x: 1, y: 0 }}
             start={{ x: 0, y: 0 }}
-            style={styles.trace}
+            style={styles.traceClassic}
           />
         ) : null}
       </View>
@@ -358,6 +385,9 @@ export function Screen({
     </SafeAreaView>
   );
 }
+
+/** Height of Özet's city cover; the header's text sits above its skyline. */
+const coverHeight = 112;
 
 const styles = StyleSheet.create({
   previewNotice: { backgroundColor: colors.goldSoft, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
@@ -429,10 +459,45 @@ const styles = StyleSheet.create({
   headerCopy: {
     flex: 1
   },
+  rule: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: spacing.md
+  },
+  ruleSlit: {
+    width: 14,
+    height: 2,
+    marginRight: 4
+  },
+  ruleLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border
+  },
   trace: {
+    flex: 1,
+    height: 1,
+    opacity: 0.9
+  },
+  traceClassic: {
     height: 1,
     opacity: 0.9,
     marginTop: spacing.md
+  },
+  // The title and story sit in the sky; the city keeps the lower half.
+  coverBlock: {
+    paddingBottom: 96
+  },
+  cover: {
+    position: "absolute",
+    bottom: 0,
+    height: coverHeight
+  },
+  coverRule: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0
   },
   eyebrow: {
     // Previously BTB green on every screen, which made the brand accent ambient

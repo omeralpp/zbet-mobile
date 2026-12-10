@@ -40,6 +40,10 @@ class BtbWidgetModule : Module() {
       BtbWidgetTheme.setTheme(context, mode)
     }
 
+    AsyncFunction("setStyle") { style: String ->
+      BtbWidgetTheme.setStyle(context, style)
+    }
+
     AsyncFunction("clear") {
       BtbNotificationWidgetProvider.clearStoredData(context)
       BtbPerformanceWidgetProvider.clearStoredData(context)

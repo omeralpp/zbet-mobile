@@ -22,7 +22,8 @@ import { FilterChip } from "@/src/components/FilterChip";
 import { Action } from "@/src/components/RebuildEvidencePanel";
 import { TotoProgressBar, totoStatusColor, useMinuteNow } from "@/src/components/TotoProgramCard";
 import { TotoCouponList } from "@/src/components/TotoCouponList";
-import { TotoCouponBudget } from "@/src/components/TotoCouponBudget";
+import { TotoCouponBudget, useCouponBudget } from "@/src/components/TotoCouponBudget";
+import { scenarioPredictions } from "@/src/utils/toto-budget";
 import { JinxTotoReading } from "@/src/components/JinxInsights";
 import { Screen } from "@/src/components/Screen";
 import { SurfaceMaterial } from "@/src/components/SurfaceMaterial";
@@ -56,6 +57,7 @@ import { totoLiveState, type TotoLiveInput } from "@/src/web/toto-coupon";
 import { TotoCouponGrid } from "@/src/web/TotoCouponGrid";
 import { TotoRefreshNotice } from "@/src/components/TotoRefreshNotice";
 import { totoQueryView } from "@/src/utils/toto-query-view";
+import { gotham } from "@/src/theme/theme-style";
 
 const resultFilters: { value: TotoResultFilter; label: string }[] = [
   { value: "ALL", label: "Tümü" },
@@ -137,6 +139,8 @@ export default function TotoProgramDetailScreen() {
   const fullSummary = !compactSummary || showProgramDetails;
   const inlineMetrics = desktop ? !split : width / Math.max(1, fontScale) >= 375;
   const view = totoQueryView(query);
+  // The budget slider lives here so the hit and coverage chart follows it.
+  const budget = useCouponBudget("data" in view ? view.data.key : null, "data" in view ? view.data.couponBudget : undefined);
 
   if (view.kind === "loading") {
     return (
@@ -165,6 +169,18 @@ export default function TotoProgramDetailScreen() {
   const program = view.data;
   const statusColor = totoStatusColor(program.status);
   const progress = totoProgress(program, now);
+  // A slider step other than the model coupon re-reads the settled results
+  // against its picks. Coverage keeps the recorded count and adds the
+  // scenario's difference; the main pick, and so the main hits, never change.
+  const scenarioStep = budget.plan.kind === "READY" && budget.scenario && progress.settled > 0 ? budget.scenario : null;
+  const coverageProgress = scenarioStep && budget.plan.kind === "READY"
+    ? totoProgress({ ...program, predictions: scenarioPredictions(budget.plan, scenarioStep, program.predictions) }, now) : progress;
+  const coverageHits = program.coverageHits === null ? null : program.coverageHits + coverageProgress.coverageHits - progress.coverageHits;
+  const coverageLabel = scenarioStep ? "Toplam kapsama · senaryo" : "Toplam kapsama";
+  // The chart then names the scenario; the filters and rows stay the published coupon's.
+  const scenarioScope = scenarioStep ? `Seçili senaryo · ${new Intl.NumberFormat("tr-TR").format(scenarioStep.columns)} kolon · ${progress.total} maç` : undefined;
+  const scenarioNote = scenarioStep && program.status !== "ACTIVE"
+    ? `Kupon bütçesi senaryosu: ${new Intl.NumberFormat("tr-TR").format(scenarioStep.columns)} kolon. Model kuponunda toplam kapsama ${program.coverageHits ?? "—"}.` : null;
   const nextLine = nextMatchLine(progress, kickoffLabel);
   const visiblePredictions = filterTotoResults(program.predictions, resultFilter);
   const number = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 });
@@ -180,9 +196,9 @@ export default function TotoProgramDetailScreen() {
   const metrics = program.status === "ACTIVE" ? progress.planned ? plan : []
     : program.status === "WAITING_RESULT" ? [{ value: `${progress.settled}/${progress.total}`, label: "sonuçlandı" },
       { value: program.mainHits === null ? "—" : String(program.mainHits), label: "Ana isabet" },
-      { value: program.coverageHits === null ? "—" : String(program.coverageHits), label: "Toplam kapsama" },
-      { value: of(progress.maxCoverage), label: "En fazla kapsama" }]
-    : program.status === "RESULTED" ? [{ value: of(program.mainHits), label: "Ana isabet" }, { value: of(program.coverageHits), label: "Toplam kapsama" }, ...plan]
+      { value: coverageHits === null ? "—" : String(coverageHits), label: coverageLabel },
+      { value: of(coverageProgress.maxCoverage), label: "En fazla kapsama" }]
+    : program.status === "RESULTED" ? [{ value: of(program.mainHits), label: "Ana isabet" }, { value: of(coverageHits), label: coverageLabel }, ...plan]
     : [...plan, { value: program.mainHits === null ? "—" : String(program.mainHits), label: "Ana isabet" }, { value: program.coverageHits === null ? "—" : String(program.coverageHits), label: "Toplam kapsama" }];
   const meta = [program.status === "WAITING_RESULT" ? `${number.format(program.columns)} kolon · ${cost} maliyet` : null, progress.structure].filter(Boolean).join(" · ");
   const summaryMetrics = fullSummary || program.status === "ACTIVE" ? metrics
@@ -208,10 +224,10 @@ export default function TotoProgramDetailScreen() {
         alwaysBounceVertical: true,
         refreshControl: (
           <RefreshControl
-            colors={[colors.green]}
+            colors={[gotham ? colors.actionFill : colors.green]}
             onRefresh={() => { void refresh(); }}
             refreshing={refreshing}
-            tintColor={colors.green}
+            tintColor={gotham ? colors.actionFill : colors.green}
           />
         )
       }}
@@ -235,6 +251,7 @@ export default function TotoProgramDetailScreen() {
             </View>
           ))}
         </View> : null}
+        {scenarioNote ? <Text accessibilityLiveRegion="polite" style={styles.scenarioNote}>{scenarioNote}</Text> : null}
         {fullSummary && program.status !== "ACTIVE" && progress.settled > 0 ? (
           <View style={styles.hitGuide}>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: showHitGuide }} aria-expanded={showHitGuide}
@@ -254,7 +271,7 @@ export default function TotoProgramDetailScreen() {
         ) : null}
         {fullSummary && program.status === "WAITING_RESULT" && (progress.settled > 0 || progress.inPlay > 0) ? (
           <View style={styles.resultBlock}>
-            <TotoProgressBar progress={progress} showScope={false} />
+            <TotoProgressBar progress={coverageProgress} scopeLabel={scenarioScope} showScope={Boolean(scenarioScope)} />
           </View>
         ) : null}
         {program.status === "WAITING_RESULT" && nextLine ? (
@@ -304,13 +321,14 @@ export default function TotoProgramDetailScreen() {
       </View>
 
       <View style={desktop ? styles.couponColumn : undefined}>
-      {program.predictions.length ? <TotoCouponBudget key={`budget:${program.key}`} program={program} /> : null}
+      {program.predictions.length ? <TotoCouponBudget program={program} state={budget} /> : null}
       <ModuleHeading
         eyebrow=""
         title={program.predictions.length ? program.status === "RESULTED" ? "Maç sonuçları" : "Tahminler" : "Fikstür"}
       />
       {!program.predictions.length && program.fixtures.length ? <Text style={styles.fixtureScope}>{program.fixtures.length} maç · {program.status === "ACTIVE" ? "Tahmin henüz yayımlanmadı" : "Bu sürümde tahmin kaydı yok"}</Text> : null}
-      {program.status === "RESULTED" && progress.settled > 0 ? <View style={styles.listProgress}><TotoProgressBar progress={progress} /></View> : null}
+      {program.status === "RESULTED" && progress.settled > 0 ? <View style={styles.listProgress}><TotoProgressBar progress={coverageProgress} scopeLabel={scenarioScope} /></View> : null}
+      {scenarioScope && program.predictions.length ? <Text style={styles.fixtureScope}>Filtreler ve maç satırları yayımlanan model kuponunun sonuçlarını gösterir.</Text> : null}
       {program.predictions.length > 0 && progress.settled > 0 ? <View style={styles.listControls}>
         <View style={styles.filters}>
           {resultFilters.map(option => ({ option, count: filterTotoResults(program.predictions, option.value).length }))
@@ -556,5 +574,6 @@ const styles = StyleSheet.create({
   tierDetail: { color: colors.textSubtle, ...typeScale.label, letterSpacing: 0 },
   tierOurs: { color: colors.textMuted, ...typeScale.label, letterSpacing: 0, fontWeight: "700" },
   tierWon: { color: colors.gold },
-  resultBlock: { gap: spacing.sm, marginTop: spacing.lg }
+  resultBlock: { gap: spacing.sm, marginTop: spacing.lg },
+  scenarioNote: { color: semantic.intelligence, ...typeScale.bodyCompact, marginTop: spacing.md }
 });

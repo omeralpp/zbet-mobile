@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLiveMatchCount } from "@/src/api/use-live-match-count";
 import { colors, iconSizes, interaction, numericFont, semantic, typeScale } from "@/src/theme/theme";
 import { TabGlyph, tabLabels } from "./TabGlyph";
+import { gotham } from "@/src/theme/theme-style";
 
 export function BottomTabBar({ emitter, navigateToTab, state }: Pick<MaterialTopTabBarProps, "emitter" | "navigateToTab" | "state">) {
   const insets = useSafeAreaInsets();
@@ -24,7 +25,7 @@ export function BottomTabBar({ emitter, navigateToTab, state }: Pick<MaterialTop
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const label = tabLabels[route.name] ?? route.name;
-        const color = focused ? semantic.positive : colors.textMuted;
+        const color = focused ? gotham ? semantic.actionFill : semantic.positive : colors.textMuted;
         const badge = route.name === "live" && liveCount !== null && liveCount > 0 ? liveCount : null;
 
         return (
@@ -62,6 +63,8 @@ export function BottomTabBar({ emitter, navigateToTab, state }: Pick<MaterialTop
             {/* The active tab sits on a soft action pill, so the selection
                 reads by shape as well as colour. */}
             <View>
+              {/* The shield's light slit: a short turquoise bar over the open tab. */}
+              {focused && gotham ? <View aria-hidden pointerEvents="none" style={styles.slit} /> : null}
               <View style={[styles.iconPill, focused && styles.iconPillActive]}>
                 <TabGlyph color={color} route={route.name} selected={focused} size={iconSizes.navigation} />
               </View>
@@ -113,7 +116,15 @@ const styles = StyleSheet.create({
     width: 52
   },
   iconPillActive: {
-    backgroundColor: colors.greenSoft
+    backgroundColor: gotham ? colors.tealSoft : colors.greenSoft
+  },
+  slit: {
+    position: "absolute",
+    top: -6,
+    left: 20,
+    width: 12,
+    height: 2,
+    backgroundColor: semantic.actionFill
   },
   badge: {
     position: "absolute",

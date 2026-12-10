@@ -22,6 +22,7 @@ import { activityAt, activityHeadline, activityMoment } from "./match-path-activ
 import { MatchActivityBars, MatchActivitySummary } from "./MatchActivityTrack";
 import { SurfaceMaterial } from "./SurfaceMaterial";
 import { TeamLogo } from "./TeamLogo";
+import { gotham } from "@/src/theme/theme-style";
 
 /**
  * Maçın yolu as its own full-width card under the Jinx card (v45 boards
@@ -311,7 +312,7 @@ export const MatchPathCard = memo(function MatchPathCard({ match, model, synthet
         <View collapsable={false} style={{ height: g.height }} testID="match-path-canvas">
           <Svg width={g.width} height={g.height} {...journeySvgAccessibility}>
             <Defs><LinearGradient id="matchPathFill" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={colors.blue} stopOpacity={0.3} /><Stop offset="1" stopColor={colors.blue} stopOpacity={0.02} /></LinearGradient></Defs>
-            {selected ? <Rect x={Math.max(g.gutter, g.x(selected.minute) - 20)} y={32} width={Math.min(40, g.gutter + g.plotWidth - Math.max(g.gutter, g.x(selected.minute) - 20))} height={g.axis - 32} fill={colors.blue} opacity={0.045} /> : null}
+            {selected ? <Rect x={Math.max(g.gutter, g.x(selected.minute) - 20)} y={32} width={Math.min(40, g.gutter + g.plotWidth - Math.max(g.gutter, g.x(selected.minute) - 20))} height={g.axis - 32} fill={gotham ? semantic.actionFill : colors.blue} opacity={gotham ? 0.07 : 0.045} /> : null}
             {chartActivity ? <MatchActivityBars intervals={chartActivity.intervals} x={g.x} left={g.gutter} right={g.gutter + g.plotWidth} mid={g.pressureMid} height={96} /> : null}
             {hasLine && model.poolShare ? [0,0.5,1].map(level => <G key={level}>
               <Line x1={g.gutter} x2={g.gutter+g.plotWidth} y1={g.y(level)} y2={g.y(level)} stroke={colors.borderSoft} strokeDasharray="3 4" />
@@ -343,7 +344,7 @@ export const MatchPathCard = memo(function MatchPathCard({ match, model, synthet
               return group.lead.kind === "LATEST" || group.lead.kind === "POOL" || chartActivity && group.lead.kind === "BTB" || bottom <= top ? null
                 : <Line key={`guide:${group.lead.key}`} x1={group.cx} x2={group.cx} y1={top} y2={bottom} stroke={ink} strokeOpacity={0.3} />;
             })}
-            {selected ? <Line x1={g.x(selected.minute)} x2={g.x(selected.minute)} y1={RIB + 14} y2={g.axis} stroke={colors.blue} strokeOpacity={0.8} strokeWidth={1.5} strokeDasharray="3 4" /> : null}
+            {selected ? <Line x1={g.x(selected.minute)} x2={g.x(selected.minute)} y1={RIB + 14} y2={g.axis} stroke={gotham ? semantic.actionFill : colors.blue} strokeOpacity={gotham ? 0.9 : 0.8} strokeWidth={1.5} strokeDasharray="3 4" /> : null}
             {model.nowMinute !== null ? <Line x1={g.x(model.nowMinute)} x2={g.x(model.nowMinute)} y1={chartActivity ? 100 : g.poolTop} y2={g.axis} stroke={semantic.live} strokeOpacity={0.6} strokeWidth={2} /> : null}
             {chips.map((chip) => <Line key={`tick:${chip.key}`} x1={chip.at} x2={chip.at} y1={RIB - 3} y2={RIB + 3} stroke={colors.textMuted} />)}
           </Svg>
@@ -523,7 +524,7 @@ const styles = StyleSheet.create({
   navigationCount: { ...numericFont("500"), fontSize: 16, color: colors.textMuted, marginRight: 6 },
   navButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderSoft, alignItems: "center", justifyContent: "center" },
   disabled: { opacity: 0.3 },
-  railSelectedDot: { position: "absolute", bottom: 0, left: 16, right: 16, height: 2, backgroundColor: colors.blue, borderRadius: 2 },
+  railSelectedDot: { position: "absolute", bottom: 0, left: 16, right: 16, height: 2, backgroundColor: gotham ? semantic.actionFill : colors.blue, borderRadius: gotham ? 0 : 2 },
   chartHeading: { paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" },
   chartHeadingCopy: { gap: 3 },
   chartTitle: { ...textFont("700"), fontSize: 14, lineHeight: 20, color: colors.text },
@@ -533,8 +534,8 @@ const styles = StyleSheet.create({
   teamDot: { width: 7, height: 7, borderRadius: 4 },
   teamKeyText: { ...textFont("700"), fontSize: 11, lineHeight: 16, color: colors.textMuted, flexShrink: 1 },
   chartFootnote: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: 4, paddingTop: spacing.sm },
-  cursorPill: { position: "absolute", width: 44, minHeight: 24, borderRadius: 8, backgroundColor: colors.blue, alignItems: "center", justifyContent: "center" },
-  cursorPillText: { ...numericFont("700"), fontSize: 14, color: colors.background },
+  cursorPill: { position: "absolute", width: 44, minHeight: 24, borderRadius: gotham ? 4 : 8, backgroundColor: gotham ? semantic.actionFill : colors.blue, alignItems: "center", justifyContent: "center" },
+  cursorPillText: { ...numericFont("700"), fontSize: 14, color: gotham ? semantic.onAction : colors.background },
   momentKind: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 1 },
   momentHeadline: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   minutePrime: { color: colors.blue },
@@ -543,7 +544,7 @@ const styles = StyleSheet.create({
   rulesBox: { borderRadius: radii.md, backgroundColor: colors.background, padding: spacing.md, gap: spacing.md },
   selectedActivity: { gap: 5, paddingTop: spacing.md, marginTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.borderSoft },
   card: { borderRadius: radii.xl, borderWidth: 1, borderColor: colors.borderSoft, padding: spacing.lg, gap: spacing.lg, overflow: "hidden" },
-  accent: { position: "absolute", left: 20, top: -1, width: 72, height: 2, borderRadius: 2, backgroundColor: colors.blue },
+  accent: { position: "absolute", left: 20, top: -1, width: 72, height: 2, borderRadius: gotham ? 0 : 2, backgroundColor: gotham ? semantic.actionFill : colors.blue },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, flexWrap: "wrap" },
   headerCopy: { flex: 1, minWidth: 180, gap: 5 },
   titleRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.sm },
@@ -617,7 +618,7 @@ const styles = StyleSheet.create({
   railItem: { width: 172, minHeight: 60, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: 12, paddingVertical: 8,
     borderRadius: radii.md, borderWidth: 1, borderColor: colors.borderSoft, backgroundColor: colors.background },
   railItemWide: { width: 196, minHeight: 60 },
-  railItemActive: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
+  railItemActive: { borderColor: gotham ? semantic.actionFill : colors.blue, backgroundColor: gotham ? colors.tealSoft : colors.blueSoft },
   railIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: colors.surfaceStrong, alignItems: "center", justifyContent: "center" },
   cardGlyph: { borderRadius: 2, backgroundColor: colors.red },
   poolGlyph: { borderRadius: 2, backgroundColor: colors.bronze, transform: [{ rotate: "45deg" }] },

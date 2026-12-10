@@ -9,9 +9,11 @@ import { resolveSurfaceGradient } from "./surface";
 import { resolveSemanticColors } from "./semantic";
 import { accessibleColors, statusText } from "./accessible-colors";
 import { experiencePalettes } from "./experience-palette";
-import { syncWidgetTheme } from "@/src/widgets/btb-widget";
+import { gotham, themeStyle, themeStyleStorageKey, webStorage, type ThemeStyle } from "./theme-style";
+import { syncWidgetStyle, syncWidgetTheme } from "@/src/widgets/btb-widget";
 
 export { parseThemeMode, type ThemeMode } from "./theme-preference";
+export { gotham, parseThemeStyle, themeStyle, type ThemeStyle } from "./theme-style";
 export {
   fontFamilies,
   fontWeights,
@@ -55,15 +57,17 @@ const darkColors = {
   blue: darkBase.blue,
   blueSoft: darkBase.blueSoft,
   green: statusText.dark.positive,
-  greenSoft: darkBase.accentSoft,
+  greenSoft: gotham ? "#11302A" : darkBase.accentSoft,
   gold: darkBase.warning,
   goldSoft: darkBase.warningSoft,
-  red: "#FF5C70",
-  redSoft: "#47202A",
-  teal: "#2EE6D6",
-  tealSoft: "#0C4249",
-  bronze: "#E0AE62",
-  violet: "#B394FF",
+  red: gotham ? "#FF6F73" : "#FF5C70",
+  redSoft: gotham ? "#3A1B26" : "#47202A",
+  // Gotham: live shares the turquoise light with the primary action (owner
+  // brief 2026-12-09). A live match always also carries its pulse and minute.
+  teal: gotham ? darkBase.accent : "#2EE6D6",
+  tealSoft: gotham ? darkBase.accentSoft : "#0C4249",
+  bronze: gotham ? "#C7A36A" : "#E0AE62",
+  violet: gotham ? "#B9A5F2" : "#B394FF",
   orange: "#FF9F4A",
   white: "#FFFFFF",
   black: "#000000"
@@ -84,16 +88,16 @@ const lightColors: ThemeColors = {
   blue: lightBase.blue,
   blueSoft: lightBase.blueSoft,
   green: statusText.light.positive,
-  greenSoft: lightBase.accentSoft,
+  greenSoft: gotham ? "#DCEEDF" : lightBase.accentSoft,
   gold: lightBase.warning,
   goldSoft: lightBase.warningSoft,
-  red: "#BE2843",
-  // #F9D9DF left red text at 4.48:1, just under the reading floor.
-  redSoft: "#FADEE3",
-  teal: "#036E74",
-  tealSoft: "#D6EEEC",
+  red: gotham ? "#B3261E" : "#BE2843",
+  // Classic: #F9D9DF left red text at 4.48:1, just under the reading floor.
+  redSoft: gotham ? "#F8DDDA" : "#FADEE3",
+  teal: gotham ? lightBase.accent : "#036E74",
+  tealSoft: gotham ? lightBase.accentSoft : "#D6EEEC",
   bronze: "#7A5B30",
-  violet: "#5F3DA6",
+  violet: gotham ? "#5B3FA0" : "#5F3DA6",
   orange: "#924A14",
   white: "#FFFFFF",
   black: "#000000"
@@ -104,8 +108,17 @@ function readStoredThemeMode(): ThemeMode {
   if (previewMode === "light" || previewMode === "dark") {
     return previewMode;
   }
-  if (typeof localStorage !== "undefined") {
-    return parseThemeMode(localStorage.getItem(themeStorageKey));
+  // A browser can refuse storage (SecurityError); the night print still loads.
+  const storage = webStorage();
+  if (storage === "blocked") {
+    return "dark";
+  }
+  if (storage) {
+    try {
+      return parseThemeMode(storage.getItem(themeStorageKey));
+    } catch {
+      return "dark";
+    }
   }
   try {
     return parseThemeMode(SecureStore.getItem(themeStorageKey));
@@ -118,18 +131,46 @@ export const themeMode = readStoredThemeMode();
 export const colors: ThemeColors =
   themeMode === "light" ? lightColors : darkColors;
 
+/**
+ * Saves a print or style choice before the reload that applies it. A browser
+ * that refuses storage throws here, so the caller's alert explains why the
+ * choice cannot be kept instead of reloading into the old one.
+ */
+function writeStoredPreference(key: string, value: string): void {
+  const storage = webStorage();
+  if (storage === "blocked") {
+    throw new Error("Tarayıcı bu tercihi kaydetmeye izin vermiyor.");
+  }
+  if (storage) {
+    storage.setItem(key, value);
+  } else {
+    SecureStore.setItem(key, value);
+  }
+}
+
 export async function applyThemeMode(mode: ThemeMode): Promise<void> {
   if (mode === themeMode) {
     await syncWidgetTheme(mode);
     return;
   }
-  if (typeof localStorage !== "undefined") {
-    localStorage.setItem(themeStorageKey, mode);
-  } else {
-    SecureStore.setItem(themeStorageKey, mode);
-  }
+  writeStoredPreference(themeStorageKey, mode);
   await syncWidgetTheme(mode);
   await reloadAppAsync("BTB Mobile tema tercihi değişti");
+}
+
+/**
+ * Switches between the accepted look and the Gotham redesign. Like the print,
+ * the style is resolved at load, so the app reloads into it; the widgets
+ * follow at once.
+ */
+export async function applyThemeStyle(style: ThemeStyle): Promise<void> {
+  if (style === themeStyle) {
+    await syncWidgetStyle(style);
+    return;
+  }
+  writeStoredPreference(themeStyleStorageKey, style);
+  await syncWidgetStyle(style);
+  await reloadAppAsync("BTB Mobile tema stili değişti");
 }
 
 export const spacing = {

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Latest notification with its destination shortcuts. -->
+<!-- Latest notification with its destination shortcuts (classic style).
+     The provider fits it to the height the host gives: full (shortcuts),
+     compact (one body line, no shortcuts) or slim (one line on a reduced
+     padding, which fits minResizeHeight). The Gotham style has its own
+     layout, btb_notification_widget_gotham. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/btb_widget_root"
   android:layout_width="match_parent"
@@ -85,6 +89,7 @@
     android:textSize="14sp" />
 
   <LinearLayout
+    android:id="@+id/btb_widget_actions"
     android:layout_width="match_parent"
     android:layout_height="48dp"
     android:layout_marginTop="8dp"

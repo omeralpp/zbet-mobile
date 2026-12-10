@@ -139,6 +139,14 @@ export const semanticCollisions: readonly SemanticCollision[] = [
     ownerDecision: false
   },
   {
+    roles: ["live", "actionFill"],
+    note:
+      "Gotham (2026-12-09): turquoise is the one light the city keeps on, for " +
+      "the primary action, the selection and a match in play. Live never " +
+      "relies on the hue alone: it always carries its pulse mark and minute.",
+    ownerDecision: true
+  },
+  {
     roles: ["unavailable", "neutral"],
     note:
       "Both resolve to the subtle text tone. Acceptable: an unavailable value " +

@@ -1,4 +1,5 @@
 import { BtbIcon, type BtbIconName } from "@/src/components/BtbIcon";
+import { gotham } from "@/src/theme/theme-style";
 
 export const tabLabels: Readonly<Record<string, string>> = {
   index: "Özet",
@@ -8,7 +9,13 @@ export const tabLabels: Readonly<Record<string, string>> = {
   more: "Daha Fazla"
 };
 
-const tabIcons: Readonly<Partial<Record<string, BtbIconName>>> = {
+const tabIcons: Readonly<Partial<Record<string, BtbIconName>>> = gotham ? {
+  index: "summary",
+  live: "pulse",
+  super: "reports",
+  toto: "toto",
+  more: "more"
+} : {
   index: "grid",
   live: "live",
   super: "statistics",

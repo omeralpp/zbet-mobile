@@ -38,7 +38,12 @@ export function useMinuteNow() {
 }
 
 /** Settled outcomes as one proportional bar: main hits, other coverage, misses, open. */
-export function TotoProgressBar({ progress, showScope = true }: { progress: Pick<ReturnType<typeof totoProgress>, "mainHits" | "coveredOnly" | "misses" | "open" | "total"> & Partial<Pick<ReturnType<typeof totoProgress>, "inPlay" | "waiting">>; showScope?: boolean }) {
+export function TotoProgressBar({ progress, showScope = true, scopeLabel }: {
+  progress: Pick<ReturnType<typeof totoProgress>, "mainHits" | "coveredOnly" | "misses" | "open" | "total"> & Partial<Pick<ReturnType<typeof totoProgress>, "inPlay" | "waiting">>;
+  showScope?: boolean;
+  /** Names whose coupon the bar counts, e.g. a Kupon bütçesi scenario; seen and spoken. */
+  scopeLabel?: string | undefined;
+}) {
   // Open rows split by the live feed: in play, or not yet played.
   const inPlay = progress.inPlay ?? 0;
   const parts = [
@@ -49,7 +54,7 @@ export function TotoProgressBar({ progress, showScope = true }: { progress: Pick
     { label: "Bekliyor", count: progress.waiting ?? progress.open, color: colors.textSubtle }
   ].filter(part => part.count > 0);
   if (!parts.length) return null;
-  const scope = `Listelenen ${progress.total} maç`;
+  const scope = scopeLabel ?? `Listelenen ${progress.total} maç`;
   return (
     <View style={styles.progress} accessible accessibilityLabel={`${scope}. ${parts.map(part => `${part.label} ${part.count}`).join(", ")}`}>
       {showScope ? <Text style={styles.metricLabel}>{scope}</Text> : null}

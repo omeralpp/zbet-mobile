@@ -41,6 +41,7 @@ import { colors, iconSizes, interaction, radii, semantic, spacing, typeScale } f
 import { canRefreshScreenQuery } from "@/src/web/refresh-data";
 import { TutorialTarget } from "@/src/tutorial/TutorialTarget";
 import { formatTodayEyebrow } from "@/src/utils/format";
+import { gotham } from "@/src/theme/theme-style";
 
 export default function DashboardScreen() {
   const clock = useRebuildClock();
@@ -182,12 +183,24 @@ export default function DashboardScreen() {
   const moduleNodes: Partial<Record<OverviewModuleId, ReactNode>> = {
     metrics: dashboard ? (
       <TutorialTarget id="home-hero" radius={18}>
-        <MetricStrip stackLast={!desktop}>
-          {tiles}
-          <TutorialTarget id="home-super-metric" radius={18} style={styles.todayMetric}>
-            <TodayResultCard now={clock} />
-          </TutorialTarget>
-        </MetricStrip>
+        {/* Gotham: one focus, today's Super result leads the file and the
+            live and active-selection counts follow as its index. Classic:
+            the accepted strip, counts first. */}
+        {gotham ? (
+          <MetricStrip lead stackLast={!desktop}>
+            <TutorialTarget id="home-super-metric" radius={18} style={styles.todayMetric}>
+              <TodayResultCard lead now={clock} />
+            </TutorialTarget>
+            {tiles}
+          </MetricStrip>
+        ) : (
+          <MetricStrip stackLast={!desktop}>
+            {tiles}
+            <TutorialTarget id="home-super-metric" radius={18} style={styles.todayMetric}>
+              <TodayResultCard now={clock} />
+            </TutorialTarget>
+          </MetricStrip>
+        )}
       </TutorialTarget>
     ) : null,
     // Always present (v40 board), with its own state while nothing is published.
@@ -292,6 +305,7 @@ export default function DashboardScreen() {
     <Screen
       brand
       brandMascotDock={false}
+      cover
       eyebrow={formatTodayEyebrow()}
       title="Özet"
       action={Platform.OS === "web" ? (
@@ -315,10 +329,10 @@ export default function DashboardScreen() {
         scrollEventThrottle: 16,
         refreshControl: (
           <RefreshControl
-            colors={[colors.green]}
+            colors={[gotham ? colors.actionFill : colors.green]}
             onRefresh={() => void refresh()}
             refreshing={refreshing}
-            tintColor={colors.green}
+            tintColor={gotham ? colors.actionFill : colors.green}
           />
         )
       }}

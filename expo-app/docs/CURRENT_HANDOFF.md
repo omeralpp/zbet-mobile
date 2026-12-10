@@ -1,11 +1,49 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-12-08
+Son güncelleme: 2026-12-09
 Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / 895323d` (BFF `feb1bc1`). Functional review batch delivered, see below.
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
+
+## Gotham redesign candidate (2026-12-09, LOCAL, uncommitted)
+
+- **Style switch (owner, 2026-12-10):** Gotham is an opt-in alternative, not a
+  replacement. Daha Fazla → Görünüm → "Gotham teması" (Android and web); the
+  accepted `895323d` look is the default and is restored wherever Gotham had
+  replaced it. Stored like the print (`btb-mobile-next-style-v1`), the app
+  reloads into it, widgets follow at once (`BtbWidgetModule.setStyle`).
+  Platform exception: launcher icon, system splash, notification icon and
+  favicon are build-time and stay classic in both styles.
+- **Logo (owner, 2026-12-10):** the accepted shield is kept; Gotham only
+  recolours it (choice C: animated-series cape-blue rim, night field,
+  emblem-yellow rising line, bone ball; Jinx's forehead badge matches). The Gotham launch
+  lights the ball and draws its horizon from it.
+- **Jinx mask (owner, 2026-12-10):** Gotham-only night-blue vigilante mask
+  with brow wings; no bat ears or emblem; logo unmasked; switch copy says
+  "Gece şehri".
+- Calm cinematic "Gotham" language on both surfaces. Night print in the
+  animated-series Gotham blues (ground `#0A0F1A`, cape blue `#3A4F82`), 1989 emblem yellow `#F2C230` as the signal colour (city windows,
+  searchlights, stars, waiting/review), turquoise for action/selection, brass
+  for model references; day print in navy ink on paper. Shield icon family,
+  launcher icon, city launch scene into Özet, Jinx as a field analyst, Super
+  dosyası, ink scoreboard plate, Toto prize distinction, widget "match file".
+- Codex review fixes (2026-12-09): day launch status icons now dark on paper;
+  widget has FULL/COMPACT/SLIM tiers so it fits the declared 40 dp
+  (size-mapped `RemoteViews` on Android 12+); Toto model marker has a halo
+  over the fill; settled Super verdict is solid (dashed = Toto theory only);
+  Özet leads with one large figure; Raporlar, Karne and Kuponlar scored
+  separately on real data.
+- Uncommitted working tree on `main` at `92bac22` (app code = accepted
+  `895323d`). Design record, Codex point-by-point table, checks, scores, jury
+  demo and remaining phone checks:
+  [GOTHAM_REDESIGN_2026-12-09.md](GOTHAM_REDESIGN_2026-12-09.md); captures and
+  deliverables in `.codex-artifacts/gotham-20261209/` (`deliver/01..09`).
+- Local x86_64 emulator APK only (`btb-mobile-next-gotham-test-x86_64.apk`,
+  SHA-256 prefix `d147e7b20bc09165`, with the style switch, not for distribution). No commit/push, no
+  arm64 build, no APK delivery, no web publication: each needs its own
+  approval, and the release stays one coordinated Android + web batch.
 
 ## Accepted pair 895323d (2026-12-08, COMPLETE)
 

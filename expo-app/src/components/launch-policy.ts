@@ -125,9 +125,12 @@ export function launchExitDuration(preference: ReducedMotionPreference): number 
 
 /**
  * The football's centre and diameter in the cropped compact shield PNG,
- * measured from the ice-coloured circle at x 378–644, y 544–809 on 1024 px.
+ * measured from the ball circle at x 378–644, y 544–809 on 1024 px. Both
+ * styles share the shield geometry: the classic landing aims at it and the
+ * Gotham signal light and horizon leave from it.
  */
 export const crestBall = { centerX: 0.5, centerY: 0.661, diameter: 0.261 } as const;
+
 
 /** Completion belongs to readiness and the presented brand, never an animation callback. */
 export function createLaunchCompletion() {

@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Reserve the header, two body lines and 48dp actions including padding. -->
+<!-- Full: file tab, match line and 48dp shortcuts (from minHeight, 156dp). Compact:
+     file tab and one match line (about 92dp). Slim: one line on a reduced
+     padding, which fits minResizeHeight (40dp). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
   android:description="@string/btb_widget_description"
   android:initialLayout="@layout/btb_notification_widget"
   android:minHeight="156dp"
-  android:minResizeHeight="156dp"
+  android:minResizeHeight="40dp"
   android:minResizeWidth="220dp"
   android:minWidth="250dp"
   android:previewLayout="@layout/btb_notification_widget"

@@ -28,7 +28,8 @@
  * roughly half as saturated, so it reads as metal rather than as a signal.
  */
 
-import { experiencePalettes } from "./experience-palette";
+import { experiencePalettes, palettesByStyle } from "./experience-palette";
+import type { ThemeStyle } from "./theme-style";
 
 export type ThemeName = "dark" | "light";
 
@@ -47,6 +48,18 @@ export const surfaceGradients = {
   dark: [experiencePalettes.dark.cardLight, experiencePalettes.dark.cardShade],
   light: [experiencePalettes.light.cardLight, experiencePalettes.light.cardShade]
 } as const satisfies Record<ThemeName, readonly [string, string]>;
+
+/** The card material of each style, for checks that cover both. */
+export function surfaceGradientsFor(style: ThemeStyle): Record<ThemeName, readonly [string, string]> {
+  const palette = palettesByStyle[style];
+  return { dark: [palette.dark.cardLight, palette.dark.cardShade], light: [palette.light.cardLight, palette.light.cardShade] };
+}
+
+/** The page ground of each style, for checks that cover both. */
+export function pageBackgroundsFor(style: ThemeStyle): Record<ThemeName, string> {
+  const palette = palettesByStyle[style];
+  return { dark: palette.dark.background, light: palette.light.background };
+}
 
 /** Page ground each material sits on, used to check edge readability. */
 export const pageBackgrounds = {

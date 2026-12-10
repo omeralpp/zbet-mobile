@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gotham widget file, night print (owner brief 2026-12-09). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+  android:shape="rectangle">
+  <solid android:color="#FF131B2B" />
+  <stroke
+    android:width="1dp"
+    android:color="#FF2D3A55" />
+  <corners android:radius="16dp" />
+  <padding
+    android:left="14dp"
+    android:top="12dp"
+    android:right="14dp"
+    android:bottom="12dp" />
+</shape>
