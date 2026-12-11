@@ -1,27 +1,39 @@
 # BTB Mobile Next — Güncel Devir
 
 Son güncelleme: 2026-12-11
-Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / a97b99b` (BFF `feb1bc1`).
+Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / baa27ab` (BFF `feb1bc1` + BTB C1 pilot patch).
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## Paired release b885035 (2026-12-11, INCOMPLETE, superseded before web)
+## Accepted pair baa27ab (2026-12-11, COMPLETE)
 
-- Batch `client-b8850350fe57492b80664acde1cb5419ac064078-742EB50E780A-D9798F70B526`:
-  APK `btb-mobile-next-b885035-jinx-dock-arm64.apk` (SHA-256 `742EB50E…4FBEA1`)
-  went to the private Drive folder with a matching readback, and the owner
-  installed it. The phone smoke passed except two findings, NXT-OBS-296
-  (Raporlar Jinx note) and NXT-OBS-297 (stale C1/C3 research copy). The web
-  side was never published, so `app.surklase.com` still serves a97b99b.
-- Both findings are fixed locally on top of b885035; a new pair from the
-  fixed commit replaces this batch. The accepted pair stays a97b99b until then.
-- Web publication runs from `C:/dev/btb-runtime/releases/selection-c1-pressure-20261211/mobile`
-  (its zbet-cap holds BTB's running C1 pilot BFF patch; a zbet-mobile clone was
-  added beside it) so the publisher replaces the BFF with the same code.
+- Client source `baa27ab30ef6930fda1cb90a5ad1e0d0ea0a66de` on `main` (NXT-OBS-295
+  Jinx dock and screen notes from b885035, plus NXT-OBS-296/297). Batch
+  `client-baa27ab30ef6930fda1cb90a5ad1e0d0ea0a66de-C72C0C653552-276723BCC6DF`.
+- Signed ARM64 APK `btb-mobile-next-baa27ab-jinx-rules-arm64.apk`, SHA-256
+  `C72C0C6535527D00BEDE060EAF07AC272DB47E5B152C2A104A607185376C8288`. Private
+  Drive readback matched; the owner installed it and reported it works.
+- `app.surklase.com` serves `20261211T152856Z-baa27ab`, paired web tree
+  `276723BCC6DFE221F283889601A89636A6CB5266CE1A0F54D28E616B9D9B8DBD`. 82 served
+  files matched the release on readback and Access returned 302.
+- Web smoke: screen notes showed only on Özet until that browser's
+  **Jinx ipuçları** switch was turned on. The setting is stored per device;
+  screen notes and "Bu ekranda ne var?" follow it, the Özet greeting does not.
+  The owner accepted this behaviour with no change.
+- The BFF was replaced with the same code from
+  `C:/dev/btb-runtime/releases/selection-c1-pressure-20261211/mobile`. Its
+  zbet-cap is at `feb1bc1` with BTB's uncommitted C1 pilot patch; a zbet-mobile
+  clone at baa27ab sits beside it for the publisher. Both /health endpoints
+  passed after the swap.
+- Exact-pair verifier returned `COMPLETE`. Receipts: `btb-codex/docs/evidence/jinx-rules-baa27ab-*.json`
+  and `jinx-dock-b885035-INCOMPLETE-2026-12-11.json` for the superseded b885035
+  pair (installed, web never published). Local APKs a97b99b, b885035 and
+  d23c7c2 were removed under the retention rule; only baa27ab remains.
+- Previous accepted pair: a97b99b (web release `20261210T123732Z-a97b99b`).
 
-## NXT-OBS-295 · Jinx dock and screen notes (2026-12-11, pushed b885035)
+## NXT-OBS-295 · Jinx dock and screen notes (2026-12-11, released in baa27ab)
 
 - Android and web share the 68 pt dock. Signed-in routes, including match,
   Super, Toto and coupon details, reserve the corner. `/design-lab` and the
@@ -82,10 +94,8 @@ and the dated release reports/receipts.
   - Checks after these changes: TypeScript, ESLint, 1,019 client tests,
     33 tooling tests, brand assets, Android production export and the verified
     edge web export passed.
-- Still open before a release: light-theme gesture passes on the current
-  source (light docks were captured in Codex's pass), the coordinated APK and
-  web smoke, and Expo Doctor's six baseline SDK mismatches (not introduced by
-  this batch).
+- Open after the release: Expo Doctor's six baseline SDK mismatches (not
+  introduced by this batch) and light-theme gesture passes on Android.
 
 | Screen | Screen note copy (substitutions in braces) |
 | --- | --- |
