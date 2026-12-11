@@ -12,6 +12,9 @@ import { hasPlayedLaunch, markLaunchPlayed } from "@/src/components/launch-sessi
 import { BtbMascotOverlay } from "@/src/mascot/BtbMascotOverlay";
 import { notifyMascotInteraction } from "@/src/mascot/interaction-activity";
 import { DiscoveryProvider } from "@/src/mascot/DiscoveryProvider";
+import { bibiPresence, hasJinxBrandDock, jinxDock, jinxDockVisible } from "@/src/mascot/bibi-presence";
+import { useJinxPreferences } from "@/src/mascot/JinxPreferencesProvider";
+import { isAtLeast } from "@/src/layout/breakpoints";
 import { useBreakpoint } from "@/src/layout/use-breakpoint";
 import { AndroidBackGuard } from "@/src/navigation/AndroidBackGuard";
 import { needsBackFallback } from "@/src/navigation/back-fallback";
@@ -56,12 +59,18 @@ function RootNavigator() {
   const reduceMotion = useReducedMotion();
   const fontsReady = useBrandFonts();
   const breakpoint = useBreakpoint();
+  const jinxPreferences = useJinxPreferences();
   const [skippedLaunch] = useState(hasPlayedLaunch);
   const [launchComplete, setLaunchComplete] = useState(skippedLaunch);
   // The launch stays mounted over the app until its hand-off fade ends.
   const [launchShown, setLaunchShown] = useState(!skippedLaunch);
+  const [jinxArrived, setJinxArrived] = useState(false);
+  const markJinxArrived = useCallback(() => setJinxArrived(true), []);
   const hasSession =
     auth.status === "authenticated" || auth.status === "preview";
+  const dockVisible = hasSession && jinxDockVisible(bibiPresence(pathname), jinxPreferences.hidden, jinxPreferences.ready);
+  const rightDockLane = dockVisible && Platform.OS === "web" && isAtLeast(breakpoint, "medium");
+  const topDockLane = dockVisible && !rightDockLane && !hasJinxBrandDock(pathname);
   // Özet's reads start under the brand, so the first screen opens filled.
   usePrefetchOverview(hasSession && !launchComplete);
   const handleLaunchComplete = useCallback(() => {
@@ -110,6 +119,13 @@ function RootNavigator() {
   } else if (launchComplete) {
     app = (
       <>
+        <View style={styles.root}>
+        {/* Routes without the brand dock open under a stack header, and that
+            header already adds the status-bar inset below this lane; adding it
+            here too left a second empty strip on detail screens. */}
+        {topDockLane ? <View aria-hidden style={{ height: jinxDock.lane }} /> : null}
+        <View style={styles.appRow}>
+        <View style={styles.appContent}>
         <AppShell signedIn={hasSession} immersive={pathname === "/design-lab"}>
         <Stack
           screenOptions={({ navigation, route }) => ({
@@ -159,8 +175,12 @@ function RootNavigator() {
           <Stack.Screen name="+not-found" options={{ title: "Bulunamadı" }} />
         </Stack>
         </AppShell>
+        </View>
+        {rightDockLane ? <View aria-hidden style={{ width: jinxDock.lane }} /> : null}
+        </View>
+        </View>
         <AndroidBackGuard />
-        {hasSession && pathname !== "/design-lab" ? <BtbMascotOverlay /> : null}
+        {hasSession ? <BtbMascotOverlay arrived={jinxArrived} onArrive={markJinxArrived} launchReady={!launchShown} /> : null}
       </>
     );
   }
@@ -198,5 +218,7 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1
-  }
+  },
+  appRow: { flex: 1, flexDirection: "row" },
+  appContent: { flex: 1, minWidth: 0 }
 });

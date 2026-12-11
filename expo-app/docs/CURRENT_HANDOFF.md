@@ -1,11 +1,95 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-12-10
+Son güncelleme: 2026-12-11
 Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / a97b99b` (BFF `feb1bc1`).
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
+
+## NXT-OBS-295 · Jinx dock and screen notes (2026-12-11, local)
+
+- Android and web share the 68 pt dock. Signed-in routes, including match,
+  Super, Toto and coupon details, reserve the corner. `/design-lab` and the
+  existing hidden preference suppress Jinx. Detail tutorials use the same overlay.
+- Gotham uses original BTB back-view cape, grapple and a first-arrival
+  searchlight. Classic uses an original mint jetpack. Flight starts after the
+  launch overlay exits. Dragging is temporary, and release arms a three-second
+  return. A fast flick reaches the safe edge first. Five quick taps trigger
+  the style's flourish. Idle sleep keeps the existing wake behavior.
+- Android emits light haptic feedback when the Gotham hook catches or the
+  Classic jetpack lands. Web uses the visual cue. Reduced motion uses a short
+  move or fade and omits the searchlight, flutter, flick and full loop.
+- The first Özet visit gets the live-count greeting as its only screen line.
+  Other routes use existing query-cache data and share the discovery bubble with
+  the tutorial. A factual summary displays once per route per launch.
+  `Bu ekranda ne var?` repeats the line on screens with a note. QUIET suppresses notes.
+  The existing on-demand daily comment remains in the quick menu.
+- Source baseline `main b291398`. Local validation and screenshots are under
+  `.codex-artifacts/jinx-20261211/`. The accepted pilot pair is listed below.
+- Codex first pass: local checks passed for TypeScript, ESLint, 1,014 client tests, 33 tooling
+  tests, brand assets, the Android production Hermes JS export and the verified
+  edge web export. Expo Doctor returned 19/20 with six SDK version mismatches
+  against the existing dependency files.
+- Edge export smoke used a read-only local fixture server. The browser found
+  the dock and Özet greeting at 320, 390, 1024 and 1440 px in both styles and
+  themes. Hit testing and desktop screenshots confirmed the dock corner was
+  clear on the exercised routes, including match, Super and Toto details.
+  Both styles passed drag, return (about three seconds to launch), flick,
+  quick-menu replay, five taps and sleep. The match tutorial and reduced
+  motion passed. The browser trace recorded zero passive model-generation
+  requests. See `final-web/browser-smoke-results.json`.
+- Android ran in the preinstalled emulator dev client with local fixtures.
+  At 320 dp, Gotham light showed the Özet count, the Canlı and Toto docks,
+  the match-detail score note above the header and the More screen note.
+  Classic light showed the Özet count in the same narrow layout and
+  docked again after resizing to 411 dp. At 411 dp the Gotham light
+  first arrival reached the dock, the emulator recorded a hook haptic,
+  and the sleep, countdown and five-tap poses appeared.
+  An emulator startup ANR interrupted the first 320 dp run. The client
+  recovered after selecting Wait.
+- Claude completed the batch after Codex's usage ran out (2026-12-11):
+  - Screen-note rules moved to `src/mascot/jinx-screen-info-core.ts` (no React
+    Native import, reads only a `ScreenCache`), so `jinx-screen-info.test.ts`
+    can test them: Özet has no separate note, each route's copy, and silence
+    without cached data. `jinx-screen-info.ts` only binds the query cache.
+  - Fix: detail routes showed a second empty strip under the dock lane on
+    Android, because the native stack header adds the status-bar inset itself.
+    The top lane is now `jinxDock.lane` without the inset; Jinx sits above the
+    header and covers neither its title nor its actions (emulator, match detail).
+  - Android, Gotham dark at 411 dp, current source on a fresh Metro (mock data):
+    one Özet greeting per launch and no follow-up Özet note; drag, three-second
+    return, flick with return, five-tap loop, Canlı, Toto and match-detail notes,
+    re-entry to Canlı silent, Gotham sleep pose. In the emulator's dev build the
+    first arrival can start well after launch and notes follow it; this is
+    dev-mode JS speed, the arrival itself is 1,050 ms.
+  - Android, Classic dark at 320 dp: dock, Canlı note, flick with return,
+    five taps; a sleeping Jinx wakes on the first touch instead of being dragged.
+  - Checks after these changes: TypeScript, ESLint, 1,019 client tests,
+    33 tooling tests, brand assets, Android production export and the verified
+    edge web export passed.
+- Still open before a release: light-theme gesture passes on the current
+  source (light docks were captured in Codex's pass), the coordinated APK and
+  web smoke, and Expo Doctor's six baseline SDK mismatches (not introduced by
+  this batch).
+
+| Screen | Screen note copy (substitutions in braces) |
+| --- | --- |
+| Özet | {count} maç canlı, takipteyim! / Şu an sakin, maçları bekliyorum. / Buradayım! |
+| Canlı | {total} maç canlı, devre arasında {halfTime} maç var. / {count} maç canlı. / {halfTime} maç devre arasında. / Şu an canlı maç yok. |
+| Maç detayı | Canlı skor: {score}. / Devre arası skoru: {score}. / Maç sonu skoru: {score}. / Maç henüz başlamadı. / Maç oynanmadı. |
+| Raporlar · Karar günlüğü | Karar günlüğünde {pending} karar sonuç bekliyor. |
+| Bugün | Bugün {settled} karar sonuçlandı, {pending} karar bekliyor. / Bugünün kararlarından {pending} tanesi sonuç bekliyor. |
+| Raporlar · Günlük kuponlar / Kupon geçmişi | Bu bültende {count} kupon yayımlandı. |
+| Super kararı | {minute}. dakika · “{market}” · {kazandı / kaybetti / iptal / bekliyor / çözülemedi}. |
+| Kupon maç detayı | Maç sonu skoru: {score}. / Bu kupon maçının sonucu bekleniyor. |
+| Toto | {program} numaralı program açık. / Şu an açık Toto programı yok. |
+| Toto programı | {program} numaralı programda {completed}/{total} resmi sonuç geldi. |
+| Toto seçim ayrıntısı | Bu maçın resmi sonucu: {result}. / Bu maçın resmi sonucu bekleniyor. |
+| Karne | Bu dönemde {settled} karar sonuçlandı, {pending} karar bekliyor. |
+| Uyarlamalar | {active} uyarlama bandı etkin. |
+| Yapay zekâ | Bugünkü ortak model kotasında {remaining} hak kaldı. |
+| Araştırma, Daha Fazla, Jinx'e sor, Bilyoner, Bulunamadı | Sessiz. |
 
 ## Accepted Gotham pair a97b99b (2026-12-10, COMPLETE)
 

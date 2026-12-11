@@ -3,6 +3,7 @@ import test from "node:test";
 import { bibiPresence } from "./bibi-presence";
 import {
   defaultDiscoveryState,
+  createScreenInfoSession,
   discoveryDayStamp,
   discoveryHintBody,
   discoveryHints,
@@ -16,6 +17,7 @@ import {
   type DiscoveryState
 } from "./feature-discovery";
 import { tutorialStorageKey } from "@/src/tutorial/tutorial-state";
+import { jinxGreeting } from "./jinx-greeting";
 
 // Local rather than UTC: the daily cap is a local-calendar promise, so a UTC
 // anchor would put the offsets below on either side of midnight depending on
@@ -23,6 +25,32 @@ import { tutorialStorageKey } from "@/src/tutorial/tutorial-state";
 const now = new Date(2026, 7, 18, 9, 0, 0).getTime();
 const hour = 60 * 60 * 1000;
 const ambient = { presence: "FULL", tutorialActive: false } as const;
+
+test("screen notes wait for available data, speak once and replay their original line", () => {
+  const launch = createScreenInfoSession();
+  launch.enter("/match/12");
+  assert.equal(launch.info("/match/12", null, "NORMAL"), null);
+  assert.equal(launch.info("/match/12", "Sonuç bekleniyor.", "NORMAL")?.body, "Sonuç bekleniyor.");
+  assert.equal(launch.info("/match/12", "Maç bitti.", "NORMAL"), null);
+  launch.enter("/live");
+  launch.enter("/match/12");
+  assert.equal(launch.info("/match/12", "Maç bitti.", "NORMAL"), null);
+  assert.equal(launch.info("/match/12", "Maç bitti.", "NORMAL", true)?.body, "Sonuç bekleniyor.");
+  assert.equal(launch.info("/match/12", "Maç bitti.", "QUIET", true), null);
+});
+
+test("a launch always permits one Özet greeting, including after a detail deep link", () => {
+  for (let index = 0; index < 2; index += 1) {
+    const launch = createScreenInfoSession();
+    launch.enter("/live");
+    assert.equal(launch.greeting("/live", "Merhaba"), null);
+    launch.enter("/");
+    assert.equal(launch.greeting("/", jinxGreeting(1))?.body, "1 maç canlı, takipteyim!");
+    assert.equal(launch.greeting("/", jinxGreeting(1)), null);
+    assert.equal(launch.info("/", "1 maç canlı.", "NORMAL"), null);
+    assert.equal(launch.info("/", "1 maç canlı.", "NORMAL", true), null);
+  }
+});
 
 function state(overrides: Partial<DiscoveryState> = {}): DiscoveryState {
   return { ...defaultDiscoveryState(), ...overrides };
@@ -33,8 +61,7 @@ test("discovery keeps its own store, separate from the tutorial", () => {
 });
 
 test("every hint points at a route that carries ambient Bibi", () => {
-  // A hint on a GUIDE_ONLY surface could never be shown, so one added there
-  // would be dead copy that still reads like a shipped feature.
+  // Feature hints target signed-in routes.
   for (const hint of discoveryHints) {
     assert.equal(
       bibiPresence(hint.route),
@@ -129,10 +156,10 @@ test("a suppressed hint does not spend a slot", () => {
   assert.equal(shownToday(blocked, now), 0);
 });
 
-test("dense analytical surfaces never carry a discovery hint", () => {
+test("excluded routes never carry a discovery hint", () => {
   assert.equal(
     nextDiscoveryHint("/", state(), now, {
-      presence: "GUIDE_ONLY",
+      presence: "NONE",
       tutorialActive: false
     }),
     null

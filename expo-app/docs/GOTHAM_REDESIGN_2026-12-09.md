@@ -255,6 +255,9 @@ Owner direction: "Jinx is opening the night's match file."
   Gotham enabled, and need a licensing decision before any public release.
   The shield, skyline and Jinx himself are original BTB art, and there is no
   bat emblem.
+  The owner approved the original BTB back-view cape and grappling motion on
+  2026-12-11 for this owner-only Gotham pilot. Include both in the licensing
+  decision before any public release.
 
 ## Platform exceptions
 

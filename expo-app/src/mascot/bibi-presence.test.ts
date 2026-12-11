@@ -1,56 +1,29 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  allowsAmbientBibi,
-  bibiPresence,
-  shouldRenderBibi
-} from "./bibi-presence";
+import { tipsForPath } from "../tutorial/tutorial-state";
+import { bibiPresence, hasJinxBrandDock, jinxDockVisible } from "./bibi-presence";
 
-test("dense analytical detail surfaces lose the ambient mascot", () => {
-  assert.equal(bibiPresence("/match/2026-08-18-PSG-AVL"), "GUIDE_ONLY");
-  assert.equal(bibiPresence("/super/8871"), "GUIDE_ONLY");
-  assert.equal(bibiPresence("/toto/350/1"), "GUIDE_ONLY");
+test("each signed-in route keeps the normal Jinx and reserves a tab or detail dock", () => {
+  for (const path of ["/", "/live", "/super", "/toto", "/more"]) {
+    assert.equal(jinxDockVisible(bibiPresence(path), false, true), true, path);
+    assert.equal(hasJinxBrandDock(path), true, path);
+  }
+  for (const path of ["/match/example", "/super/example", "/toto/373/3", "/toto/373/3/match/1", "/coupon-match/example",
+    "/karne", "/today", "/ai", "/adaptations", "/jinx", "/bilyoner-fill", "/daily-coupons", "/+not-found"]) {
+    assert.equal(jinxDockVisible(bibiPresence(path), false, true), true, path);
+    assert.equal(hasJinxBrandDock(path), false, path);
+  }
 });
 
-test("brand, orientation and helper surfaces keep Bibi", () => {
-  assert.equal(bibiPresence("/"), "FULL");
-  assert.equal(bibiPresence("/live"), "FULL");
-  assert.equal(bibiPresence("/toto"), "FULL");
-  assert.equal(bibiPresence("/more"), "FULL");
-  assert.equal(bibiPresence("/sign-in"), "FULL");
+test("detail tutorial routes can still render their tips", () => {
+  for (const path of ["/match/example", "/super/example"]) {
+    assert.equal(jinxDockVisible(bibiPresence(path), false, true), true);
+    assert.ok(tipsForPath(path).length > 0, path);
+  }
 });
 
-test("a list and its detail are told apart by the segment boundary", () => {
-  assert.equal(bibiPresence("/super"), "FULL", "the decision log is a list");
-  assert.equal(bibiPresence("/super/1234"), "GUIDE_ONLY");
-  assert.equal(
-    bibiPresence("/super/"),
-    "FULL",
-    "a bare prefix names no decision, so it reads as the list"
-  );
-});
-
-test("an unresolved pathname does not silently hide Bibi", () => {
-  assert.equal(bibiPresence(null), "FULL");
-  assert.equal(bibiPresence(undefined), "FULL");
-  assert.equal(bibiPresence(""), "FULL");
-});
-
-test("ambient behaviour belongs to full presence only", () => {
-  assert.equal(allowsAmbientBibi("FULL"), true);
-  assert.equal(allowsAmbientBibi("GUIDE_ONLY"), false);
-});
-
-test("the tutorial still reaches the surfaces it targets", () => {
-  assert.equal(
-    shouldRenderBibi("GUIDE_ONLY", true),
-    true,
-    "tutorial steps target /match/ and /super/ and Bibi is what renders them"
-  );
-  assert.equal(shouldRenderBibi("GUIDE_ONLY", false), false);
-});
-
-test("full presence does not wait for a tutorial step", () => {
-  assert.equal(shouldRenderBibi("FULL", false), true);
-  assert.equal(shouldRenderBibi("FULL", true), true);
+test("hidden and unloaded preferences suppress Jinx, as do non-session routes", () => {
+  assert.equal(jinxDockVisible(bibiPresence("/"), true, true), false);
+  assert.equal(jinxDockVisible(bibiPresence("/"), false, false), false);
+  for (const path of ["/auth", "/sign-in", "/design-lab"]) assert.equal(bibiPresence(path), "NONE");
 });

@@ -21,6 +21,35 @@ export interface DiscoveryHint {
   body: string;
   /** Wording for the web client, where the same capability is a different gesture. */
   webBody?: string;
+  kind?: "screen" | "greeting";
+}
+
+export function createScreenInfoSession() {
+  const entered = new Set<string>();
+  const lines = new Map<string, string>();
+  let current = "";
+  let firstVisit = false;
+  let greeted = false;
+  return {
+    enter(path: string) {
+      if (path === current) return;
+      current = path;
+      firstVisit = !entered.has(path);
+      entered.add(path);
+    },
+    greeting(path: string, line: string): DiscoveryHint | null {
+      if (path !== "/" || current !== path || greeted) return null;
+      greeted = true;
+      return { id: "overview-greeting", route: path, kind: "greeting", title: "", body: line };
+    },
+    info(path: string, line: string | null, pace: DiscoveryPace, replay = false): DiscoveryHint | null {
+      if (path === "/" || pace === "QUIET" || current !== path || (!replay && (!firstVisit || lines.has(path)))) return null;
+      const text = lines.get(path) ?? line;
+      if (!text) return null;
+      lines.set(path, text);
+      return { id: "screen:" + path, route: path, title: "", kind: "screen", body: text };
+    }
+  };
 }
 
 /**
@@ -31,9 +60,8 @@ export interface DiscoveryHint {
  * in a settings list. A hint for something with a button on screen would be
  * noise, and a hint for something unbuilt would be a lie.
  *
- * Hints live on tab routes only. Match Detail and Super Decision Detail are
- * `GUIDE_ONLY` surfaces where Bibi has no ambient presence at all, so a hint
- * about a detail-screen gesture is offered on the list that leads there.
+ * Existing feature hints live on the tab routes. Screen information also
+ * uses this bubble on detail routes, with separate per-launch pacing.
  */
 export const discoveryHints: readonly DiscoveryHint[] = [
   {
@@ -184,8 +212,7 @@ export function shownToday(state: DiscoveryState, now: number): number {
  * The hint the product may offer right now, or `null`.
  *
  * Order matters. The tutorial and presence checks come before pacing so that a
- * suppressed hint never spends a slot: a user reading Match Detail should find
- * their two hints intact when they return to a surface that can carry one.
+ * suppressed hint never spends a slot.
  */
 export function nextDiscoveryHint(
   pathname: string,
@@ -200,9 +227,6 @@ export function nextDiscoveryHint(
   if (context.tutorialActive) {
     return null;
   }
-  // The dense analytical surfaces carry no ambient Bibi, and a discovery hint
-  // is ambient by definition. This is checked here rather than left to the
-  // route list so the rule survives a future hint pointed at the wrong route.
   if (!allowsAmbientBibi(context.presence)) {
     return null;
   }

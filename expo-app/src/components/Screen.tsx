@@ -36,6 +36,8 @@ import { TodayButton } from "./TodayButton";
 import { CitySkyline, skylineTones } from "./CitySkyline";
 import { gotham } from "@/src/theme/theme-style";
 import { RefreshDataButton } from "@/src/web/RefreshDataButton";
+import { jinxDock } from "@/src/mascot/bibi-presence";
+import { useJinxPreferences } from "@/src/mascot/JinxPreferencesProvider";
 import {
   edgeSwipe,
   shouldActivateEdgeSwipe,
@@ -89,7 +91,6 @@ type ScreenProps = PropsWithChildren<{
    * and the shell carries the refresh.
    */
   brand?: boolean;
-  brandMascotDock?: boolean;
   brandRefresh?: boolean;
   /**
    * Desktop web (≥768 px): the refresh control sits at the end of the title
@@ -111,7 +112,7 @@ type ScreenProps = PropsWithChildren<{
  */
 function BrandBar({ mascotDock, refresh }: { mascotDock: boolean; refresh: boolean }) {
   return (
-    <View style={styles.brandBar}>
+    <View style={[styles.brandBar, mascotDock && styles.brandBarWithDock]}>
       <Image accessibilityIgnoresInvertColors accessible={false} aria-hidden source={btbCompactMark} style={styles.brandMark} />
       <Text accessibilityRole="header" style={styles.brandName}>BTB</Text>
       <View style={styles.flex} />
@@ -139,7 +140,6 @@ export function Screen({
   wide = false,
   fixedHeader,
   brand = false,
-  brandMascotDock = true,
   brandRefresh = true,
   desktopRefresh = true,
   showPreviewNotice = true,
@@ -150,10 +150,10 @@ export function Screen({
   const { width } = useWindowDimensions();
   const desktopWeb = Platform.OS === "web" && isAtLeast(resolveBreakpoint(width), "medium");
   const showsBrandBar = brand && !desktopWeb;
+  const { ready: jinxReady, hidden: jinxHidden } = useJinxPreferences();
   const refreshControl = desktopWeb && desktopRefresh ? <RefreshDataButton /> : null;
   const actions = action || refreshControl ? (
-    // Desktop keeps the top-right corner for the Jinx mascot (68 pt), as the old shell toolbar did.
-    <View style={[styles.actions, desktopWeb && styles.actionsBesideMascot]}>{action}{refreshControl}</View>
+    <View style={styles.actions}>{action}{refreshControl}</View>
   ) : null;
   const widened =
     wide && Platform.OS === "web"
@@ -352,7 +352,7 @@ export function Screen({
     // which already clears the status bar; insetting it again left an empty
     // band between the header and the content on Android.
     <SafeAreaView edges={edgeSwipeBack ? [] : ["top"]} style={styles.safeArea}>
-      {showsBrandBar ? <BrandBar mascotDock={brandMascotDock} refresh={brandRefresh} /> : null}
+      {showsBrandBar ? <BrandBar mascotDock={jinxReady && !jinxHidden} refresh={brandRefresh} /> : null}
       {showPreviewNotice && runtimeConfig.useMocks ? <View style={styles.previewNotice}><Text style={styles.previewText}>Örnek veriler · canlı veri değil</Text></View> : null}
       <GestureDetector gesture={panGesture}>
         <Animated.View
@@ -427,9 +427,9 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: 0.6
   },
-  // Jinx's overlay docks here by default: 68pt plus its edge margin.
+  brandBarWithDock: { height: jinxDock.lane },
   mascotDock: {
-    width: 72
+    width: jinxDock.size + jinxDock.edge
   },
   headerBlock: {
     marginBottom: spacing.lg
@@ -451,7 +451,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm
   },
-  actionsBesideMascot: { marginRight: 80 },
   headerUnderBrand: {
     minHeight: 0,
     paddingTop: 2

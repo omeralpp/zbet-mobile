@@ -304,7 +304,6 @@ export default function DashboardScreen() {
   return (
     <Screen
       brand
-      brandMascotDock={false}
       cover
       eyebrow={formatTodayEyebrow()}
       title="Özet"

@@ -7,6 +7,30 @@ import { JinxAvatarClassic } from "./JinxAvatarClassic";
 
 type JinxFrame = 0 | 1 | 2;
 
+export function JinxAvatarGothamBack({ size, wind = 0, lift = 0, headTurn = 0, hook = false }: {
+  size: number; wind?: number; lift?: number; headTurn?: number; hook?: boolean;
+}) {
+  const flare = 12 * wind;
+  const hem = 7 * lift;
+  return (
+    <Svg aria-hidden width={size} height={size} viewBox="0 0 100 100">
+      <Path d={`M29 51 Q50 41 72 53 L${87 + flare} ${91 + hem} Q${72 + flare} ${82 + hem} ${65 + flare} ${94 + hem} Q${54 + flare} ${85 + hem} ${47 + flare} ${96 + hem} Q${34 + flare} ${86 + hem} ${16 + flare} ${92 + hem}Z`}
+        fill="#273956" stroke="#7186AD" strokeWidth={2.3} strokeLinejoin="round" />
+      <Path d={`M37 55 Q${31 + flare * .45} 70 ${27 + flare} ${89 + hem} M52 54 Q${50 + flare * .6} 74 ${47 + flare} ${93 + hem} M65 55 Q${70 + flare * .45} 73 ${73 + flare} ${87 + hem}`}
+        fill="none" stroke="#405981" strokeWidth={2} />
+      <G rotation={headTurn} originX={50} originY={42}>
+        <Path d="M21 40 24 9 38 22 Q51 15 65 23 L78 8 80 40 Q80 66 50 68 Q20 65 21 40Z" fill="#273956" stroke="#A7B8D3" strokeWidth={2.2} strokeLinejoin="round" />
+        <Path d="M38 25Q50 20 64 25M29 42Q25 61 50 65M69 38Q77 55 65 61" fill="none" stroke="#516A97" strokeWidth={1.5} />
+        <Path d="M79 18 87 10" stroke="#A7B8D3" strokeWidth={2} strokeLinecap="round" />
+        <Circle cx={88} cy={9} r={3} fill="#59D8D0" />
+      </G>
+      <Rect x={45} y={66} width={11} height={5} rx={2} fill="#F2C230" />
+      {hook ? <Path d={headTurn < 0 ? "M19 61 8 44V37l7 4" : "M81 61 92 44V37l-7 4"}
+        fill="none" stroke="#F2C230" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" /> : null}
+    </Svg>
+  );
+}
+
 /**
  * Jinx, BTB's field analyst (Gotham redraw, 2026-12-09).
  *

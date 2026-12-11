@@ -52,7 +52,7 @@ export default function SuperScreen() {
   const setLabRule = (next: SelectionRule) => router.setParams({ view: "LAB", rule: next });
   return (
     <Screen action={<KarneLink compact={!desktop} />}
-      brand brandMascotDock={false} contentStyle={styles.screen} scroll={false} title="Raporlar" wide>
+      brand contentStyle={styles.screen} scroll={false} title="Raporlar" wide>
       <View style={styles.body}>
         <ViewTabs label="Rapor görünümleri" onChange={setView} options={views} panelIdPrefix={viewPanelPrefix} value={current} />
         <LocalTabPager

@@ -1,7 +1,8 @@
 /** Presentation only. No scene can create or change a betting verdict or lean. */
 export type JinxCandidate = "orb" | "fox";
 export type JinxMotionMode = "LIVE" | "CALM" | "OFF";
-export type JinxScene = "idle" | "greeting" | "touch" | "drag" | "thinking" | "answer" | "cheer" | "doubt" | "goal" | "halfTime" | "waiting" | "guide";
+export type JinxDockScene = "idle" | "drag" | "ready" | "arrive" | "return" | "flick" | "edge" | "loop";
+export type JinxScene = JinxDockScene | "greeting" | "touch" | "thinking" | "answer" | "cheer" | "doubt" | "goal" | "halfTime" | "waiting" | "guide";
 export type JinxVerdict = "FAVORABLE" | "UNFAVORABLE" | "WAIT";
 export type JinxLeanMotion = "FAVORABLE" | "NEUTRAL" | "UNFAVORABLE";
 export type JinxMotionContext = { matchKey: string; revision: string };
@@ -28,6 +29,12 @@ export const sceneCopy: Record<JinxScene, { label: string; message: string; dura
   greeting: { label: "Karşılama", message: "Hazırsan maça birlikte bakalım!", duration: 1400 },
   touch: { label: "Dokunma", message: "Buradayım! Top bende.", duration: 850 },
   drag: { label: "Sürükleme", message: "Dengemi buluyorum…", duration: 1100 },
+  ready: { label: "Dönüş hazırlığı", message: "Rıhtıma dönüyorum.", duration: 3000 },
+  arrive: { label: "Geliş", message: "", duration: 1050 },
+  return: { label: "Dönüş", message: "", duration: 820 },
+  flick: { label: "Savrulma", message: "", duration: 230 },
+  edge: { label: "Kenarda", message: "", duration: 300 },
+  loop: { label: "Takla", message: "", duration: 940 },
   thinking: { label: "Jinx’e sor", message: "Havuzu, baskıyı ve oranı inceliyorum.", duration: 1800 },
   answer: { label: "Yanıt", message: "Yorum hazır.", duration: 1100 },
   cheer: { label: "Lehte", message: "Veriler bu seçimin lehine.", duration: 1600 },
@@ -37,6 +44,52 @@ export const sceneCopy: Record<JinxScene, { label: string; message: string; dura
   waiting: { label: "Veri bekleme", message: "Veri eksik veya güncel değil; yorum bekliyor.", duration: 1000 },
   guide: { label: "Rehber", message: "İpucu: seçim ve güncel oran ayrı zamanlara ait.", duration: 1450 }
 };
+
+export type JinxPoint = { x: number; y: number };
+export type JinxBounds = { minX: number; minY: number; maxX: number; maxY: number };
+export const jinxReturnDelayMs = sceneCopy.ready.duration;
+export const jinxFlickSpeed = 0.85;
+export const jinxTapGapMs = 330;
+
+export function jinxClamp(point: JinxPoint, area: JinxBounds): JinxPoint {
+  return { x: Math.max(area.minX, Math.min(area.maxX, point.x)), y: Math.max(area.minY, Math.min(area.maxY, point.y)) };
+}
+
+/** First edge hit by the release direction, even for a diagonal flick. */
+export function jinxFlickTarget(point: JinxPoint, velocity: JinxPoint, area: JinxBounds, reduced: boolean): JinxPoint | null {
+  if (reduced || Math.hypot(velocity.x, velocity.y) < jinxFlickSpeed) return null;
+  const x = velocity.x === 0 ? Infinity : ((velocity.x > 0 ? area.maxX : area.minX) - point.x) / velocity.x;
+  const y = velocity.y === 0 ? Infinity : ((velocity.y > 0 ? area.maxY : area.minY) - point.y) / velocity.y;
+  const t = Math.min(x, y);
+  return jinxClamp({ x: point.x + t * velocity.x, y: point.y + t * velocity.y }, area);
+}
+
+export function createJinxReturnTimer(schedule = setTimeout, clear = clearTimeout) {
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  const cancel = () => {
+    if (pending !== undefined) clear(pending);
+    pending = undefined;
+  };
+  return {
+    cancel,
+    ready(launch: () => void) {
+      cancel();
+      pending = schedule(() => {
+        pending = undefined;
+        launch();
+      }, jinxReturnDelayMs);
+    }
+  };
+}
+
+export function jinxTravelDuration(scene: JinxDockScene, reduced: boolean): number {
+  return reduced ? 180 : sceneCopy[scene].duration;
+}
+
+export function nextJinxTap(previous: { at: number; count: number } | null, now: number) {
+  const count = previous && now - previous.at <= jinxTapGapMs ? previous.count + 1 : 1;
+  return { at: now, count, loop: count === 5 };
+}
 
 export function createJinxMotionState(context: JinxMotionContext): JinxMotionState {
   return { context, scene: "idle", sequence: 0, seen: [], active: true, blocked: false, message: sceneCopy.idle.message };

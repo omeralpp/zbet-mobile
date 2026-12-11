@@ -12,6 +12,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { BibiPresence } from "./bibi-presence";
 import {
   defaultDiscoveryState,
+  createScreenInfoSession,
   featureDiscoveryStorageKey,
   nextDiscoveryHint,
   parseDiscoveryState,
@@ -34,8 +35,9 @@ type DiscoveryValue = {
    */
   consider: (
     pathname: string,
-    context: { presence: BibiPresence; tutorialActive: boolean }
+    context: { presence: BibiPresence; tutorialActive: boolean; screenInfo?: string | null; greeting?: string; replay?: boolean }
   ) => void;
+  enterScreen: (pathname: string) => void;
   dismissActiveHint: () => void;
   setPace: (pace: DiscoveryPace) => void;
 };
@@ -63,6 +65,7 @@ export function DiscoveryProvider({ children }: PropsWithChildren) {
   // rather than through a closure that was captured when the timer was set.
   const stateRef = useRef(state);
   const activeRef = useRef<DiscoveryHint | null>(null);
+  const [screenSession] = useState(createScreenInfoSession);
 
   useEffect(() => {
     AsyncStorage.getItem(featureDiscoveryStorageKey)
@@ -89,9 +92,17 @@ export function DiscoveryProvider({ children }: PropsWithChildren) {
 
   const consider = useCallback<DiscoveryValue["consider"]>(
     (pathname, context) => {
-      if (!ready || activeRef.current) {
+      if (!ready || context.tutorialActive || context.presence !== "FULL" || (activeRef.current && !context.replay)) {
         return;
       }
+      const screenHint = (context.greeting ? screenSession.greeting(pathname, context.greeting) : null)
+        ?? screenSession.info(pathname, context.screenInfo ?? null, stateRef.current.pace, context.replay);
+      if (screenHint) {
+        activeRef.current = screenHint;
+        setActiveHint(screenHint);
+        return;
+      }
+      if (context.replay) return;
       const at = Date.now();
       const hint = nextDiscoveryHint(pathname, stateRef.current, at, context);
       if (!hint) {
@@ -103,17 +114,21 @@ export function DiscoveryProvider({ children }: PropsWithChildren) {
       setActiveHint(hint);
       updateState(recordDiscoveryShown(stateRef.current, hint.id, at));
     },
-    [ready, updateState]
+    [ready, screenSession, updateState]
   );
 
   const dismissActiveHint = useCallback(() => {
     activeRef.current = null;
     setActiveHint(null);
   }, []);
+  const enterScreen = useCallback((pathname: string) => {
+    screenSession.enter(pathname);
+    dismissActiveHint();
+  }, [dismissActiveHint, screenSession]);
 
   const setPace = useCallback(
     (pace: DiscoveryPace) => {
-      if (pace === "QUIET") {
+      if (pace === "QUIET" && activeRef.current?.kind !== "greeting") {
         activeRef.current = null;
         setActiveHint(null);
       }
@@ -128,10 +143,11 @@ export function DiscoveryProvider({ children }: PropsWithChildren) {
       pace: state.pace,
       activeHint,
       consider,
+      enterScreen,
       dismissActiveHint,
       setPace
     }),
-    [activeHint, consider, dismissActiveHint, ready, setPace, state.pace]
+    [activeHint, consider, dismissActiveHint, enterScreen, ready, setPace, state.pace]
   );
 
   return (

@@ -5,6 +5,29 @@ import { btbBrandColors as brand } from "@/src/theme/brand";
 
 type JinxFrame = 0 | 1 | 2;
 
+export function JinxAvatarClassicBack({ size, flame, headTurn = 0 }: { size: number; flame: number; headTurn?: number }) {
+  return (
+    <Svg aria-hidden width={size} height={size} viewBox="0 0 100 100">
+      <G rotation={headTurn} originX={50} originY={42}>
+        <Path d="M51 16V8" stroke={brand.ice} strokeWidth={3} strokeLinecap="round" />
+        <Circle cx={51} cy={7} r={4} fill={brand.mintLight} />
+        <Rect x={7} y={41} width={17} height={26} rx={7} fill={brand.ink} stroke={brand.mint} strokeWidth={2} />
+        <Rect x={76} y={41} width={17} height={26} rx={7} fill={brand.ink} stroke={brand.mint} strokeWidth={2} />
+        <Circle cx={50} cy={44} r={31} fill="#20445B" stroke={brand.ice} strokeWidth={2.5} />
+        <Path d="M22 40h56M24 51h52M50 16v17" fill="none" stroke="#547A8B" strokeWidth={1.5} />
+      </G>
+      <Rect x={30} y={44} width={15} height={32} rx={7} fill={brand.mint} stroke={brand.ink} strokeWidth={2} />
+      <Rect x={55} y={44} width={15} height={32} rx={7} fill={brand.mint} stroke={brand.ink} strokeWidth={2} />
+      <Rect x={43} y={47} width={14} height={21} rx={4} fill={brand.ink} stroke={brand.mintLight} strokeWidth={1.5} />
+      <Path d="M47 55h6" stroke={brand.ice} strokeWidth={2} strokeLinecap="round" />
+      {flame > 0 ? [37, 63].map(x => <G key={x}>
+        <Path d={`M${x - 5} 75 Q${x - 5} 87 ${x} ${81 + 17 * flame} Q${x + 6} 86 ${x + 5} 75Z`} fill={brand.mint} />
+        <Path d={`M${x - 2} 76 ${x} ${81 + 11 * flame} ${x + 2} 76Z`} fill="#F4E8B6" />
+      </G>) : null}
+    </Svg>
+  );
+}
+
 function Eye({ frame, color }: { frame: JinxFrame; color: string }) {
   if (frame === 2) {
     return <Path d="M24 55c5-7 13-8 20 0" fill="none" stroke={brand.ink} strokeLinecap="round" strokeWidth={3.4} />;
