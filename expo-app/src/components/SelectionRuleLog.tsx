@@ -79,6 +79,14 @@ function DecisionCard({ record }: { record: SelectionDecisionRecord }) {
  * many fixtures the rule could follow. It sits beside the champion's log and
  * never changes it.
  */
+// The live owner pilot rules since 11 December 2026 (BTB_C1_C3_LIVE_PILOT_2026-12-11).
+// The rule label comes from the BFF; this copy explains the rule behind it.
+const ruleNotes: Partial<Record<SelectionRule, string>> = {
+  C1: "C1, BTB'nin seçimini alır: açılışta 2/2 ya da devamda son oyu destekleyen 2/3 onay ister. Aynı skor ve kırmızı kart durumunda ikinci yarıda en az iki ayrı aralıkta toplam 180 saniye baskı da gerekir. ",
+  C3: "C3, BTB'nin ikinci yarıdaki seçimini alır: son üç aralığın üçü de destekler (3/3). Aynı skor ve kırmızı kart durumunda daha önceki en az iki ayrı aralıkta toplam 180 saniye baskı da gerekir. "
+};
+const pilotTerms = "Her maçta ilk uygun karar, BTB oranından 1 varsayımsal birim. Kural başına 7 gün, en fazla 10 karar, 3 birim kayıp sınırı. Şampiyonun yerine geçmez; karşılaştırma içindir.";
+
 export function SelectionRuleLog({ rule, ruleControl }: { rule: SelectionRule; ruleControl?: ReactNode }) {
   const breakpoint = useBreakpoint();
   const wide = Platform.OS === "web" && isAtLeast(breakpoint, "wide");
@@ -116,7 +124,7 @@ export function SelectionRuleLog({ rule, ruleControl }: { rule: SelectionRule; r
     </LogToolbar>
   );
   const coverage = value?.coverage;
-  const note = "Varsayımsal: her maçta kuralın ilk kararı, ilk orana 1 birim. Kapsam dışı maçlar, ilk döngüsü temiz başlamayan maçlardır. Şampiyonun yerine geçmez; karşılaştırma içindir.";
+  const note = `${ruleNotes[rule] ?? ""}${pilotTerms}`;
 
   if (query.isLoading) return <View style={styles.stack}>{toolbar}<LoadingState label="Kural kararları hazırlanıyor" /></View>;
   if (query.isError || !value) {
@@ -140,7 +148,7 @@ export function SelectionRuleLog({ rule, ruleControl }: { rule: SelectionRule; r
         {toolbar}
         <EmptyState
           kind="NO_DECISION"
-          message={c3Waiting ? "Form tahmininin belirsizliği ve karar anındaki oran doğrulandıktan sonra ilk deneme kararları burada görünecek. Kazanç, kayıp ve net sonuç maç sonuçlandığında hesaplanacak."
+          message={c3Waiting ? "BTB seçimi ikinci yarı baskısı ve 3/3 destekle doğrulandığında ilk deneme kararları burada görünecek. Kazanç, kayıp ve net sonuç maç sonuçlandığında hesaplanacak."
             : unpublished ? "Bu kural için tüm ligleri kapsayan form girdisi geliştiriliyor." : "Kural verisi şu an doğrulanamadı."}
           title={c3Waiting ? "C3 sonuçları henüz yok" : unpublished ? `${value.ruleLabel} hazırlanıyor` : "Kural verisi bekleniyor"}
         />

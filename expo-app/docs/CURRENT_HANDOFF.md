@@ -7,7 +7,21 @@ Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
 Earlier handoff history remains in [the historical document](HANDOFF_HISTORY_THROUGH_2026-10-29.md)
 and the dated release reports/receipts.
 
-## NXT-OBS-295 · Jinx dock and screen notes (2026-12-11, local)
+## Paired release b885035 (2026-12-11, INCOMPLETE, superseded before web)
+
+- Batch `client-b8850350fe57492b80664acde1cb5419ac064078-742EB50E780A-D9798F70B526`:
+  APK `btb-mobile-next-b885035-jinx-dock-arm64.apk` (SHA-256 `742EB50E…4FBEA1`)
+  went to the private Drive folder with a matching readback, and the owner
+  installed it. The phone smoke passed except two findings, NXT-OBS-296
+  (Raporlar Jinx note) and NXT-OBS-297 (stale C1/C3 research copy). The web
+  side was never published, so `app.surklase.com` still serves a97b99b.
+- Both findings are fixed locally on top of b885035; a new pair from the
+  fixed commit replaces this batch. The accepted pair stays a97b99b until then.
+- Web publication runs from `C:/dev/btb-runtime/releases/selection-c1-pressure-20261211/mobile`
+  (its zbet-cap holds BTB's running C1 pilot BFF patch; a zbet-mobile clone was
+  added beside it) so the publisher replaces the BFF with the same code.
+
+## NXT-OBS-295 · Jinx dock and screen notes (2026-12-11, pushed b885035)
 
 - Android and web share the 68 pt dock. Signed-in routes, including match,
   Super, Toto and coupon details, reserve the corner. `/design-lab` and the

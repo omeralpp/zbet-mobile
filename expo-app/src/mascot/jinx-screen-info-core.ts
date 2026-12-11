@@ -46,6 +46,16 @@ const matchLine = (match: Pick<MatchSummary, "status" | "homeScore" | "awayScore
 const decisionLine = (record: RebuildRecommendation) =>
   `${record.minute}. dakika · “${formatSelection(record.market)}” · ${resultPresentation[record.result.state].label.toLocaleLowerCase("tr-TR")}.`;
 
+type DayCounts = { recommendations: number; pending: number; wins: number; losses: number; voids: number };
+
+/** The same day the log opens on: what settled and what still waits, never a bare zero. */
+function todayReportLine(day: DayCounts): string {
+  const outcome = `${day.wins} kazandı, ${day.losses} kaybetti${day.voids ? `, ${day.voids} iade` : ""}`;
+  if (day.pending === 0) return `Bugünün ${day.recommendations} kararı sonuçlandı: ${outcome}.`;
+  if (day.pending === day.recommendations) return `Bugünün ${day.recommendations} kararı sonuç bekliyor.`;
+  return `Bugün ${day.recommendations} karar: ${outcome}, ${day.pending} karar bekliyor.`;
+}
+
 export function screenInfoLine(cache: ScreenCache, path: string, params: ScreenParams, now = Date.now()): string | null {
   const [route, key, version, subroute, matchNo] = path.split("/").slice(1);
   if (route === "live") {
@@ -84,15 +94,16 @@ export function screenInfoLine(cache: ScreenCache, path: string, params: ScreenP
   if (route === "super" || route === "today") {
     const report = cache.cohortsReport();
     if (report?.availability !== "AVAILABLE") return null;
-    if (route === "super") {
-      const count = report.recommendations.filter(row => row.result.state === "PENDING").length;
-      return `Karar günlüğünde ${count} karar sonuç bekliyor.`;
-    }
     const today = istanbulDay(now);
-    const period = report.periods.find(item => item.from === today && item.through === today);
-    if (period) return `Bugün ${period.settled} karar sonuçlandı, ${period.pending} karar bekliyor.`;
+    const period = report.periods.find(item => item.key === "today" || (item.from === today && item.through === today));
+    if (period && period.recommendations > 0) return todayReportLine({ ...period, pending: period.pending + period.unresolved });
     const rows = report.recommendations.filter(row => istanbulDay(Date.parse(row.publishedAt)) === today);
-    return rows.length ? `Bugünün kararlarından ${rows.filter(row => row.result.state === "PENDING").length} tanesi sonuç bekliyor.` : null;
+    if (!rows.length) return null;
+    const pending = rows.filter(row => row.result.state === "PENDING" || row.result.state === "UNRESOLVED").length;
+    return todayReportLine({ recommendations: rows.length, pending,
+      wins: rows.filter(row => row.result.state === "WIN").length,
+      losses: rows.filter(row => row.result.state === "LOSS").length,
+      voids: rows.filter(row => row.result.state === "VOID").length });
   }
   if (route === "toto") {
     if (!key) {

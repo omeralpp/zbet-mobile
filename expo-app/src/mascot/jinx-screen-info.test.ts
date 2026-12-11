@@ -49,3 +49,18 @@ test("no cached data or no meaningful fact means silence, never a filler line", 
   }
   assert.equal(screenInfoLine(cache({ cohortsReport: { availability: "AVAILABLE", recommendations: [] } }), "/super", { view: "C1" }), null);
 });
+
+test("Raporlar reports today's settled and waiting decisions, never a bare zero", () => {
+  const now = Date.parse("2026-12-11T14:46:00Z");
+  const day = (counts: Record<string, number>) => ({ key: "today", from: "2026-12-11", through: "2026-12-11",
+    recommendations: 0, pending: 0, unresolved: 0, wins: 0, losses: 0, voids: 0, ...counts });
+  const report = (period: unknown) => cache({ cohortsReport: { availability: "AVAILABLE", periods: [period], recommendations: [] } });
+  // The owner's 2026-12-11 phone report: two decisions, both won, none waiting.
+  assert.equal(screenInfoLine(report(day({ recommendations: 2, wins: 2 })), "/super", {}, now),
+    "Bugünün 2 kararı sonuçlandı: 2 kazandı, 0 kaybetti.");
+  assert.equal(screenInfoLine(report(day({ recommendations: 3, wins: 1, voids: 1, pending: 1 })), "/super", {}, now),
+    "Bugün 3 karar: 1 kazandı, 0 kaybetti, 1 iade, 1 karar bekliyor.");
+  assert.equal(screenInfoLine(report(day({ recommendations: 2, pending: 1, unresolved: 1 })), "/today", {}, now),
+    "Bugünün 2 kararı sonuç bekliyor.");
+  assert.equal(screenInfoLine(report(day({})), "/super", {}, now), null);
+});
