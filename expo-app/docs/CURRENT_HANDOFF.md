@@ -189,7 +189,7 @@ and the dated release reports/receipts.
 
 ## Notification review and fixes (2026-12-05, closed)
 
-- **Batch 1C platform exception (2026-12-11, local review).** The pilot sends Super, Daily Coupons and Toto result pushes via the existing Android FCM general channel (`btb_general_whistle_v1`). Web gets the same result history and unread state through the `Bugün neler oldu` feed in Batches 3 and 4.
+- **Pilot notification platform exception (2026-12-11).** Batch 1C sends Super, Daily Coupons and Toto result pushes via the existing Android FCM general channel (`btb_general_whistle_v1`). The same exception applies to the Batch 2 categories as the owner enables them. Web gets their history and unread state through the `Bugün neler oldu` feed in Batches 3 and 4.
 
 - The Windows task now runs the clean pushed BFF `d4cd359` from
   `C:/dev/btb-runtime/releases/notification-outcomes-89e2079-bff-d4cd359`.
