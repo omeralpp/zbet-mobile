@@ -91,6 +91,7 @@ export default function resolveAppConfig({
   plugins: [
     "expo-router",
     "expo-secure-store",
+    "expo-status-bar",
     // Bundled type (src/theme/typography.ts). XML font families give Android
     // one family name per typeface that resolves `fontWeight` to the right
     // file; the web build registers the same names itself (fonts.web.ts).

@@ -1,6 +1,6 @@
 # BTB Mobile Next — Güncel Devir
 
-Son güncelleme: 2026-12-11
+Son güncelleme: 2026-12-12
 Mod: `PAIRED_RELEASE_COMPLETE / OWNER_ONLY_DEV / baa27ab` (BFF `feb1bc1` + BTB C1 pilot patch).
 
 Owner: BTB Mobile Next - Aktif. Workspace: C:/dev/btb-cdoex.
@@ -94,8 +94,20 @@ and the dated release reports/receipts.
   - Checks after these changes: TypeScript, ESLint, 1,019 client tests,
     33 tooling tests, brand assets, Android production export and the verified
     edge web export passed.
-- Open after the release: Expo Doctor's six baseline SDK mismatches (not
-  introduced by this batch) and light-theme gesture passes on Android.
+- December 12 local validation on top of a0a6af5 cleared the SDK mismatch
+  check. Expo identified seven updates, including Expo itself. Updated the
+  manifest, lockfile and status-bar plugin registration. Expo install check
+  passed, preview Doctor 20/20, typecheck, lint, 1,020 client tests, 33
+  tooling tests, brand checks, Android export and edge web export passed.
+  The accepted baa27ab binaries are unchanged. Native dependencies have
+  not been rebuilt into a signed APK.
+- Android 411 dp development client with mocks, light mode, Gotham and
+  Classic. Exercised drag, fast swipe and five taps. Observed cape/grapple
+  and jetpack motion and automatic docking. The emulator lagged, so no
+  timing or precise flick-distance claim. Opening a development URL over
+  the running client caused a React context startup error. Cold launch
+  recovered. This smoke used the existing native development client.
+- [Closed items 295–297](observation_archive/cutover_2026-12-12.md).
 
 | Screen | Screen note copy (substitutions in braces) |
 | --- | --- |
