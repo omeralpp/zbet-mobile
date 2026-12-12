@@ -12,6 +12,64 @@ security:
   - pilotKey: []
   - cloudflareAccess: []
 paths:
+  /v1/btb/jinx/v3/capabilities:
+    get:
+      operationId: getJinxCapabilities
+      responses:
+        '200':
+          description: Active server mode. Read before sending turns.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            Vary: { schema: { type: string, example: X-BTB-Jinx-Ask } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [contractVersion, mode]
+                properties:
+                  contractVersion: { const: btb-jinx-capabilities.v3 }
+                  mode: { enum: ['off', plan, loop] }
+  /v1/btb/jinx/v1/ask:
+    post:
+      operationId: askJinx
+      description: >-
+        Only v3 with plan or loop accepts turns. When off, v3 behaves as v2,
+        including its optional previous turn. Omit the header for legacy ASK.
+      parameters:
+        - in: header
+          name: X-BTB-Jinx-Ask
+          schema: { type: string, enum: [v2, v3] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              anyOf:
+                - $ref: '#/components/schemas/JinxAgentRequest'
+                - type: object
+                  additionalProperties: false
+                  required: [question]
+                  properties:
+                    question: { type: string, maxLength: 280 }
+                    previous: { $ref: '#/components/schemas/JinxTurn' }
+      responses:
+        '200':
+          description: Versioned display-only response. Legacy shape when the agent is off.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            Vary: { schema: { type: string, example: X-BTB-Jinx-Ask } }
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/JinxAgentResponse'
+                  - type: object
+                    required: [contractVersion]
+                    properties:
+                      contractVersion: { const: btb-jinx-ask.v1 }
+        '400':
+          description: Invalid request for the active contract
   /v1/btb/daily-coupons:
     get:
       operationId: getDailyCoupons
@@ -923,6 +981,99 @@ components:
           schema:
             $ref: "#/components/schemas/ApiError"
   schemas:
+    JinxTurn:
+      type: object
+      additionalProperties: false
+      required: [question, answer]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 300, pattern: '\S' }
+        answer: { type: string, maxLength: 600 }
+    JinxAgentRequest:
+      type: object
+      additionalProperties: false
+      required: [question]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 300, pattern: '\S' }
+        turns:
+          type: array
+          maxItems: 6
+          items: { $ref: '#/components/schemas/JinxTurn' }
+    JinxAgentTool:
+      type: string
+      enum: [TODAY_REPORT, DAILY_COUPONS, TOTO_PROGRAM, LIVE_MATCHES, TEAM_MATCH,
+        COUPON_RECORD_30, TEAM_FORM, STANDINGS, TEAM_DECISIONS, REPORT_7, REPORT_30,
+        TOTO_HISTORY, MATCH_CONTEXT, MATCH_PRESSURE, COUPON_DAY, MATCH_NEWS]
+    JinxAgentFact:
+      type: object
+      additionalProperties: false
+      required: [id, tool, text, screen, entity, metrics, period, outcome]
+      properties:
+        id: { type: string, pattern: '^F[1-9][0-9]?$' }
+        tool: { $ref: '#/components/schemas/JinxAgentTool' }
+        text: { type: string, maxLength: 240 }
+        screen: { type: string }
+        sources:
+          type: array
+          description: Source indexes in the checked match brief.
+          items: { type: integer, minimum: 0 }
+        entity:
+          type: object
+          additionalProperties: false
+          required: [kind, id, label]
+          properties:
+            kind: { enum: [team, match, tier, program, report] }
+            id: { type: string }
+            label: { type: string }
+        metrics:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, value, display]
+            properties:
+              name: { type: string }
+              value: { type: [string, number] }
+              display: { type: string }
+        period:
+          oneOf:
+            - enum: [TODAY, YESTERDAY, LAST_7, LAST_30]
+            - { type: string, format: date, pattern: '^\d{4}-\d{2}-\d{2}$' }
+        outcome: { enum: [WON, LOST, VOID, PENDING, null] }
+    JinxAgentResponse:
+      type: object
+      additionalProperties: false
+      required: [contractVersion, mode, status, source, message, tools, facts, lines]
+      properties:
+        contractVersion: { const: btb-jinx-ask.v3 }
+        mode: { enum: [plan, loop] }
+        status: { enum: [ANSWERED, REFUSED, AMBIGUOUS, NO_FACTS, FACTS] }
+        source: { enum: [MODEL, FACTS, RULES] }
+        message:
+          enum: [null, 'Bahis önerisi veremem veya kupon açamam.', 'Hangi maçı kastediyorsun?',
+            'Şu anda doğrulanmış veri yok.', 'Yalnızca doğrulanmış kayıtlar gösteriliyor.']
+        tools:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/JinxAgentTool' }
+        facts:
+          type: array
+          maxItems: 24
+          items: { $ref: '#/components/schemas/JinxAgentFact' }
+        lines:
+          type: array
+          maxItems: 4
+          items:
+            type: object
+            additionalProperties: false
+            required: [text, facts]
+            properties:
+              text: { type: string, maxLength: 240 }
+              facts:
+                type: array
+                minItems: 1
+                maxItems: 2
+                uniqueItems: true
+                items: { type: string }
     DecisionContext:
       $ref: "./decision-context.schema.json"
     ApiError:
